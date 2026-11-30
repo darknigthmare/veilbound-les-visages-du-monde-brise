@@ -5,7 +5,7 @@ description: Route game-development tasks to a minimal set of engine, discipline
 # Game-dev skills router — shared adapter
 
 Upstream: https://github.com/gamedev-skills/awesome-gamedev-agent-skills (Apache-2.0).
-Pinned revision: `19d93f97c9c1ea0f8b306e77aa81e0d3e352d3e9`.
+Pinned revision: `c6ca6c41c839b68319ffc08430b99ab768debc32`.
 
 ## Read the source of truth
 
