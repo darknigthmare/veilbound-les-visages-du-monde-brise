@@ -4,3 +4,19 @@
 [submodule ".ai-tools/gamedev-skills/upstream"]
 	path = .ai-tools/gamedev-skills/upstream
 	url = https://github.com/gamedev-skills/awesome-gamedev-agent-skills.git
+
+[submodule ".external-sources/recastnavigation"]
+	path = .external-sources/recastnavigation
+	url = https://github.com/recastnavigation/recastnavigation.git
+
+[submodule ".external-sources/joltphysics"]
+	path = .external-sources/joltphysics
+	url = https://github.com/jrouwe/JoltPhysics.git
+
+[submodule ".external-sources/awesome-llm-apps"]
+	path = .external-sources/awesome-llm-apps
+	url = https://github.com/Shubhamsaboo/awesome-llm-apps.git
+
+[submodule ".external-sources/Terrain3D"]
+	path = .external-sources/Terrain3D
+	url = https://github.com/TokisanGames/Terrain3D.git
