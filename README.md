@@ -4,7 +4,7 @@
 
 ![L’Anonyme et le fil doré](assets/dusk.webp)
 
-**Édition 1.5.0 · Sauvegarde v2 avec migration v1**
+**Édition 1.6.0 · Sauvegarde v2 avec migration v1**
 
 La Cité ne laisse entrer que ses gardes. Les morts des Archives ne parlent qu’à leurs semblables. Votre visage a disparu, et c’est précisément ce qui vous permet d’en porter plusieurs. Recousez les cinq Sceaux de Velmora et décidez qui aura le droit de choisir son rôle.
 
@@ -20,9 +20,17 @@ Le fil doré de l’Atelier rejoint le prochain portail. Dans la Cité, retrouve
 
 Les huit portraits accompagnent les conversations. En pause, le panorama rappelle votre région et le compteur indique votre progression dans l’Atlas.
 
+## Les Heures de Velmora · nouveautés de la 1.6.0
+
+- À l’aube, cherchez l’enveloppe de Maëlle près du portail de la Cité et rejoignez Perrin au sud. Dans **Pause → [Heures](docs/HEURES.md)**, consultez la météo, attendez en lieu sûr et suivez les sept tournées. Quatorze habitants changent d’activité au fil des quatre gardes.
+- Dans **Pause → Équipement → [Talents](docs/TALENTS.md)**, chaque visage offre deux voies de trois rangs. Vous gagnez jusqu’à quatre points par visage et pouvez les réattribuer. Sur l’Anonyme, essayez **Aiguille longue** pour allonger la portée de l’attaque.
+- À droite du miroir, recrutez [Ysée, Baran, Lin ou Quatre](docs/COMPAGNONS.md). Chaque partenaire a un geste de soutien, deux indices à retrouver et un serment dont vous choisissez l’issue.
+- Dans les six [arènes](docs/COLOSSES.md), mettez un socle entre vous et une salve, puis marchez sur le losange libéré. Récoltez-en trois dans la même tentative et gagnez le combat pour recevoir une couronne.
+- L’automate ailé accompagne les transformations, les ombres tournent et la pluie marque les sols. Les [175 répliques françaises](docs/VOIX.md) de synthèse sont incluses dans le jeu autonome. Les dialogues variables peuvent utiliser une voix locale. Les sous-titres restent affichés.
+
 ## Les Éclipses · nouveautés de la 1.5.0
 
-- Trouvez le **livre du Théâtre des échos** à gauche du miroir de l’Atelier. Huit scènes suivent vos choix. La première est ouverte dès le départ. Les voix de synthèse utilisent les voix françaises locales de l’appareil. Dans **Commandes → Lecture**, écoutez un extrait ou coupez la lecture. Chaque réplique reste lisible.
+- Trouvez le **livre du Théâtre des échos** à gauche du miroir de l’Atelier. Huit scènes suivent vos choix. La première est ouverte dès le départ. Dans **Commandes → Lecture**, écoutez un extrait ou coupez la lecture. Chaque réplique reste lisible.
 - Ouvrez **Pause → [Équipement](docs/EQUIPEMENT.md)**. Associez l’Anonyme au Garde-Cloche. Sous le Garde, faites **DON puis ATQ** en moins de 2,4 secondes. Le Point de garde renvoie les projectiles. Essayez les 28 duos et choisissez pour chaque visage une broche, une tenue, une trace et un masque.
 - Repérez les portes d’or dans l’Atlas. Six [caveaux](docs/CAVEAUX.md) renferment chacun trois énigmes et un récit. L’indice propose un geste. Annulez-le ou recommencez la salle autant de fois que nécessaire. Les mouvements sont sauvegardés.
 - Après une fin enregistrée, ouvrez **Nouvelle partie +** au titre. Les [trois Éclipses](docs/CYCLES.md) ont des emplacements distincts, des gardiens plus dangereux et six fils à rapporter au miroir. Choisissez **Campagne** pour revenir à l’histoire d’origine.
@@ -41,7 +49,7 @@ Retrouvez Lise dans l’Atelier et lisez l’ordre à gauche du métier en Garde
 
 - **Votre partie** se consulte dans l’Atlas avec M ou CARTE. Les 37 étapes comprennent sept masques, sept éveils, six gardiens, cinq souvenirs, onze coffres et une décision finale. Une seule des trois fins suffit. Les cinq témoignages restent facultatifs.
 - **Les Lendemains** ajoutent 21 gestes et sept refuges comptés à part. Les sept habitants, les itinéraires et les enseignes évoluent avec vos choix.
-- **Le développement** se mesure avec les [40 critères de la bible](docs/PROGRESSION.md). La version 1.5.0 en remplit 36 sur 40 (90 %). Quatre restent partiels. Les 410 images des 28 fichiers WebP comprennent 216 poses pour les huit formes.
+- **Le développement** se mesure avec les [40 critères de la bible](docs/PROGRESSION.md). La version 1.6.0 en remplit 36 sur 40 (90 %). Quatre restent partiels. Les 468 images des 34 fichiers WebP comprennent 216 poses pour les huit formes.
 
 ## Commandes
 
@@ -57,6 +65,9 @@ Depuis le titre ou la pause, choisissez **Commandes**. L’onglet Lecture propos
 | Masques | 1 à 8, molette, maintenir R pour la roue | LB / RB | VISAGE |
 | Atlas | M | Select | CARTE |
 | Pause et journal | Échap | Start | PAUSE |
+| Heures, depuis la pause | M | Select | Heures |
+| Compagnons, depuis la pause | Maj ou K | X / Carré | Compagnons |
+| Talents, depuis l’équipement | Maj ou K | X / Carré | Talents |
 | Son | O | — | SON |
 | Interface textuelle | Tab puis Entrée | — | Boutons accessibles |
 
@@ -68,7 +79,7 @@ Le jeu enregistre les jalons, les objets, les transformations du terrain, les ch
 
 Gardez le même profil et la même adresse. L’application Web et le fichier autonome utilisent des espaces de stockage différents. Le stockage des fichiers locaux dépend du navigateur. La suppression des données du site efface aussi les parties.
 
-Après une première visite complète en ligne, le service worker met en cache le jeu et ses médias. Pour une première ouverture sans Internet, téléchargez [le HTML autonome](https://veilbound-les-visages-du-monde-bris.vercel.app/VEILBOUND_JEU_COMPLET.html) et ouvrez-le localement. Les styles, le moteur, le son de synthèse et les images sont intégrés.
+Après une première visite complète en ligne, le service worker met en cache le jeu et ses médias. Pour une première ouverture sans Internet, téléchargez [le HTML autonome](https://veilbound-les-visages-du-monde-bris.vercel.app/VEILBOUND_JEU_COMPLET.html) et ouvrez-le localement. Les styles, le moteur, les sons, les voix et les images sont intégrés.
 
 ## Construire et vérifier
 

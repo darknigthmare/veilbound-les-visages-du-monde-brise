@@ -1,6 +1,6 @@
-# VEILBOUND · Suivi du développement 1.5.0
+# VEILBOUND · Suivi du développement 1.6.0 · Les Heures de Velmora
 
-**36 critères sur 40 sont couverts, soit 90 %.** Quatre restent partiels. Depuis la 1.3.0, les cycles directionnels et les réglages de lecture et de clavier ajoutent deux critères livrés. Les transformations des six gardiens, l’évolution des sept régions et leurs climats enrichissent des lignes déjà comptées.
+**36 critères sur 40 sont couverts, soit 90 %.** Les quatre points encore ouverts concernent l’apprentissage des gestes, la lecture des dangers sans son, la reconnaissance des dons à l’oreille et les essais sur appareils physiques. Les cinq nouveautés de la 1.6.0 enrichissent le jeu sans modifier les critères ni le total de l’Atlas.
 
 Deux mesures coexistent. Ce document suit **le développement** au regard des neuf sections de la [bible du jeu](BIBLE_JEU.md). L’Atlas de Velmora suit **une sauvegarde** sur 37 étapes. Finir l’histoire, compléter sa collection et terminer le développement répondent à trois questions différentes.
 
@@ -91,7 +91,7 @@ Les [cinq témoignages](BIBLE_JEU.md#les-cinq-témoignages-facultatifs) complèt
 
 ## Inventaire artistique
 
-Les [28 fichiers WebP](../assets/) contiennent **410 éléments graphiques** selon le découpage de production. Les icônes de l’application sont exclues. Une case d’une planche est une image, même si plusieurs écrans la réemploient. Les huit panoramas ne créent pas une huitième région.
+Les [34 fichiers WebP](../assets/) contiennent **468 éléments graphiques** selon le découpage de production. Une case d’une planche est une image, même si plusieurs écrans la réemploient. Les icônes de l’application sont exclues. Les huit panoramas de `world` comprennent celui de l’Effacement. Les quatre vues de `hours` illustrent les heures de la journée.
 
 | Fichiers | Éléments | Usage |
 |---|---:|---|
@@ -106,6 +106,13 @@ Les [28 fichiers WebP](../assets/) contiennent **410 éléments graphiques** sel
 | `voices` | 8 | Portraits des huit interlocuteurs |
 | `journal` | 5 | Une colonne de cinq peintures pour les pages des souvenirs |
 | `dusk`, `title`, `cinema` et `ends` | 1 + 1 + 4 + 3 | Accueil, pause, introduction et épilogues |
+| `vaults`, `regalia` et `eclipse` | 6 + 16 + 6 | Caveaux, masques de cérémonie, broches et dernières formes des gardiens d’Éclipse |
+| `cast` et `echoes` | 16 + 4 | Expressions et décors du Théâtre |
+| `citizens` et `hours` | 16 + 4 | Quatorze habitants, deux animaux et quatre panoramas du cadran |
+| `talents` et `allies` | 16 + 8 | Deux voies par visage, quatre portraits et quatre compagnons en chemin |
+| `colossi` et `armature` | 6 + 8 | Six tableaux de métamorphose et huit pièces articulées |
+
+L’édition 1.5.0 comptait 410 cases dans 28 planches. Les six planches de la 1.6.0 ajoutent 58 cases. L’[inventaire détaillé](ILLUSTRATIONS.md) donne les dimensions et l’ordre de lecture des 34 fichiers.
 
 Le contrôle de distribution vérifie l’intégrité des fichiers et la fidélité de leur inclusion dans le HTML autonome. Il ne suffit pas pour juger un cadrage, une silhouette en mouvement ou un contraste. À chaque changement de planche, contrôler aussi le rendu à la taille du jeu.
 
@@ -132,6 +139,20 @@ Le contrôle de distribution vérifie l’intégrité des fichiers et la fidéli
 | Théâtre | 8 scènes, 34 répliques par parcours complet du répertoire, 4 personnages et 16 expressions | [Embranchements, sous-titres et voix locales](../tests/echoes.test.mjs) |
 | Équipement | 8 broches, 5 tenues, 4 traces, 2 finitions par masque | [Guide et déverrouillage](EQUIPEMENT.md) |
 | Nouvelle partie + | 3 Éclipses, 6 gardiens par cycle, 6 fils secrets par Éclipse | [Héritage et séparation des sauvegardes](../tests/cycle.test.mjs) |
+
+### Les Heures de Velmora · 1.6.0
+
+| Nouveauté | Ce que l’on peut accomplir | Comment le vérifier |
+|---|---|---|
+| [Journée et tournées](HEURES.md) | Observer quatre périodes par jour, rencontrer quatorze habitants et remettre sept plis. | `hourInfo`, `meetLocal` et `mailCount`. Prendre un pli, changer de période et reprendre avant la remise. |
+| [Talents](TALENTS.md) | Répartir au maximum quatre points par visage entre deux voies de trois rangs. Les 48 talents sont accessibles par réattribution. | [Épreuves, plafonds, retrait et Éclipse](../tests/talents.test.mjs) |
+| [Compagnons](COMPAGNONS.md) | Recruter quatre partenaires. Pour chacun, retrouver deux indices puis choisir une des deux issues du serment. | [Affinités, soutien et huit issues](../tests/companions.test.mjs) |
+| [Colosses](COLOSSES.md) | Utiliser six socles par arène. Vaincre après trois récoltes dans la même tentative permet de gagner une des six couronnes. | [Ruptures, effets, victoire et reprise](../tests/titans.test.mjs) |
+| [Images](ILLUSTRATIONS.md) et [voix](VOIX.md) | Observer les ombres, les reflets et l’automate articulé. Écouter les dialogues préenregistrés par synthèse française, avec les sous-titres. | Comparer aube et nuit, tester le mouvement réduit puis couper les voix sans couper les effets. |
+
+Dans **Pause → Heures**, `cityLedger()` affiche quatre compteurs indépendants. Les sept tournées, quatre serments et six couronnes comptent les objectifs terminés. Les 24 maîtrises comptent les trois épreuves supplémentaires de chacun des huit visages disponibles. Retirer un talent laisse la maîtrise acquise. Dans une Éclipse, le compteur retrouve les épreuves héritées à mesure que le joueur récupère les masques.
+
+Les tournées, talents, serments et couronnes sont facultatifs. Une partie à 37/37 conserve son résultat après la mise à jour. Pour comparer deux parties, indiquer également l’Éclipse et les objectifs annexes visés. Les points réattribuables ne mesurent pas la complétion d’une collection.
 
 ### Mise à jour du suivi
 

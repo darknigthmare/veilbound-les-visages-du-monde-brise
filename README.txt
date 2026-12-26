@@ -1,7 +1,7 @@
 VEILBOUND — Les Visages du Monde Brisé
 ======================================
 
-VERSION 1.5.0 — CAMPAGNE COMPLÈTE, MOBILE ET HORS LIGNE
+VERSION 1.6.0 — CAMPAGNE COMPLÈTE, MOBILE ET HORS LIGNE
 
 VERSION EN LIGNE
 https://veilbound-les-visages-du-monde-bris.vercel.app
@@ -13,6 +13,11 @@ LANCEMENT LE PLUS SIMPLE
 
 Vous pouvez également ouvrir « index.html » ou utiliser « LANCER_VEILBOUND.bat » sous Windows.
 Aucune installation, aucun compte, aucun moteur externe et aucune connexion Internet ne sont nécessaires.
+
+LES HEURES DE VELMORA
+Dans la pause, sélectionnez Heures pour attendre le début d’une tournée.
+À l’aube, parlez à Maëlle près du portail de la Cité et portez sa lettre à Perrin.
+Ouvrez Compagnons pour faire équipe, ou Équipement puis Talents pour apprendre un geste.
 
 CONTENU
 - Une aventure complète avec introduction et conclusion.
@@ -28,7 +33,12 @@ CONTENU
 - Atlas illustré de 37 étapes, objectifs, tutoriels, pause, game over et sauvegarde automatique.
 - 3 conclusions différentes après le combat final.
 - 5 témoignages facultatifs à retrouver avec les masques et les souvenirs associés.
-- 410 images sur 28 planches intégrées, dont 216 poses pour les huit formes.
+- Quatre moments de la journée, météo, quatorze habitants et sept tournées.
+- 48 talents sur huit visages, avec quatre points réattribuables par visage au maximum.
+- Quatre compagnons à recruter, huit indices et quatre serments à deux issues.
+- Six arènes à socles destructibles et six couronnes facultatives.
+- 175 répliques françaises de synthèse intégrées, crédits dans docs/VOIX.md.
+- 468 images sur 34 planches intégrées, dont 216 poses pour les huit formes.
 - Sept ambiances et des marques au sol pour anticiper les salves et les charges.
 - La treizième maison à découvrir après le témoignage de la Sentinelle dans la Cité.
 - Suivi du développement dans docs/PROGRESSION.md et bible dans docs/BIBLE_JEU.md.
@@ -80,7 +90,7 @@ est conservée lorsque le navigateur autorise le stockage local.
 
 LES ÉCLIPSES
 - Le livre à gauche du miroir de l’Atelier ouvre le Théâtre des échos.
-- Commandes, onglet Lecture, permet d’essayer ou de couper les voix françaises locales.
+- Commandes, onglet Lecture, permet d’essayer ou de couper les voix françaises.
 - Dans Pause, Équipement, choisissez deux visages. Lancez le don puis attaquez rapidement.
 - Les portes d’or donnent accès aux six caveaux. Le jeu enregistre chaque mouvement.
 - Après une fin, ouvrez Nouvelle partie + au titre pour commencer une Éclipse.

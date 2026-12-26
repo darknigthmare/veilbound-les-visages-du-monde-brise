@@ -12,7 +12,7 @@ test('la version du jeu, le cache et le nom du manifeste restent synchronisés',
   const packageJson = JSON.parse(read('package.json'));
   const manifest = JSON.parse(read('manifest.webmanifest'));
   const serviceWorker = read('sw.js');
-  assert.equal(packageJson.version, '1.5.0');
+  assert.equal(packageJson.version, '1.6.0');
   assert.ok(read('game.js').includes(`'${packageJson.version}'`));
   assert.equal(manifest.name, 'VEILBOUND — Les Visages du Monde Brisé');
   assert.match(serviceWorker, new RegExp(`CACHE_VERSION\\s*=\\s*["']${packageJson.version.replaceAll('.', '\\.')}`));
@@ -40,10 +40,12 @@ test('le générateur intègre les WebP avant le jeu sans modifier les sources C
   const html = read('index.html');
   const css = read('styles.css');
   const javascript = read('game.js');
-  const standalone = assembleStandalone({ html, css, javascript, art: await embedArt() });
+  const standalone = assembleStandalone({ html, css, javascript, art: await embedArt(), voices: read("assets/doublage.js") });
 
   assert.doesNotMatch(standalone, /<link\b[^>]*href=["'](?:\.\/)?styles\.css["']/i);
   assert.doesNotMatch(standalone, /<script\b[^>]*src=["'](?:\.\/)?game\.js["']/i);
+  assert.ok(standalone.includes(read('assets/doublage.js').trim()));
+  assert.doesNotMatch(standalone, /<script [^>]*src=/);
   assert.ok(standalone.includes(css));
   assert.ok(standalone.includes(javascript));
   assert.doesNotMatch(standalone, /<link\b[^>]*href=/i);

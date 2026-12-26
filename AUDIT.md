@@ -1,4 +1,4 @@
-# VEILBOUND 1.5.0 · Audit et validation
+# VEILBOUND 1.6.0 · Audit et validation
 
 L’audit commence au commit `d2918fb`. La reprise intègre la branche `main` jusqu’à `40a9539`, dont la bible déjà présente dans le dépôt. La base du moteur est restée identique entre ces deux révisions. La [grille de progression](docs/PROGRESSION.md) lie les livraisons à la bible et distingue le contenu disponible des pistes du [cahier d’auteur](docs/VELMORA.md).
 
@@ -134,6 +134,32 @@ Avant modification, la copie locale, GitHub et la production Vercel correspondai
 - HTML autonome ouvert sans réseau. Les 28 planches se décodent, les sept cartes et les huit dons s’exécutent, le Spectre reste sélectionné après rechargement.
 
 Les parcours accélèrent certaines positions, les dégâts et les états de fin. Les tests de résolution utilisent les actions du moteur et les indices. Les captures n’établissent ni une cadence garantie sur téléphone, ni la qualité perceptive des voix. Les quatre critères partiels du [suivi](docs/PROGRESSION.md) restent ouverts. Le contrôle de publication suit le commit afin de comparer la bonne révision à l’alias réel.
+
+## Vérification de la 1.6.0 · Les Heures de Velmora
+
+La reprise locale et la branche distante `main` correspondaient à la 1.5.0 (`dd2a723`, 156 tests). Avant publication, l’alias public ciblait encore la 1.4.0 (`cef3d04`). Le statut de l’alias doit donc être rapproché de la révision GitHub après le push.
+
+### Constats et traitements
+
+| Priorité | Risque observé | Intervention et contrôle |
+|---|---|---|
+| P0 | Un objectif de Baran et le fil d’Éclipse occupaient la même case des Marais pendant l’intégration. | Repères séparés. Les deux deviennent la cible de l’interaction à leur position en Nouvelle partie +. |
+| P0 | Une reprise pouvait perdre le temps du monde ou payer deux fois une livraison si les états étaient dissociés. | Horloge et lettres dans la sauvegarde v2. Reprise avec pli, répétition, anciennes données, emplacements et écriture indisponible testés. |
+| P1 | À l’Atelier, Maëlle empiétait sur le mur et un nom de portail masquait son repère. | Contrôle du terrain, arrêt de proximité et collision des étiquettes. Trajectoires échantillonnées toutes les trois secondes sur un jour dans les sept zones. Nouvelle capture contrôlée. |
+| P1 | Une sélection renouvelée pendant le décodage pouvait lancer une voix périmée. | Invalidation sur interruption. Une seule source de parole active. Réglages, texte, lecture synthétisée hors ligne et repli local. |
+| P1 | Les récompenses de combat et les aides modifient le rythme des gardiens. | Tests des 48 talents, des huit issues de serment, de la protection des socles, des charges, des phases, des récompenses et des reprises. Les transformations gardent visibles les zones de danger. |
+| P2 | Risque de confondre quêtes secondaires, campagne et avancement du projet. | Quatre compteurs sous Heures. L’Atlas conserve 37 étapes et la bible 40 critères, dont 36 livrés. |
+
+### Résultats locaux
+
+- `npm run build` puis `npm run qa` ont réussi. **193 tests réussis**, aucun ignoré, vérification du fichier autonome et 44 fichiers publics. Le cache PWA contient 42 ressources. Le HTML autonome pèse 26 458 592 octets. L’ensemble des fichiers de distribution occupe 48 451 051 octets avant compression HTTP. Le HTML autonome reste hors du préchargement.
+- Chromium 153.0.8010.12, profil de test, clavier et souris en 1280 × 720. Reprise du prologue, miroir, atlas, Garde, grille, défaite, victoire, témoin, éveil, trois conclusions et rechargement hors connexion. Contrôle du cadran, de la remise de la veste après rechargement, d’Ysée, du premier talent et des six transformations avec les 36 socles.
+- Clavier sur les boutons de l’interface textuelle. Attente du crépuscule, recrutement de Baran et reprise du site sans réseau, avec les 175 extraits disponibles. Un clic à la souris sur un bouton réservé aux lecteurs d’écran rencontre normalement le canevas. Le contrôle a utilisé la touche Entrée sur les éléments ciblés par leur rôle.
+- Émulation tactile Chromium 844 × 390 et rotation en 390 × 844. Joystick, masques, pause, son, reprise, défaite et fin. Nuit, fiche de Baran, apprentissage dans la voie droite, rechargement et transformation au Palais.
+- Fichier autonome ouvert avec le réseau désactivé dès le départ. Lecture de la première voix, décodage des 34 planches, sept régions, huit dons, mouvement réduit et reprise avec le Spectre. Sur le serveur de test, Chromium a décodé les 175 extraits, soit environ 705 secondes au total.
+- Deux séries locales de 80 intervalles d’affichage par situation, à 1280 × 720. Atelier, Cité en combat, puis Cité avec mouvement réduit. Avec d’autres essais actifs, les moyennes étaient de 24, 29 et 16 images/s. La répétition isolée a donné 45, 50 et 48 images/s. La charge du poste influence ces mesures. Aucun seuil de performance sur téléphone ne peut en être déduit.
+
+Les positions, les dégâts et certains états tardifs ont été accélérés. La vérification ne constitue ni une partie humaine intégrale, ni une écoute exhaustive, ni un essai sur téléphone, manette ou lecteur d’écran physique. Les quatre points ouverts restent détaillés dans le [suivi de la bible](docs/PROGRESSION.md).
 
 ## Publication et reprise
 

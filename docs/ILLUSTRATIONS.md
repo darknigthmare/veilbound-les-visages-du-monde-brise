@@ -1,10 +1,10 @@
-# Inventaire des images de Velmora · 1.5.0
+# Inventaire des images de Velmora · 1.6.0
 
-Le [catalogue de l’édition 1.5.0](PROGRESSION.md) compte **410 éléments dans 28 fichiers WebP**, dont **216 poses** des huit formes jouables. Les 48 nouvelles images couvrent les six caveaux, les parures, les gardiens d’Éclipse et le Théâtre des échos. Chaque case compte une fois, même si le moteur la retourne ou la réemploie. Les deux icônes PNG de l’application reprennent le masque de l’Anonyme et sont exclues de ce décompte.
+Le [catalogue de l’édition 1.6.0](PROGRESSION.md) compte **468 éléments dans 34 fichiers WebP**, dont **216 poses** des huit formes jouables. Aux 410 images de la 1.5.0 s’ajoutent 58 images pour les Heures, les habitants, les compagnons, les talents, les transformations des gardiens et l’automate articulé. Chaque case compte une fois, même si le moteur la retourne ou la réemploie. Les deux icônes PNG de l’application reprennent le masque de l’Anonyme et sont exclues de ce décompte.
 
 Les illustrations originales ont été générées avec ImageGen, puis assemblées et conditionnées en WebP. La grille de chaque fichier reprend `ART_GRID` dans [game.js](../game.js). Les colonnes précèdent les rangées. L’indice zéro désigne la case supérieure gauche. On avance vers la droite puis à la ligne suivante.
 
-## Les 28 planches
+## Les 34 planches
 
 | Fichier | Grille | Cases | Taille d’une case en pixels | Contenu et usage |
 |---|---|---:|---|---|
@@ -36,6 +36,22 @@ Les illustrations originales ont été générées avec ImageGen, puis assemblé
 | [eclipse](../assets/eclipse.webp) | 3 × 2 | 6 | 352 × 352 | Formes finales alternatives des gardiens |
 | [cast](../assets/cast.webp) | 4 × 4 | 16 | 320 × 320 | Quatre expressions par interprète |
 | [echoes](../assets/echoes.webp) | 2 × 2 | 4 | 768 × 432 | Entretiens, tribunal, lettre et métier aux cinq Sceaux |
+| [colossi](../assets/colossi.webp) | 2 × 3 | 6 | 768 × 432 | Tableaux de métamorphose des gardiens, du Maréchal au Conservateur |
+| [allies](../assets/allies.webp) | 4 × 2 | 8 | 352 × 352 | Portraits d’Ysée, Baran, Lin et Quatre puis silhouettes de voyage dans le même ordre |
+| [citizens](../assets/citizens.webp) | 4 × 4 | 16 | 224 × 224 | Deux habitants par région de l’Atelier au Palais, puis deux animaux de l’Atelier |
+| [talents](../assets/talents.webp) | 4 × 4 | 16 | 208 × 208 | Deux emblèmes de voie par visage, de l’Anonyme au Spectre |
+| [hours](../assets/hours.webp) | 2 × 2 | 4 | 768 × 432 | Aube, midi, crépuscule et nuit sur le cadran |
+| [armature](../assets/armature.webp) | 4 × 2 | 8 | 256 × 256 | Corps, articulation, bras, avant-bras, main, plume et pièces du balancier |
+
+## Les Heures de Velmora à l’écran
+
+**Le cadran.** Dans la [vue des Heures](HEURES.md), le panorama montre la période actuelle. La sélection d’une heure future permet de lire la prévision avant de confirmer l’attente. Dans le monde, `sunlight` fait varier la direction des ombres et la couleur de la lumière progressivement. `drawDaylight` ajoute des reflets étirés sous les lampes par temps humide. Les cercles de pluie au sol disparaissent pendant le combat contre un gardien.
+
+**L’automate.** Dans `drawAutomaton`, le corps porte les ailes et les épaules. Faire pivoter le bras entraîne l’avant-bras et la main. Le coude puis le poignet ajoutent chacun leur rotation. Une seule plume répétée six fois dessine une aile. Le visage vient de la case 6 de `regalia`. La silhouette accompagne le cadran, l’Atelier, le changement de masque et les deux dernières formes du Conservateur. Le balancier d’or des sept tournées emprunte la dernière pièce de `armature`. Ces assemblages réutilisent les images sans ajouter de poses au décompte du héros.
+
+**Les repères.** Dans `citizens`, les indices pairs de 0 à 12 désignent les expéditeurs des plis et les indices impairs de 1 à 13 leurs destinataires. Dans `allies`, ajouter quatre à l’indice du portrait donne la silhouette qui suit le héros. Dans `talents`, la paire d’emblèmes indique les deux voies d’un visage indépendamment du rang sélectionné.
+
+**Les gardiens.** Chaque [tableau de métamorphose](COLOSSES.md) accompagne les passages en formes II et III. La silhouette sur le terrain vient de `ascended`, de `crowned` ou de `eclipse`. Pour contrôler le cadrage, vérifier simultanément le pied du gardien, le contour de la prochaine attaque et les losanges des socles brisés.
 
 ## Orienter les huit formes
 
@@ -77,7 +93,7 @@ Dans la Cité, les deux derniers monuments servent à la quête de la treizième
 
 ## Portraits de dialogue
 
-`renderDialogue` cherche le personnage par son nom sur la carte. Pour les interprètes du Théâtre, `stageFace` sélectionne une pose dans `cast`. Chaque ligne correspond à un personnage, dans l’ordre Tisseuse, Conservateur, Contrebandière, Sentinelle. Les autres portraits viennent de `voices`. Le Trône muet, les échos des lieux et les objets gardent une mise en page pleine largeur. Une image indisponible laisse le texte intact.
+`renderDialogue` cherche le personnage par son nom sur la carte. Pour les interprètes du Théâtre, `stageFace` sélectionne une pose dans `cast`. Chaque ligne correspond à un personnage, dans l’ordre Tisseuse, Conservateur, Contrebandière, Sentinelle. Les quatre compagnons utilisent la première ligne de `allies`. Les huit portraits historiques viennent de `voices`. La [banque de voix françaises](VOIX.md) est une ressource audio séparée. Le Trône muet, les échos des lieux et les objets gardent une mise en page pleine largeur. Une image indisponible laisse le texte intact.
 
 ## Accueil et pause
 

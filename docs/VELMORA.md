@@ -1,6 +1,6 @@
 # Velmora, le jour où la cloche a menti
 
-*VEILBOUND — Les Visages du Monde Brisé · Cahier d’auteur de la [bible du jeu](BIBLE_JEU.md) · Édition 1.5.0*
+*VEILBOUND — Les Visages du Monde Brisé · Cahier d’auteur de la [bible du jeu](BIBLE_JEU.md) · Édition 1.6.0*
 
 > Une femme se présente à la porte de la Cité, un enfant endormi dans les bras. La Sentinelle lui demande son métier. Elle répond qu’elle en a changé ce matin. Derrière elle, le carillon sonne treize fois. Quand elle se retourne, il manque une maison à sa rue.
 
@@ -250,7 +250,7 @@ Le monde est un théâtre vu d’en haut. Un plancher porte les règles, les act
 
 ### Les cinq peintures du journal
 
-**En jeu.** Les [cinq tableaux du journal](../assets/journal.webp) suivent les souvenirs de la Cité aux Archives. Ils font partie des [410 éléments répartis sur 28 fichiers WebP](PROGRESSION.md#inventaire-artistique). La caméra quitte la vue du combat et s’approche des mains. Le geste raconte le moment où le porteur aurait pu agir autrement.
+**En jeu.** Les [cinq tableaux du journal](../assets/journal.webp) suivent les souvenirs de la Cité aux Archives. Ils font partie des [468 éléments répartis sur 34 fichiers WebP](PROGRESSION.md#inventaire-artistique). La caméra quitte la vue du combat et s’approche des mains. Le geste raconte le moment où le porteur aurait pu agir autrement.
 
 1. **Le Guetteur sans cloche.** Le Guetteur s’agrippe à la corde. Les maisons de la rue effacée reparaissent dans la cloche.
 2. **L’Éclaireuse des racines.** Vue depuis la souche la plus basse. Une main noue un ruban à l’envers pour ceux qui ne volent pas.
@@ -272,7 +272,7 @@ Le monde est un théâtre vu d’en haut. Un plancher porte les règles, les act
 
 ## 7. Quand considérer une extension comme livrée
 
-Dans l’édition 1.5.0, le [registre de progression](PROGRESSION.md) compte **36 critères de production livrés sur 40**. Les compteurs de la partie suivent séparément les 37 étapes de campagne et les sept refuges des lendemains.
+Dans l’édition 1.6.0, le [registre de progression](PROGRESSION.md) compte **36 critères de production livrés sur 40**. Les compteurs de la partie suivent séparément les 37 étapes de campagne et les sept refuges des lendemains. Le cadran suit les sept tournées, les 24 épreuves de maîtrise, les quatre serments et les six couronnes.
 
 Pour chaque scène proposée, conserver une preuve jouable de l’entrée, du choix et du retour. Une illustration livrée valide l’image, une réplique dans ce cahier valide l’écriture. Il reste à démontrer l’effet dans le monde, sa persistance, la réaction après la fin et le fonctionnement avec les commandes du jeu.
 
@@ -302,3 +302,34 @@ Le registre conserve la réponse du passant. Le Théâtre garde ce qui se dit un
 Les [caveaux](CAVEAUX.md) racontent une circulation clandestine. En surface, le bon visage sert de laissez-passer. Dessous, le joueur apprend une opération que les voisins pouvaient se transmettre sans écrire un nom. Revenir au livre après la sixième descente change le sens du trajet. Les portes servaient aussi à sortir.
 
 La campagne et les [Éclipses](CYCLES.md) gardent des places distinctes au titre. La Tisseuse peut faire référence à l’ancien monde parce que le joueur peut encore y retourner. Conserver cette possibilité lors de toute évolution du système de sauvegarde.
+
+## Les Heures de Velmora
+
+**En jeu.** Dans la Cité, Lou retourne sa pâte avant la première cloche. À midi, elle écoute chanter la croûte. Le soir, elle garde une fournée pour les retardataires. La nuit, le levain travaille encore. Les horaires du pain disent ce que devient une journée quand le registre prétend décider qui peut manger.
+
+La [tournée](HEURES.md) commence au nord avec une personne qui prend un risque. Au sud, quelqu’un trouve un usage au pli. Le départ a une heure précise. La remise attendra le retour de l’Anonyme. Voici ce que les sept destinataires font de la confiance qu’on leur accorde.
+
+| Lieu et départ | De qui à qui | Geste à retenir |
+|---|---|---|
+| Atelier · aube | Maëlle → Perrin | Le col de la veste reste ouvert. Perrin la laisse sur la chaise près de la porte pour le prochain voyageur. |
+| Cité · midi | Basile → Lou | Des jetons gardés à l’écart du registre paient trois pains. Demain, on les trouvera au bord de la fontaine. |
+| Forêt · crépuscule | Saule → Orme | La graine monte vers le ciel. Orme la plante sous la table pour que les convives mangent à l’ombre de leurs assiettes. |
+| Marais · nuit | Marin → Nacre | La fiole ne contient que de l’air. Une dernière respiration peut faire toute la différence sur le bac. |
+| Forge · aube | Dune → Ocre | La première pièce sortie du four sans matricule est un bol. On pourra le donner à qui a faim. |
+| Archives · midi | Mina → Nils | Sur la page oubliée par le Prince, Nils dessinera la mer pour ceux qui ne la verront jamais. |
+| Palais · crépuscule | Solène → Virgile | Une rose à la boutonnière et le jardinier entre au bal par la grande porte. |
+
+### Quatre façons de tenir parole
+
+**En jeu.** Au fanion des [compagnons](COMPAGNONS.md), chaque serment répond à une question soulevée pendant le trajet. Le geste de soutien change avec le choix. Les deux réponses sont recevables. Un joueur qui repart sans se prononcer peut revenir après avoir consulté la conversation.
+
+- **Ysée** n’a pas eu le temps de compter les enfants. Les quinze rubans de la Forêt lui apprennent qu’ils se sont comptés eux-mêmes. Graver leur route à hauteur d’enfant permet à la flèche de traverser une cible. La cacher dans un chant donne à la flèche le pouvoir de suspendre un geste.
+- **Baran** a longtemps fait des masques qui retenaient les larmes. Le moule percé et le soufflet lui rendent deux gestes possibles. Un rivet marqué de deux pouces raffermit la stabilité à la parade. Un ressort ouvert par un sourire rend aussitôt l’esquive.
+- **Lin** et sa sœur n’avaient qu’une chaise au recensement. Leur écriture les départage. Deux pages donnent à chacune la sienne et à l’Anonyme un peu de vie. Un feuillet déplié à travers la rue attire les chaises des voisins et double la stabilité rendue par Lin.
+- **Quatre** retrouve la dent manquante de sa roue. Au quatrième coup, un ordre peut être annulé. Renvoyer le pli retourne les projectiles. Déchirer l’ordre rend le don disponible et laisse aux enfants des lettres pour composer des mots à eux.
+
+### Ce que voit le joueur quand l’heure change
+
+**En jeu.** Le balancier d’or des sept tournées suit le héros. Le même bijou pend sous l’[automate articulé](ILLUSTRATIONS.md#les-heures-de-velmora-à-lécran) de l’Atelier. Dans le cadran, ses bras et ses ailes occupent l’espace d’une horloge. Au Palais, il surgit aux côtés du Conservateur transformé. Les heures de travail de Lou et l’heure du jugement appartiennent au même monde.
+
+**À éprouver.** Faire trouver le pain des absents en partant de nuit avec les [voix](VOIX.md) coupées. Observer si le joueur lit la prochaine tournée, avance jusqu’à midi, comprend que le pli peut attendre et retrouve Lou au retour. Vérifier ensuite ce qu’il associe au balancier en revoyant le Conservateur. Ces observations aideront à choisir le prochain geste à montrer dans les refuges.

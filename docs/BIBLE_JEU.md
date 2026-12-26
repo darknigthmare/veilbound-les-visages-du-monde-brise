@@ -1,6 +1,6 @@
 # VEILBOUND — Les Visages du Monde Brisé · Bible du jeu
 
-Édition 1.5.0 · Texte initial du 13 décembre 2026, révisé à partir du moteur de jeu.
+Édition 1.6.0 · Les Heures de Velmora · Texte initial du 13 décembre 2026, révisé à partir du moteur de jeu.
 
 [Avancement du développement et critères de validation](PROGRESSION.md) · [Velmora, le jour où la cloche a menti](VELMORA.md) · [Commandes et installation](../README.md)
 
@@ -47,6 +47,12 @@ La porte et les terrains ordinaires reconnaissent le visage porté. La herse exi
 
 Quand la stabilité atteint zéro sous un masque, l’Anonyme revient. La transformation reste bloquée pendant 3,5 secondes. Un changement volontaire qui mettrait le corps dans un obstacle est refusé. Si la rupture ou la fin d’une phase rend le sol impraticable, `checkFooting` recherche un appui sûr. Le joueur conserve ses masques.
 
+### Apprendre un geste à sa manière
+
+Le masque donne immédiatement la capacité nécessaire au passage. Les [talents](TALENTS.md) permettent ensuite de l’adapter. L’Anonyme et les sept masques ont chacun deux voies de trois rangs. Acquérir le visage, réussir son don, déclencher un duo en frappant sous ce visage et réussir une esquive parfaite donnent chacun un point. Avec ses quatre points, le joueur peut atteindre les rangs III et I ou les deux rangs II. Il récupère gratuitement les points en retirant le dernier rang de chaque voie.
+
+Les 48 talents laissent intacts les accès de la campagne. Une onde plus large en combat ne rapproche ni le mur du Colosse ni le pont de l’Horloger. Les points restent liés au visage et les éclats restent disponibles pour les éveils.
+
 ## 5. Monde, progression et récit
 
 L’Atelier des Visages relie les six expéditions. Le Miroir sans reflet y restaure la vie et la stabilité et fixe un point de reprise. Après la victoire aux Archives, un Cœur de mémoire apparaît au nord. Chaque région possède un passage vers l’Atelier. Les cinq premiers gardiens ouvrent aussi un passage de retour près de leur arène.
@@ -63,6 +69,18 @@ L’Atelier des Visages relie les six expéditions. Le Miroir sans reflet y rest
 Les cinq souvenirs ont chacun un récit consultable en pause et donnent deux éclats chacun. Les onze coffres contiennent ensemble 65 éclats. Chaque victoire sur un gardien rapporte cinq éclats et restaure la vie et la stabilité. Au Métier d’éveil, cinq éclats renforcent définitivement un masque. Il inflige alors 25 % de dégâts supplémentaires et dépense 20 % de stabilité en moins par don. Les sept éveils coûtent 35 éclats. Les coffres suffisent à eux seuls à les financer.
 
 Pendant l’exploration, **M** ou **CARTE** ouvre l’Atlas de Velmora. Le joueur sélectionne une région, consulte ses découvertes et retrouve son objectif. Les [37 étapes de la sauvegarde](PROGRESSION.md#ce-que-compte-latlas-de-velmora) incluent les détours facultatifs. On peut finir l’histoire et revenir chercher les étapes manquantes.
+
+### Les Heures de Velmora
+
+Les habitants ont leurs propres horaires. Une journée dure dix minutes de jeu actif, divisées entre aube, midi, crépuscule et nuit. Dans la pause, la commande de la carte ouvre le [cadran](HEURES.md). À l’abri du danger, le joueur peut choisir l’une des quatre prochaines périodes. L’attente avance le monde sans allonger la durée de partie enregistrée.
+
+Dans chaque région, un habitant au nord confie un pli à une heure précise. La personne au sud l’accepte à toute heure. Chaque remise rapporte deux éclats une seule fois. La septième accorde le balancier d’or et dix points de stabilité maximale, dans la limite de 400. Une tournée peut attendre le lendemain. Aucun accès de campagne ne dépend d’une heure ou de la météo.
+
+### Les quatre serments
+
+Au fanion de l’Atelier, l’Anonyme peut recruter [Ysée, Baran, Lin et Quatre](COMPAGNONS.md). Une seule personne l’accompagne à la fois. Ysée ralentit un adversaire, Baran amortit un coup, Lin rend de la stabilité et Quatre intercepte un projectile. Leur délai de soutien est partagé et survit au changement de partenaire.
+
+Chaque recrutement ouvre le premier des quatre rangs d’affinité. Deux indices trouvés en compagnie du bon partenaire et sous le visage demandé font progresser la relation. De retour à l’Atelier, un serment transforme la capacité et rapporte deux éclats. Le choix reste ouvert tant que le joueur décide d’attendre. Les deux issues d’un même serment sont exclusives dans la partie. Les [tournées et les quatre récits](VELMORA.md#les-heures-de-velmora) donnent un autre sens au trajet entre les portes. Ces détours restent hors des 37 étapes.
 
 ### Les cinq témoignages facultatifs
 
@@ -121,11 +139,11 @@ Les [six caveaux](CAVEAUX.md) sont les passages que les habitants utilisaient po
 
 Le livre de l’Atelier garde les paroles que le registre a omises. La première scène prépare le choix final. Les autres s’ouvrent après le Maréchal, la décision sur Éloi, le Prince des Archives, la conclusion, le dernier caveau, le fil des Lendemains et l’entrée en Éclipse. Les mots du billet et du premier matin varient avec les actes du joueur. Rejouer une scène ne change ni l’inventaire ni les choix.
 
-Quatre interprètes partagent seize poses peintes. Les changements d’expression et les particules s’arrêtent avec le mouvement réduit. Le texte reste affiché jusqu’à validation. La lecture emploie la synthèse française locale si le navigateur la propose. Le réglage des voix reste distinct du son général, qui coupe les deux.
+Quatre interprètes partagent seize poses peintes. Les changements d’expression et les particules s’arrêtent avec le mouvement réduit. Le texte reste affiché jusqu’à validation. Les [voix françaises](VOIX.md) de ces scènes ont été synthétisées à l’avance avec Piper. Pour les répliques absentes de la banque, le navigateur peut lire le texte avec une voix française locale disponible. Le réglage des voix reste distinct du son général, qui coupe les deux.
 
 ### Recommencer sans effacer
 
-Une décision finale enregistrée autorise la première des [trois Éclipses](CYCLES.md). Chacune garde la trace de la conclusion précédente. Les formes sont à retrouver. Les éveils attendent le retour de leur porteur. Les six gardiens ont une nouvelle attaque et un aspect final propre aux Éclipses. Chacun abandonne un fil. Le miroir de l’Atelier donne un sens à la collection complète. Il reste toujours possible de retourner dans la campagne initiale.
+Une décision finale enregistrée autorise la première des [trois Éclipses](CYCLES.md). Chacune garde la trace de la conclusion précédente. Les formes sont à retrouver. Les éveils attendent le retour de leur porteur. Les six gardiens ont une nouvelle attaque et un aspect final propre aux Éclipses. Chacun abandonne un fil. Le miroir de l’Atelier donne un sens à la collection complète. Il reste toujours possible de retourner dans la campagne initiale. Les talents hérités s’appliquent à mesure que le joueur retrouve les visages. Les tournées, les liens avec les compagnons et les couronnes d’arène se gagnent à nouveau dans chaque Éclipse.
 
 ## 6. Combat et conception des zones
 
@@ -141,7 +159,7 @@ Le Palais reprend les sept gestes, dans l’ordre suivant. Présenter le Garde �
 
 Les neuf familles d’ennemis ordinaires ont des portées et cadences distinctes. Les créatures invoquées ne paient aucun éclat. Un ennemi placé sur la carte en verse à sa première défaite. Le sommeil et le gel d’un gardien sont limités par une résistance temporaire. Le joueur doit donc savoir esquiver entre deux contrôles.
 
-La visée se verrouille avant le départ du coup. Les projectiles simples laissent 360 ms, les salves 420 ms. Le premier coup évité dans les 120 premières millisecondes d’une esquive rapporte jusqu’à 12 de stabilité et réduit de moitié le délai d’esquive restant. Un sol dangereux ou une invulnérabilité préexistante ne rapporte rien. La frappe suivante peut être préparée 140 ms avant la fin d’une récupération. L’ouverture d’un menu efface cette intention.
+La visée se verrouille avant le départ du coup. Les projectiles simples laissent 360 ms, les salves 420 ms. Le premier coup évité dans les 120 premières millisecondes d’une esquive (170 avec le talent Pas léger de l’Anonyme) rapporte jusqu’à 12 de stabilité et réduit de moitié le délai d’esquive restant. Un sol dangereux ou une invulnérabilité préexistante ne rapporte rien. La frappe suivante peut être préparée 140 ms avant la fin d’une récupération. L’ouverture d’un menu efface cette intention.
 
 ### Ce que perd un gardien
 
@@ -156,7 +174,11 @@ La visée se verrouille avant le départ du coup. Les projectiles simples laisse
 | Prince | Le double échange sa place avec le Prince | Le nom usurpé lance le reflet à la charge | Regarder d’où part la seconde attaque |
 | Conservateur | La sentence dresse une rangée de lames | Le visage unique referme le passage | Traverser puis changer de côté. Les lames et éclats de dernière phase retirent huit points de stabilité sur impact |
 
-La défaite ou une reprise avant la victoire renvoie au dernier point de couture ou au seuil. Le gardien recommence sous sa première forme. Une victoire enregistrée reste acquise. Les [tests des gardiens](../tests/guardian-phases.test.mjs) couvrent les transitions et des trajectoires d’évitement en conditions contrôlées.
+Dans les [six arènes](COLOSSES.md), deux files de trois socles laissent le passage libre. Un socle peut intercepter un projectile du gardien. Les attaques, les charges et les transformations peuvent briser les socles. Le losange dégagé reste au sol jusqu’au passage du héros ou à la fin de la tentative. Son effet dépend du lieu. Dans les Marais, par exemple, une conque soigne et dissipe le poison. La garder pour la troisième phase peut valoir davantage que la ramasser aussitôt.
+
+La troisième puis la sixième récolte rendent jusqu’à 30 points de stabilité chacune. Une victoire après au moins trois récoltes dans la même tentative inscrit une couronne à l’Atlas et ajoute trois points de stabilité maximale, dans la limite de 400. La victoire seule suffit toujours à la progression. Sortir à pied du cercle ne reconstruit aucun socle.
+
+La défaite ou une reprise avant la victoire renvoie au dernier point de couture ou au seuil. Le gardien recommence sous sa première forme et les six socles sont restaurés. Une victoire enregistrée reste acquise. Les [tests des gardiens](../tests/guardian-phases.test.mjs) couvrent les transitions et des trajectoires d’évitement en conditions contrôlées.
 
 ## 7. Direction visuelle, son et interface
 
@@ -166,9 +188,9 @@ La direction historique proposée reprend les codes d’un théâtre gothique o�
 
 Les huit formes ont chacune 27 poses dessinées. Le moteur distingue huit directions avec cinq angles peints et trois directions en miroir. Les pas dépendent de la distance parcourue. La frappe garde la direction choisie au départ. L’esquive marque le départ et la réception. Le changement de visage conserve un temps l’ancien masque puis le fil se resserre autour du nouveau. Une flèche indique la visée et les marques au sol restent prioritaires.
 
-Le climat suit le temps de jeu. Des filaments traversent l’Atelier, la pluie tombe sur la Cité, les feuilles quittent la Forêt, la brume couvre les Marais. La Forge rejette des braises, les Archives perdent des feuillets et des pétales tombent au Palais. Les roseaux et les branches suivent le vent. Le terrain mouillé reflète les silhouettes, les pas troublent l’eau. Les projectiles éclairent le sol. Les effets atmosphériques s’atténuent pendant les dangers et le temps s’apaise après chaque reconstruction.
+La direction de la lumière et la longueur des ombres suivent le cadran. Le jour, la période et le cycle déterminent la météo locale. Des filaments traversent l’Atelier, la pluie tombe sur la Cité, les feuilles quittent la Forêt, la brume couvre les Marais. La Forge rejette des braises, les Archives perdent des feuillets et des pétales tombent au Palais. Les roseaux et les branches suivent le vent. Le terrain mouillé reflète les silhouettes, les pas troublent l’eau. Les projectiles éclairent le sol. Les effets atmosphériques s’atténuent pendant les dangers et le temps s’apaise après chaque reconstruction. L’automate de l’Atelier reprend vie sur le cadran et pendant le rituel de transformation. Ses ailes, ses bras et son balancier pivotent autour d’articulations en 2D.
 
-Le journal associe à chaque souvenir une des [cinq peintures](../assets/journal.webp), de la corde du Guetteur au livre du Prince. Chaque tableau montre un geste. Le texte en donne le contexte et le témoignage facultatif en révèle une conséquence. Les [410 éléments répartis sur 28 fichiers WebP](PROGRESSION.md#inventaire-artistique) comprennent ces cinq scènes et les 216 poses.
+Le journal associe à chaque souvenir une des [cinq peintures](../assets/journal.webp), de la corde du Guetteur au livre du Prince. Chaque tableau montre un geste. Le texte en donne le contexte et le témoignage facultatif en révèle une conséquence. Les [468 éléments répartis sur 34 fichiers WebP](PROGRESSION.md#inventaire-artistique) comprennent ces cinq scènes et les 216 poses.
 
 Le moteur Web Audio synthétise les pas, attaques, impacts, dons et signaux d’interface. L’ambiance sonore évolue selon la région. Dans la Cité, le carillon résonne quand le Garde sonne et le billet de la Corneille produit un froissement. Le dialogue décrit les deux gestes même si le son est coupé. Chaque don possède un timbre propre, obtenu en combinant une onde et un bruit filtré. La reconnaissance des huit sons à l’aveugle reste à tester. Le choix de couper le son est local et persistant. L’[inventaire](ILLUSTRATIONS.md) précise comment les poses forment les animations.
 
@@ -181,6 +203,8 @@ Depuis le titre ou la pause, **Commandes** permet d’agrandir le texte, de réd
 La sauvegarde automatique intervient après changements de zone, masques, améliorations, objets importants et boss. Le schéma 2 utilise `veilbound_save_v2` et sa copie `veilbound_save_v2_backup`. Le jeu peut migrer une partie `veilbound_save_v1`. Il restaure le point de couture valide de la zone ou son entrée, les formes acquises, les modifications de terrain et les récompenses obtenues. Une introduction interrompue reprend sur la diapositive enregistrée. La progression reste liée au navigateur, au profil et à l’origine du jeu.
 
 La quête de la Cité utilise le même schéma. Les conditions sont `flags.boss_city`, `collected.city_mem_1` et `flags.echo_city`. Seule la confirmation écrit `flags.house13_public` ou `flags.house13_private`, avant la dernière réplique. La décision est définitive pour cette partie. En l’absence des deux indicateurs, y compris dans une ancienne sauvegarde après le Palais, la quête reste ouverte. Une reprise avant confirmation permet de réexaminer la corde ou la porte.
+
+La sauvegarde conserve aussi l’heure, les plis en cours et remis, les talents attribués, les affinités, les serments et les couronnes. Une ancienne partie reprend à l’aube avec un point par visage déjà acquis et sans compagnon actif. Lors d’un échec d’enregistrement, garder la partie ouverte et réessayer depuis la pause avant de quitter.
 
 ## 9. Production et validation
 
