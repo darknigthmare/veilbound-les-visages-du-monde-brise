@@ -1,6 +1,6 @@
 # VEILBOUND — Les Visages du Monde Brisé · Bible du jeu
 
-Édition 1.2.0 · Texte initial du 13 décembre 2026, révisé à partir du moteur de jeu.
+Édition 1.3.0 · Texte initial du 13 décembre 2026, révisé à partir du moteur de jeu.
 
 [Avancement du développement et critères de validation](PROGRESSION.md) · [Velmora, le jour où la cloche a menti](VELMORA.md) · [Commandes et installation](../README.md)
 
@@ -20,7 +20,7 @@ Le joueur rencontre un obstacle, comprend quelle identité peut le franchir, cha
 - Un pouvoir limité par la stabilité du masque.
 - Des identités reconnues par les habitants, avec un récit sur ce qui reste sous les apparences.
 
-L’introduction met en scène le **Grand Effacement**, la promesse du **Conservateur** et la liberté involontaire de **l’Anonyme**. Le cahier [Velmora](VELMORA.md) reprend le nom du monde proposé dans les échanges. Il distingue les rencontres présentes des scènes à écrire, notamment le destin de la treizième maison et trois retours dans la Cité après le choix final.
+L’introduction met en scène le **Grand Effacement**, la promesse du **Conservateur** et la liberté involontaire de **l’Anonyme**. Le cahier [Velmora](VELMORA.md) reprend le nom du monde proposé dans les échanges. Il distingue les rencontres jouables des scènes à écrire. Dans **La treizième maison**, deux masques permettent déjà de décider qui connaîtra le nom du Guetteur. Après le Palais, une voyageuse raconte à la porte ce qui a changé.
 
 ## 3. Boucle d’aventure
 
@@ -35,8 +35,8 @@ La Contrebandière indique alors la herse au sud de la Cité, si son coffre est 
 | Forme | Acquisition | Don et coût de base en stabilité | Usage attesté |
 |---|---|---|---|
 | Anonyme | Départ | Fil spectral · 8 | Ruée suivie d’une frappe. Forme de retour après rupture. |
-| Garde-Cloche | Sanctuaire de la Cité | Égide sonore · 16 | Bloque les coups ordinaires, passe les postes militaires et reçoit le salut de la Sentinelle. |
-| Corneille Voleuse | Victoire sur le Maréchal | Ruée d’ombre · 14 | Traverse la herse en pleine ruée, blesse sur son passage et obtient la faveur de la Contrebandière. |
+| Garde-Cloche | Sanctuaire de la Cité | Égide sonore · 16 | Bloque les coups ordinaires, passe les postes militaires, reçoit le salut de la Sentinelle et peut sonner le carillon. |
+| Corneille Voleuse | Victoire sur le Maréchal | Ruée d’ombre · 14 | Traverse la herse en pleine ruée, blesse sur son passage, obtient la faveur de la Contrebandière et peut glisser le billet. |
 | Phalène Lunaire | Sanctuaire de la Forêt | Sommeil nacré · 22 | Survole les gouffres ordinaires et étourdit les ennemis proches. Les failles temporelles résistent au vol. |
 | Crapaud des Profondeurs | Sanctuaire des Marais | Bile alchimique · 18 | Nage en eau profonde et dépose une mare toxique devant lui. |
 | Colosse de Cendre | Premier sanctuaire de la Forge | Séisme de cendre · 25 | Brise les blocs fissurés et résiste aux sols brûlants. |
@@ -53,7 +53,7 @@ L’Atelier des Visages relie les six expéditions. Le Miroir sans reflet y rest
 
 | Destination | Accès depuis l’Atelier | Gardien | Sceau | Détour à revoir |
 |---|---|---|---|---|
-| Cité des Cloches | Ouverte au départ | Le Maréchal des Treize Cloches | Cloche | Le Guetteur sans cloche et la Contrebandière |
+| Cité des Cloches | Ouverte au départ | Le Maréchal des Treize Cloches | Cloche | Le Guetteur sans cloche, la Contrebandière et la treizième maison |
 | Forêt Renversée | Maréchal vaincu | La Biche Foudroyée | Racine | L’Éclaireuse des racines et le coffre de la Corneille |
 | Marais aux Mille Reflets | Biche vaincue | Le Chœur Noyé | Marée | La Nageuse aux mille reflets et le coffre de la Phalène |
 | Forge des Géants | Chœur vaincu | La Mère des Fumées | Braise | Le Fondeur patient et le pont restauré |
@@ -78,6 +78,21 @@ Il faut avoir vaincu le gardien de la région et trouvé son souvenir, dans l’
 
 Le récit doit faire progresser la question de l’identité au même rythme que les capacités. **Proposition de structure éditoriale.** Chaque zone porterait une question sur les masques, un souvenir découvrable et une conséquence sociale visible. Les cinq souvenirs actuels seraient ainsi complétés par deux récits, l’un à l’Atelier et l’autre au Palais.
 
+### La treizième maison
+
+Le Guetteur a sauvé une rue que la loi avait rayée du registre. Rendre son nom public permet à tous d’honorer son geste, au risque de rappeler aux officiers où vivent les survivants. Garder le secret laisse certains rescapés sans réponse.
+
+1. Dans la Cité des Cloches, vaincre le Maréchal et ramasser **Le Guetteur sans cloche**, au nord de la Contrebandière. Les deux ordres sont possibles.
+2. Parler à la Sentinelle aveugle avec le **Garde-Cloche** et terminer la conversation. Elle tenait l’échelle. Le Guetteur s’appelait Éloi.
+3. Examiner la corde au centre de la place ou la porte sans numéro au nord-ouest de cette même place. Le masque porté détermine le geste proposé aux deux endroits. **Attendre**, sélectionné par défaut, laisse le temps de changer de masque ou de revenir plus tard.
+
+| Masque et geste | Inscription | Ce que constate la voyageuse |
+|---|---|---|
+| Garde-Cloche · **Sonner** | Le nom d’Éloi est gravé au pied du carillon. | Elle lit son nom et se rappelle la rue où elle se trouvait pendant l’alarme. |
+| Corneille Voleuse · **Glisser le billet** | Les habitants gravent le nom au revers de la porte. | Restée dehors, elle demande encore qui a sonné. |
+
+La fenêtre s’éclaire dans les deux cas. Dans le journal, la page du Guetteur indique d’abord où trouver la corde, puis qui connaît le nom d’Éloi. Revenir en Garde auprès de la Sentinelle ou en Corneille auprès de la Contrebandière permet d’entendre leur réaction. La faveur de quatre éclats de la Contrebandière et le coffre de la Corneille restent indépendants de la quête. Celle-ci ne verse aucun éclat supplémentaire et laisse le total de l’Atlas à **37 étapes**. Les trois conclusions restent accessibles, même si le joueur repart sans se décider.
+
 ### Les trois conclusions
 
 Les trois décisions sont proposées après la défaite du Conservateur, quels que soient les souvenirs, les éveils et le visage porté. Une fermeture entre la victoire et le choix rouvre la décision à la reprise. La sauvegarde enregistre ensuite une seule conclusion. La Tisseuse et le Trône muet en donnent les conséquences. Les quatre fins évoquées dans une proposition historique restent hors du contrat courant.
@@ -87,6 +102,8 @@ Les trois décisions sont proposées après la défaite du Conservateur, quels q
 | Libérer | `libre` | Les souvenirs reviennent aux vivants. Chacun choisit son visage. |
 | Briser | `sans_masque` | Les artefacts disparaissent. Les talents doivent se réapprendre. L’Atelier conserve les échos jouables pour poursuivre l’exploration. |
 | Garder | `gardien` | L’Anonyme prend le trône. Le premier décret donne aux masques le droit de refuser sa main. |
+
+Une fois l’inscription choisie, examiner à nouveau la porte de la treizième maison après le Palais. Dans **Libérer**, deux volontaires se relaient. Dans **Briser**, la voyageuse apprend à lever le loquet et montre le geste à un enfant. Dans **Garder**, le masque refuse le garde et la Sentinelle ouvre pour entendre son appel. Chacune de ces scènes tient compte de ce que la voyageuse sait d’Éloi. Changer la conclusion au Palais conserve le lieu de l’inscription.
 
 ## 6. Combat et conception des zones
 
@@ -98,17 +115,19 @@ Le Palais reprend les sept gestes, dans l’ordre suivant. Présenter le Garde �
 
 Les neuf familles d’ennemis ordinaires ont des portées et cadences distinctes. Les créatures invoquées ne paient aucun éclat. Un ennemi placé sur la carte en verse à sa première défaite. Le sommeil et le gel d’un gardien sont limités par une résistance temporaire. Le joueur doit donc savoir esquiver entre deux contrôles.
 
+La visée se verrouille avant le départ du coup. Les projectiles simples laissent 360 ms, les salves 420 ms. Le premier coup évité dans les 120 premières millisecondes d’une esquive rapporte jusqu’à 12 de stabilité et réduit de moitié le délai d’esquive restant. Un sol dangereux ou une invulnérabilité préexistante ne rapporte rien. La frappe suivante peut être préparée 140 ms avant la fin d’une récupération. L’ouverture d’un menu efface cette intention.
+
 ## 7. Direction visuelle, son et interface
 
 La direction historique proposée reprend les codes d’un théâtre gothique où les masques sont expressifs, les costumes identifiables et les lieux marqués par leur fonction. Le rendu actuel reste celui d’un jeu 2D. Une future version 3D serait un chantier distinct.
 
 **Critères artistiques proposés.** Chaque forme doit se distinguer par sa silhouette et sa gestuelle. La stabilité doit rester lisible et les portes identitaires reconnaissables. Un effet de transformation doit laisser voir les projectiles.
 
-Les huit formes ont chacune trois poses dessinées, au repos, en course et à l’attaque. Une flèche indique la visée. L’image s’inverse vers la gauche. Les cycles complets dans quatre directions restent à dessiner.
+Les huit formes ont chacune cinq poses dessinées, de face, en marche, à l’attaque, de dos et de profil. Le profil s’inverse pour les deux directions latérales. Une flèche indique la visée et des marques au sol annoncent les attaques dangereuses. Les cycles complets dans quatre directions restent à dessiner.
 
-Le journal associe à chaque souvenir une des [cinq peintures](../assets/journal.webp), de la corde du Guetteur au livre du Prince. Chaque tableau montre un geste. Le texte en donne le contexte et le témoignage facultatif en révèle une conséquence. Les [109 images réparties sur douze fichiers WebP](PROGRESSION.md#inventaire-artistique) comprennent ces cinq scènes.
+Le journal associe à chaque souvenir une des [cinq peintures](../assets/journal.webp), de la corde du Guetteur au livre du Prince. Chaque tableau montre un geste. Le texte en donne le contexte et le témoignage facultatif en révèle une conséquence. Les [166 éléments répartis sur 17 fichiers WebP](PROGRESSION.md#inventaire-artistique) comprennent ces cinq scènes et les 40 poses.
 
-Le moteur Web Audio synthétise les pas, attaques, impacts, dons et signaux d’interface. Chaque don possède un timbre propre, obtenu en combinant une onde et un bruit filtré. La reconnaissance des huit sons à l’aveugle reste à tester. Le choix de couper le son est local et persistant. Le [cahier d’auteur](VELMORA.md) propose une ambiance par lieu et des animations de marche et de combat directionnelles. Le [suivi du développement](PROGRESSION.md) distingue les illustrations, les poses et les animations restant à produire.
+Le moteur Web Audio synthétise les pas, attaques, impacts, dons et signaux d’interface. L’ambiance sonore évolue selon la région. Dans la Cité, le carillon résonne quand le Garde sonne et le billet de la Corneille produit un froissement. Le dialogue décrit les deux gestes même si le son est coupé. Chaque don possède un timbre propre, obtenu en combinant une onde et un bruit filtré. La reconnaissance des huit sons à l’aveugle reste à tester. Le choix de couper le son est local et persistant. Le [cahier d’auteur](VELMORA.md) propose des animations de marche et de combat directionnelles. Le [suivi du développement](PROGRESSION.md) distingue les illustrations, les poses et les animations restant à produire.
 
 ## 8. Contrôles et persistance
 
@@ -116,11 +135,15 @@ Les touches 1 à 8 donnent un accès direct aux formes acquises. La molette, les
 
 La sauvegarde automatique intervient après changements de zone, masques, améliorations, objets importants et boss. Le schéma 2 utilise `veilbound_save_v2` et sa copie `veilbound_save_v2_backup`. Le jeu peut migrer une partie `veilbound_save_v1`. Il restaure le point de couture valide de la zone ou son entrée, les formes acquises, les modifications de terrain et les récompenses obtenues. Une introduction interrompue reprend sur la diapositive enregistrée. La progression reste liée au navigateur, au profil et à l’origine du jeu.
 
+La quête de la Cité utilise le même schéma. Les conditions sont `flags.boss_city`, `collected.city_mem_1` et `flags.echo_city`. Seule la confirmation écrit `flags.house13_public` ou `flags.house13_private`, avant la dernière réplique. La décision est définitive pour cette partie. En l’absence des deux indicateurs, y compris dans une ancienne sauvegarde après le Palais, la quête reste ouverte. Une reprise avant confirmation permet de réexaminer la corde ou la porte.
+
 ## 9. Production et validation
 
 La documentation relie chaque forme à ses obstacles et cartographie les sept zones et les retours. Toute modification d’un gardien, d’un Sceau ou d’une fin doit aussi préciser ses effets à la reprise d’une sauvegarde.
 
 Les [tests de campagne](../tests/campaign-runtime.test.mjs) sollicitent le moteur avec des entrées contrôlées. Ils couvrent notamment les transitions entre régions, la réparation du pont, la rupture près des obstacles, la reprise après victoire et les trois conclusions. Le jeu prend en compte la préférence de mouvement réduit pour limiter les secousses et le voile rouge de dégâts. Le remappage et la taille de texte réglable restent des pistes distinctes.
+
+Les [tests de la treizième maison](../tests/house.test.mjs) couvrent les deux ordres de découverte, l’attente, une sauvegarde pendant le choix, la reprise après confirmation et les six combinaisons entre inscription et conclusion. Ils vérifient aussi que la faveur de la Contrebandière reste unique et que l’Atlas garde ses 37 étapes.
 
 Le [registre de progression](PROGRESSION.md) mesure les critères couverts, indique les contrôles complémentaires et garde les extensions hors du calcul. Les essais physiques et la validation de la publication ont leurs propres preuves.
 

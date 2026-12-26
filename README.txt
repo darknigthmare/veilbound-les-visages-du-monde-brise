@@ -1,7 +1,7 @@
 VEILBOUND — Les Visages du Monde Brisé
 ======================================
 
-VERSION 1.2.0 — CAMPAGNE COMPLÈTE, MOBILE ET HORS LIGNE
+VERSION 1.3.0 — CAMPAGNE COMPLÈTE, MOBILE ET HORS LIGNE
 
 VERSION EN LIGNE
 https://veilbound-les-visages-du-monde-bris.vercel.app
@@ -28,7 +28,9 @@ CONTENU
 - Atlas illustré de 37 étapes, objectifs, tutoriels, pause, game over et sauvegarde automatique.
 - 3 conclusions différentes après le combat final.
 - 5 témoignages facultatifs à retrouver avec les masques et les souvenirs associés.
-- 109 images sur 12 planches intégrées, dont les poses de course et d’attaque.
+- 166 images sur 17 planches intégrées, dont 40 poses pour les huit formes.
+- Sept ambiances et des marques au sol pour anticiper les salves et les charges.
+- La treizième maison à découvrir après le témoignage de la Sentinelle dans la Cité.
 - Suivi du développement dans docs/PROGRESSION.md et bible dans docs/BIBLE_JEU.md.
 - Clavier, manette et commandes tactiles.
 
@@ -72,7 +74,7 @@ est conservée lorsque le navigateur autorise le stockage local.
 CONSEILS
 - Les obstacles affichent le symbole du masque utile.
 - Les gardes reconnaissent le Garde-Cloche.
-- Le Colosse brise les blocs marqués d’un poing avec son pouvoir.
+- Le Colosse brise les blocs fissurés avec son pouvoir.
 - L’Horloger restaure un pont entier en utilisant son pouvoir près de sa première dalle.
 - Le Spectre doit activer sa Phase obscure pour traverser une cloison d’âme.
 - Quand la stabilité tombe à zéro, le masque se fissure temporairement et l’Anonyme revient.

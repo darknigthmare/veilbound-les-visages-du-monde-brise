@@ -1,6 +1,19 @@
-# VEILBOUND 1.2.0 · Audit et validation
+# VEILBOUND 1.3.0 · Audit et validation
 
 L’audit commence au commit `d2918fb`. La reprise intègre la branche `main` jusqu’à `40a9539`, dont la bible déjà présente dans le dépôt. La base du moteur est restée identique entre ces deux révisions. La [grille de progression](docs/PROGRESSION.md) lie les livraisons à la bible et distingue le contenu disponible des pistes du [cahier d’auteur](docs/VELMORA.md).
+
+## Reprise sur la 1.2.0
+
+Point de départ de cette édition, `dff712f`. La version de développement et la version de production se vérifient séparément. Avant publication, l’alias public servait toujours la révision `d2918fb`.
+
+| Priorité | Observation | Intervention et preuve |
+|---|---|---|
+| P0 | Une orientation de repos modifiée pendant la refonte a détourné la ruée vers le bas. | La pose de l’Atelier est purement visuelle. Le test de la herse du Palais échouait puis a réussi sans modification du test. |
+| P1 | Plusieurs tirs et salves partaient sans indiquer leur direction. Une menace pouvait survivre à la sortie de l’arène. | Visée verrouillée, durée visible et interruption au contrôle ou à la sortie. Les [21 tests de combat](tests/combat.test.mjs) incluent la précision de l’esquive et la frappe anticipée. |
+| P1 | Le témoignage du Guetteur s’arrêtait à une ligne du journal. | [La treizième maison](tests/house.test.mjs) conserve deux décisions possibles et six variantes de retour. Les 37 étapes restent accessibles avec une ancienne sauvegarde. |
+| P1 | Les personnages étaient orientés de face en marchant vers le nord. Les petites formes se perdaient dans les décors. | Dos, profil, silhouette agrandie et traits au sol. Le fil de l’Atelier relie les ouvertures au prochain portail. Les noms passent au-dessus du décor, les accessoires s’atténuent derrière les acteurs. |
+| P2 | Le mélange déterministe des variantes ne dépassait jamais 0,5. Des ornements ne sortaient jamais. | Décalage non signé et contrôle des sept cartes dans Chromium. Les cartes ont de 9 à 25 points lumineux de décor. |
+| P2 | Le moteur retraitait les textures de fond à chaque image et les ambiances régionales étaient absentes. | Un seul fond en mémoire pour la carte active, dégradés lumineux réutilisés et surface de rendu plafonnée à 1920 × 1080. Une source Web Audio partagée change de filtres et réduit son niveau en combat. |
 
 ## Constats de départ
 
@@ -46,28 +59,29 @@ Les statuts ci-dessous décrivent le constat initial et le critère de fermeture
 | PERF-01 | P2 | Canvas fixe 1280×720, boucles d’entités non profilées | Risque de chute sur mobile modeste | Aucun défaut console, frame pacing observé sur desktop/mobile, pas de requêtes distantes runtime |
 | REL-01 | P0 | Aucun package, test, build reproductible, manifest ou cache versionné | Standalone périmé et succès de publication invérifiable | Contrôles Node, génération déterministe, QA navigateur, commit/push et déploiement Vercel prouvés |
 
-## Interventions vérifiées
+## Interventions vérifiées depuis l’import
 
 - **Campagne et cartes.** Les tests partent de la géométrie des sept cartes. Six emplacements inaccessibles ou enfermés ont été déplacés ou rendus accessibles dans la Forêt, les Archives et le Palais. Le test de connectivité suppose les capacités et les passages ouverts. Les épreuves spécifiques du Palais, le pont de la Forge et la sortie d’une cloison après perte du Spectre ont leurs propres scénarios.
 - **Économie et récit.** Les onze coffres fournissent 65 éclats pour 35 nécessaires aux éveils. Les invocations ne paient plus indéfiniment. Après la Cité, une herse protège le coffre de la Corneille et reste ouverte une fois le coffre obtenu. Les cinq témoignages du journal combinent la victoire, le souvenir et le masque approprié. Aucune réplique ne remplace un objet valide d’une ancienne partie.
 - **Combat.** Les attaques des gardiens s’arrêtent quand le joueur se retire. Le cas du Maréchal est passé de dix projectiles à zéro après la sortie. Les mares distinguent leur propriétaire. Le poison expire, le gel des gardiens est borné et les impacts différés gardent le point annoncé. L’équilibrage en partie continue reste à évaluer avec des joueurs.
 - **Sauvegardes.** Le normaliseur réconcilie les récompenses, migre le schéma v1 et conserve le schéma v2. Les essais incluent la reprise de l’introduction, la copie après corruption, le refus d’écriture, le miroir, la mort, l’écran de victoire, l’accès au choix final et le retour à l’Atelier. Deux sauvegardes locales successives restent tributaires du quota du navigateur.
 - **Lisibilité et son.** Les contrôles tactiles recouvraient les jauges et l’objectif au premier essai. La disposition paysage a été revue, avec pause en portrait. Tab rejoint les boutons textuels. R affiche la roue. Les dons ont huit combinaisons de hauteur, enveloppe et bruit. Seule la synthèse et la persistance du réglage ont été exercées. La reconnaissance des timbres à l’oreille reste à éprouver.
-- **Ressources.** Douze planches locales, deux PNG et une icône SVG occupent 3 329 039 octets. Le moteur évite le rendu des acteurs hors écran et le redessin du monde sous l’atlas, les fins ou le journal. Le cache charge dix-neuf ressources, sans doubler les images en préchargeant le HTML autonome. Aucun objectif chiffré de cadence sur téléphone physique n’est validé.
+- **Ressources.** Les 17 planches locales, deux PNG et une icône SVG occupent 4 913 260 octets. Le cache charge 24 ressources, sans doubler les images en préchargeant le HTML autonome. Aucun objectif chiffré de cadence sur téléphone physique n’est validé.
 
-## Vérification de l’édition
+## Vérification de la 1.3.0
 
 | Contrôle | Résultat et limites |
 |---|---|
-| `npm run build` | 21 fichiers publiables dans `dist/`. Le HTML autonome pèse environ 4,44 Mo. |
-| `npm run qa` | 43 tests Node réussis, contrôle des sources et comparaison du HTML généré réussis. Les deux tests de la bible vérifient les décomptes de la grille et des planches. |
+| `npm run build` | 26 fichiers publiables dans `dist/`. Le HTML autonome pèse environ 6,59 Mo. |
+| `npm run qa` | 72 tests Node réussis, contrôle des sources et comparaison du HTML généré réussis. Les deux tests de la bible vérifient les décomptes de la grille et des planches. |
 | Campagne automatisée | Le moteur avec DOM simulé atteint 37/37 et reprend chaque fin. Les positions et dégâts sont accélérés. |
 | Chromium sur ordinateur, 1280 × 720 | Introduction interrompue, reprise, miroir et son, atlas, acquisition du Garde, grille franchie au clavier, attaque, défaite et reprise, victoire du Maréchal, Corneille après rechargement, témoin, journal, éveil, choix final après rechargement, trois épilogues et retour à l’Atelier. |
+| Chromium sur ordinateur, 1920 × 1080 | Contrôle du canevas, de l’accueil, de la Tisseuse, des décors, de la pause et du journal. Décision publique par le clavier, puis rechargement. Frappe anticipée sur J et esquive sur E avec collision et délai injectés. Salve, charge et zone mises en scène pendant une transformation. |
 | Chromium tactile émulé, 844 × 390 et 390 × 844 | Introduction, joystick, boutons de combat et audio, atlas, pause et rotation, interaction, changements de masque, reprise du Garde, défaite et fin Briser. |
-| Cache Web | La première session utilisait encore la liste du serveur démarré avant l’ajout du journal. Le WebP renvoyait 403 et le cache ne s’installait pas. Nouveau serveur, HTTP 200, service worker actif, rechargement hors réseau puis reprise avec la décision conservée. |
-| Fichier local sans réseau | Chromium 153, préférence de mouvement réduit, navigation Tab, douze planches décodées, rendu des sept cartes, activation des huit dons, reprise du Spectre et atlas. |
+| Cache Web | Profil vierge, 24 ressources dans `veilbound-shell-1.3.0`, rechargement hors réseau puis reprise avec la décision finale conservée. |
+| Fichier local sans réseau | Chromium 153, préférence de mouvement réduit, navigation Tab, 17 planches décodées, rendu des sept cartes, activation des huit dons, reprise du Spectre et atlas. |
 
-Les parcours Chromium utilisent des profils isolés. Le positionnement près de certains objets, les dégâts et l’accès aux scènes tardives sont programmés pour exercer les transitions. Les essais ne couvrent ni une campagne chronométrée sans assistance, ni une manette physique, ni les navigateurs mobiles natifs, ni une navigation spatiale complète au lecteur d’écran.
+Les parcours Chromium utilisent des profils isolés. Les tests Web Audio simulent l’horloge et les nœuds. L’écoute comparative reste à réaliser. Le positionnement près de certains objets, les dégâts et l’accès aux scènes tardives sont programmés pour exercer les transitions. Les essais ne couvrent ni une campagne chronométrée sans assistance, ni une manette physique, ni les navigateurs mobiles natifs, ni une navigation spatiale complète au lecteur d’écran.
 
 ## Publication et reprise
 

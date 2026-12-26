@@ -1,10 +1,10 @@
 # Velmora, le jour où la cloche a menti
 
-*VEILBOUND — Les Visages du Monde Brisé · Cahier d’auteur de la [bible du jeu](BIBLE_JEU.md)*
+*VEILBOUND — Les Visages du Monde Brisé · Cahier d’auteur de la [bible du jeu](BIBLE_JEU.md) · Édition 1.3.0*
 
 > Une femme se présente à la porte de la Cité, un enfant endormi dans les bras. La Sentinelle lui demande son métier. Elle répond qu’elle en a changé ce matin. Derrière elle, le carillon sonne treize fois. Quand elle se retourne, il manque une maison à sa rue.
 
-Cette ouverture est une proposition. Les **repères du jeu** décrivent les règles et textes que contient [le moteur](../game.js). Les **propositions** et les dialogues en citation indiquent ce qui reste à écrire, dessiner, programmer et éprouver. Le cahier dévoile les trois fins.
+Cette ouverture est une proposition. Les **repères du jeu** décrivent les règles et les textes que contient [le moteur](../game.js). Les citations de la treizième maison et les trois répliques de la voyageuse se retrouvent en jeu. Les passages **À mettre en scène** et les autres **propositions** indiquent ce qui reste à écrire, dessiner, programmer et éprouver. Le cahier dévoile les trois fins.
 
 ## 1. Ce que la main sait encore
 
@@ -35,7 +35,7 @@ La Tisseuse a elle-même cousu les premières attaches qui ne s’ouvraient que 
 
 ### Repères du jeu et lecture proposée
 
-L’Anonyme est la forme de départ. Six sanctuaires confient un visage. La Corneille arrive après la défaite du Maréchal. La dernière colonne propose de prolonger les trois poses existantes de chaque forme par un geste reconnaissable sans ouvrir le menu.
+L’Anonyme est la forme de départ. Six sanctuaires confient un visage. La Corneille arrive après la défaite du Maréchal. La dernière colonne propose de prolonger les cinq poses existantes de chaque forme par un geste reconnaissable sans ouvrir le menu.
 
 | Forme | Geste et don dans le jeu | Emploi en exploration | Pose distinctive proposée |
 |---|---|---|---|
@@ -56,7 +56,7 @@ Avant d’ajouter une neuvième silhouette, répondre à quatre questions. Quel 
 
 ## 3. Sept lieux, sept façons de reconnaître quelqu’un
 
-Les paragraphes **En jeu** décrivent les cartes et leurs rencontres. **À mettre en scène** développe une situation supplémentaire par lieu. Chaque scène emploie les actions déjà apprises et laisse le chemin principal ouvert.
+Les paragraphes **En jeu** décrivent les cartes et leurs rencontres. La Cité accueille la première quête à deux issues. **À mettre en scène** développe une situation supplémentaire pour chacun des autres lieux. Chaque scène emploie les actions déjà apprises et laisse le chemin principal ouvert.
 
 **En jeu, au retour.** Les cinq souvenirs ont chacun un témoin. Après la victoire et la découverte du souvenir, l’Atlas indique [qui revoir et sous quel visage](BIBLE_JEU.md#les-cinq-témoignages-facultatifs). Le journal conserve les deux voix côte à côte. La première décrit un acte. La seconde vient de quelqu’un qui en a gardé une trace.
 
@@ -78,7 +78,11 @@ La Tisseuse parle comme une artisane. Elle nomme la lisière, le nœud, la main 
 
 **En jeu.** Un sanctuaire donne le Garde-Cloche. La Sentinelle aveugle le reconnaît au poste. Le Maréchal des Treize Cloches alterne poursuite, tirs en cercle et charge. Sa défaite donne le Sceau de la Cloche et le visage de la Corneille. Sous ce visage, la Contrebandière offre quatre éclats une fois et indique la herse du sud. Une ruée franchit les barreaux. La herse reste ouverte une fois le coffre vidé. De retour en Garde, on apprend que la Sentinelle tenait l’échelle lorsque le Guetteur a frappé à mains nues la treizième cloche fêlée.
 
-**À mettre en scène.** *La treizième maison.* Une corde pend près du carillon. Le souvenir **Le Guetteur sans cloche** raconte une alarme donnée pour un quartier effacé. La Sentinelle connaît douze adresses. La Contrebandière, reconnue grâce aux plumes, en cite treize. Examiner la corde donne le choix de sonner avec le Garde ou de passer un message sous la porte avec la Corneille. Une maison sans numéro s’éclaire dans les deux cas. Au retour, le nom du Guetteur figure sur la place publique ou sur le seul revers de la porte, selon le geste choisi.
+**En jeu · La treizième maison.** Une corde pend au centre de la place. Au nord-ouest, une fenêtre reste noire. Le souvenir **Le Guetteur sans cloche** raconte une alarme donnée pour un quartier que la loi avait déjà effacé. La Sentinelle compte douze maisons. La Contrebandière, qui reconnaît les plumes de la Corneille, en connaît treize.
+
+Après la chute du Maréchal et la découverte du souvenir, la Sentinelle confie au Garde le nom du Guetteur. Il s’appelait **Éloi**. Le joueur peut examiner la corde ou la porte sans numéro. Avec le Garde, il sonne. Quelqu’un crie le nom d’Éloi et une main le grave au pied du carillon. Avec la Corneille, il glisse un billet sous la porte. De l’autre côté du battant, une pointe grave quatre lettres dans le bois.
+
+Dans les deux cas, la fenêtre s’allume. Si la place connaît le nom, les enfants apprennent à l’épeler et la Sentinelle craint le retour des officiers. Si la pierre reste vierge, la Sentinelle entend un volet s’ouvrir à la place du treizième coup. La Contrebandière demande seulement si la lumière est revenue.
 
 > **La Sentinelle** — Douze coups pour les douze maisons. Le dernier, je le compte dans ma tête.
 >
@@ -148,9 +152,17 @@ Rendre le choix indépendant du masque porté, de la quantité d’éclats et du
 
 Le choix **Libérer**, **Briser** ou **Garder** intervient après la chute du Conservateur. La sauvegarde enregistre respectivement `libre`, `sans_masque` ou `gardien`. La Tisseuse et le Trône muet donnent les épilogues propres à cette décision. Le joueur peut encore explorer. Dans le monde sans masque, les transformations jouables sont les échos conservés par l’Atelier.
 
+### En jeu · La voyageuse à la porte
+
+Revenir à la maison éclairée et examiner la porte. Si l’Anonyme a sonné le carillon avec le Garde, la voyageuse lit le nom d’Éloi sur la place. Elle se trouvait dans la rue sauvée. Si seule la maison a reçu le billet, elle demande encore qui a sonné. Son récit se poursuit selon la décision prise au Palais.
+
+- **Libérer.** Deux volontaires se passent le masque et comptent les clés. La file s’allonge. La voyageuse retrousse ses manches. « Je prends la garde du matin. L’après-midi, je dors enfin. »
+- **Briser.** Elle s’y reprend à trois fois pour lever le loquet, puis prend la main d’un enfant. « Place ta paume ici. Surtout, n’attends pas la cloche. »
+- **Garder.** Le masque refuse le garde. La Sentinelle ouvre pour entendre son appel. La voyageuse passe devant lui. « Je vous ai attendu longtemps. Aujourd’hui, c’est à vous d’attendre. »
+
 ### Proposition de chapitre jouable après la fin
 
-Faire revenir l’Anonyme à la même porte, dans la même rue, à la même heure. La femme et l’enfant du prologue attendent la relève. Une traversée de quelques minutes suffit à montrer ce que le choix a changé. Les trois branches suivantes sont des extensions.
+Faire revenir l’Anonyme à la même porte, dans la même rue, à la même heure. La femme et l’enfant du prologue attendent la relève. Une traversée de quelques minutes suffit à montrer ce que le choix a changé. Le dialogue de la porte existe déjà. Les trois extensions suivantes confieraient au joueur les gestes racontés par la voyageuse et laisseraient leur trace dans le décor.
 
 | Choix | Qui détient la clé ? | Action confiée au joueur | Conséquence visible à la visite suivante |
 |---|---|---|---|
@@ -160,26 +172,22 @@ Faire revenir l’Anonyme à la même porte, dans la même rue, à la même heur
 
 Les trois coûts doivent rester perceptibles. Le partage prend du temps. L’apprentissage perd une part de l’ancien savoir. Le droit de refuser dépend encore de la parole du trône. Ne classer aucune conclusion par couleur, score ou nombre d’objets.
 
-**Dernière réplique proposée**, attribuée à la voyageuse selon la branche.
-
-- *Libérer* — « Je prends la garde du matin. L’après-midi, je dors enfin. »
-- *Briser* — « Place ta paume ici. Surtout, n’attends pas la cloche. »
-- *Garder* — « Je vous ai attendu longtemps. Aujourd’hui, c’est à vous d’attendre. »
-
 ## 5. Comment faire jouer ces scènes
 
-### Proposition de première quête complète · La treizième maison
+### La treizième maison · Parcours jouable
 
-Commencer par la Cité. La porte, deux témoins, le souvenir, la victoire et la récompense sociale y existent déjà. Un prototype de rencontre peut donc mesurer le coût d’une conséquence durable avant d’étendre le procédé aux autres régions.
+Le livre se trouve au nord de la Contrebandière. La Sentinelle attend au poste militaire, à l’ouest de la place. Le joueur peut prendre le portail de retour à tout moment. La décision sur Éloi reste facultative, y compris après le Palais. Elle n’ajoute ni éclat, ni condition de fin, ni étape aux **37 étapes de campagne**. Le [parcours de la bible](BIBLE_JEU.md#la-treizième-maison) précise les gestes à reproduire.
 
 | Situation | Réponse du monde | Contrôle de reprise |
 |---|---|---|
 | Visite avant la victoire | Une treizième fenêtre reste noire. La Sentinelle donne d’abord l’indice du sanctuaire. | Le détour n’interrompt jamais l’apprentissage du Garde. |
 | Souvenir trouvé en premier | Le journal conserve la contradiction du Guetteur. La corde apparaît effilochée. | Lire à nouveau le souvenir ne rend aucun éclat. |
 | Corneille obtenue en premier | La Contrebandière donne sa faveur habituelle et cite la demeure manquante. | Une seconde conversation ne paie rien. Le souvenir reste récupérable. |
-| Souvenir et témoignage réunis | La corde et la fente d’une porte deviennent deux actions explicites. Une prévisualisation annonce qui apprendra le nom. | Quitter le dialogue avant de confirmer laisse le choix ouvert. |
-| Décision confirmée | Inscrire une seule valeur durable, « place publique » ou « revers de porte ». En déduire fenêtre, réplique, annotation et décor. | Fermer puis recharger rend le même état. L’autre action ne peut plus réécrire la décision. |
-| Retour après le Palais | La voyageuse sait ou ignore le nom public du Guetteur. L’action finale dépend toujours du sort des masques. | Les anciennes sauvegardes sans décision restent valides. Une scène non jouée ne devient jamais un refus implicite. |
+| Victoire, souvenir et témoignage réunis | À la corde comme à la porte, le masque porté détermine l’action proposée. La prévisualisation annonce qui apprendra le nom. | **Attendre** est sélectionné par défaut. Le joueur peut revenir plus tard ou changer de visage. |
+| Décision confirmée | **Sonner** avec le Garde grave le nom sur la place. **Glisser le billet** avec la Corneille réserve le nom aux habitants de la maison. | La sauvegarde enregistre le choix avant la dernière réplique. Changer de masque et revenir ne modifie plus l’inscription. |
+| Retour après le Palais | La voyageuse connaît ou ignore le nom du Guetteur. La suite de son récit dépend du sort des masques. | Les anciennes sauvegardes sans décision restent valides. Une scène non jouée ne devient jamais un refus implicite. |
+
+Le schéma de sauvegarde 2 conserve un seul des deux indicateurs, `flags.house13_public` ou `flags.house13_private`. Leur absence laisse le choix ouvert. Les [tests de la maison](../tests/house.test.mjs) sollicitent notamment la sauvegarde en plein choix, la reprise juste après confirmation et les six variantes de la scène à la porte.
 
 Évaluer la scène avec trois questions posées après le retour. « Qu’a fait le Guetteur ? Qui connaît son nom maintenant ? Comment le sais-tu ? » Si le joueur doit rouvrir le journal pour répondre à la troisième, renforcer le décor du retour.
 
@@ -208,7 +216,7 @@ Le monde est un théâtre vu d’en haut. Un plancher porte les règles, les act
 
 ### Les cinq peintures du journal
 
-**En jeu.** Les [cinq tableaux du journal](../assets/journal.webp) suivent les souvenirs de la Cité aux Archives. Ils font partie des [109 images réparties sur douze fichiers WebP](PROGRESSION.md#inventaire-artistique). La caméra quitte la vue du combat et s’approche des mains. Le geste raconte le moment où le porteur aurait pu agir autrement.
+**En jeu.** Les [cinq tableaux du journal](../assets/journal.webp) suivent les souvenirs de la Cité aux Archives. Ils font partie des [166 éléments répartis sur 17 fichiers WebP](PROGRESSION.md#inventaire-artistique). La caméra quitte la vue du combat et s’approche des mains. Le geste raconte le moment où le porteur aurait pu agir autrement.
 
 1. **Le Guetteur sans cloche.** Le Guetteur s’agrippe à la corde. Les maisons de la rue effacée reparaissent dans la cloche.
 2. **L’Éclaireuse des racines.** Vue depuis la souche la plus basse. Une main noue un ruban à l’envers pour ceux qui ne volent pas.
@@ -218,11 +226,11 @@ Le monde est un théâtre vu d’en haut. Un plancher porte les règles, les act
 
 ### Animation et son
 
-**En jeu.** Les [24 poses](../assets/actors.webp) montrent chaque visage au repos, en course et à l’attaque. La visée se lit sur une flèche et le personnage se retourne à gauche par symétrie.
+**En jeu.** Les 40 poses montrent chaque visage de face, en marche, à l’attaque, de dos et de profil. Le profil se retourne par symétrie. La visée se lit sur une flèche. Des marques au sol annoncent les attaques dangereuses.
 
 **À animer.** Privilégier la marche dans quatre directions, l’anticipation, l’impact, la récupération et la rupture de chaque visage. Fixer le pivot au contact des pieds. Même sur un costume asymétrique, le côté de l’arme et la direction réelle du coup doivent s’accorder. Pour un gardien, dessiner l’anticipation avant les effets de particules. Une charge doit se lire sur une capture fixe prise juste avant le départ.
 
-**En jeu.** Les huit dons ont une signature synthétisée. L’Horloger produit une impulsion très brève qui descend. La Phalène s’élève dans l’aigu. Le Colosse descend dans le grave. Ces écarts de durée et de hauteur donnent une première piste pour distinguer les visages à l’oreille.
+**En jeu.** L’ambiance sonore évolue selon la région. Dans la Cité, la résonance du carillon et le froissement du billet accompagnent les deux gestes. Les huit dons ont une signature synthétisée. L’Horloger produit une impulsion très brève qui descend. La Phalène s’élève dans l’aigu. Le Colosse descend dans le grave. Ces écarts de durée et de hauteur donnent une première piste pour distinguer les visages à l’oreille.
 
 **À éprouver.** Faire découvrir les huit sons avec leur geste, puis les rejouer en ordre aléatoire, écran caché, seuls et pendant un combat. Relever les paires confondues. Pour les départager, travailler le frottement du fil, la cloche étouffée, les rémiges, la soie, la poche d’air, la fonte, le ressort ou le papier selon le masque concerné. Lorsqu’une attaque majeure est annoncée, atténuer les pas et l’ambiance. Vérifier la lisibilité sans son, puis en mouvement réduit. Aucun secret essentiel ne doit exiger de reconnaître un timbre.
 
@@ -230,7 +238,7 @@ Le monde est un théâtre vu d’en haut. Un plancher porte les règles, les act
 
 Pour chaque scène proposée, conserver une preuve jouable de l’entrée, du choix et du retour. Une illustration livrée valide l’image, une réplique dans ce cahier valide l’écriture. Il reste à démontrer l’effet dans le monde, sa persistance, la réaction après la fin et le fonctionnement avec les commandes du jeu.
 
-La première tranche utile relie la fenêtre éteinte, la corde et les deux témoins de la Cité. La deuxième ajoute trois retours distincts devant cette même porte. La troisième étend aux autres régions les gestes qui ont été compris sans explication extérieure.
+La Cité relie désormais la fenêtre éteinte, la corde, les deux témoins et les trois retours racontés à la porte. Pour la suite, observer ce que comprennent les joueurs des deux inscriptions. Leur confier ensuite les gestes de la relève, du loquet ou de l’appel. Étendre aux autres régions les gestes qui ont été compris sans explication extérieure.
 
 ### Références de continuité
 

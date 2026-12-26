@@ -1,6 +1,6 @@
-# VEILBOUND · Suivi du développement 1.2.0
+# VEILBOUND · Suivi du développement 1.3.0
 
-**33 critères sur 40 sont couverts, soit 82,5 %.** Cinq sont partiels et deux restent à faire. Les cinq régions à Sceau ont désormais un témoin qui enrichit le journal après la victoire. Les écarts concernent l’apprentissage des gestes, la lisibilité du combat, l’animation, le son, les réglages et les essais sur appareils physiques.
+**34 critères sur 40 sont couverts, soit 85 %.** Cinq sont partiels et un reste à faire. La 1.3.0 ajoute les sept ambiances régionales. La couverture reste prudente sur la lecture des combats sans son, les cycles de marche et la reconnaissance des dons à l’oreille.
 
 Deux mesures coexistent. Ce document suit **le développement** au regard des neuf sections de la [bible du jeu](BIBLE_JEU.md). L’Atlas de Velmora suit **une sauvegarde** sur 37 étapes. Finir l’histoire, compléter sa collection et terminer le développement répondent à trois questions différentes.
 
@@ -18,10 +18,10 @@ La couverture stricte vaut **100 × critères livrés / critères du périmètre
 | 4 · Formes et règles | 4 | 0 | 0 | 4 | 100 % |
 | 5 · Monde, progression et récit | 5 | 0 | 0 | 5 | 100 % |
 | 6 · Combat et zones | 3 | 1 | 0 | 4 | 75 % |
-| 7 · Images, son et interface | 5 | 2 | 1 | 8 | 62,5 % |
+| 7 · Images, son et interface | 6 | 2 | 0 | 8 | 75 % |
 | 8 · Contrôles et persistance | 5 | 0 | 1 | 6 | 83,3 % |
 | 9 · Production et validation | 2 | 1 | 0 | 3 | 66,7 % |
-| **Ensemble** | **33** | **5** | **2** | **40** | **82,5 %** |
+| **Ensemble** | **34** | **5** | **1** | **40** | **85 %** |
 
 ## Grille des 40 critères
 
@@ -51,15 +51,15 @@ Les noms de fonctions renvoient à [game.js](../game.js). Les preuves **Campagne
 | 6.1 | Proposer neuf familles ordinaires et six comportements de gardiens | Livré | `ENEMY_STATS`, `updateBoss`, de `bossMarshal` à `bossConservator`. |
 | 6.2 | Limiter le combat des gardiens à leur arène | Livré | `playerInsideBossArena`, protection contre les dégâts à distance hors arène et test de sortie face au Maréchal. |
 | 6.3 | Borner les effets continus et les récompenses d’invocation | Livré | `applyControl`, `updatePuddles`, `enemyDefeated`, tests du poison et des gains uniques. |
-| 6.4 | Annoncer chaque attaque dangereuse et vérifier sa réponse sans son | Partiel | Les charges et zones au sol ont des avertissements. Vérifier les salves de chaque phase et la lisibilité des impacts pendant une transformation. |
+| 6.4 | Annoncer chaque attaque dangereuse et vérifier sa réponse sans son | Partiel | `drawThreats` montre charges, zones, tirs et salves. Les [tests de combat](../tests/combat.test.mjs) vérifient les délais et interruptions. Reste à valider sans son la lecture de chaque phase, notamment en pleine transformation. |
 | 7.1 | Donner une silhouette et un visage aux huit formes | Livré | [Corps](../assets/actors.webp) et [masques](../assets/masks.webp). |
 | 7.2 | Fournir des planches pour adversaires, personnages, objets et reliques | Livré | [Rencontres](../assets/foes.webp), [objets et personnages](../assets/items.webp), [reliques](../assets/relics.webp). |
 | 7.3 | Distinguer visuellement les lieux, les sols et les murs | Livré | [Panoramas](../assets/world.webp), [sols](../assets/floors.webp), [murs](../assets/walls.webp) et `THEMES`. |
-| 7.4 | Illustrer le titre, les quatre temps du prologue et les trois dénouements | Livré | [Titre](../assets/title.webp), [prologue](../assets/cinema.webp), [conclusions](../assets/ends.webp). |
+| 7.4 | Illustrer le titre, les quatre temps du prologue et les trois dénouements | Livré | [Titre](../assets/dusk.webp), [prologue](../assets/cinema.webp), [conclusions](../assets/ends.webp). |
 | 7.5 | Afficher vie, stabilité, objectif et état du son | Livré | `renderHUD`, `renderTitle`, `AudioEngine.toggle` et interface textuelle. |
-| 7.6 | Reconnaître la forme par sa gestuelle dans toutes les directions | Partiel | `drawPlayer` utilise 24 poses de repos, de course et d’attaque. Dessiner et raccorder les cycles de marche et d’attaque dans quatre directions. |
+| 7.6 | Reconnaître la forme par sa gestuelle dans toutes les directions | Partiel | `drawPlayer` utilise 40 poses dont le dos et le profil réversible. L’arc de frappe est orienté. Les cycles de marche et d’attaque restent à compléter pour chaque angle. |
 | 7.7 | Identifier chacun des huit visages par le seul timbre de son don | Partiel | `spendPower` appelle `AudioEngine.gift` avec huit réglages distincts de synthèse. Vérifier leur reconnaissance à l’aveugle, seuls puis en combat. |
-| 7.8 | Donner une ambiance sonore propre aux sept lieux | À faire | Produire et tester sept ambiances, leurs transitions et leur niveau sous les avertissements de combat. |
+| 7.8 | Donner une ambiance sonore propre aux sept lieux | Livré | `AudioEngine.updateAmbience` module souffle et accents selon le lieu. Le danger réduit le niveau à 22 %. [Tests audio](../tests/ambience.test.mjs) sur sept lieux, transitions, silence et reprises. |
 | 8.1 | Piloter déplacement, combat et changement de masque au clavier et à la manette | Livré | `axis`, `pollGamepad`, `actionPressed` et `handleMaskInput`. Validation physique distincte en 9.3. |
 | 8.2 | Prévoir les commandes tactiles en paysage et une consigne en portrait | Livré | [Boutons](../index.html), [styles](../styles.css), `setupTouch` et Mobile. |
 | 8.3 | Proposer une interface textuelle et atténuer secousses et flashes | Livré | `syncAccessibility`, `renderWorld`, `drawLighting` et préférence de mouvement réduit. La navigation spatiale au lecteur d’écran reste à éprouver. |
@@ -91,17 +91,19 @@ Les [cinq témoignages](BIBLE_JEU.md#les-cinq-témoignages-facultatifs) complèt
 
 ## Inventaire artistique
 
-Les [12 fichiers WebP](../assets/) contiennent **109 éléments graphiques** selon le découpage de production. Les icônes de l’application sont exclues. Une case d’une planche est une image, même si plusieurs écrans la réemploient. Les huit panoramas ne créent pas une huitième région.
+Les [17 fichiers WebP](../assets/) contiennent **166 éléments graphiques** selon le découpage de production. Les icônes de l’application sont exclues. Une case d’une planche est une image, même si plusieurs écrans la réemploient. Les huit panoramas ne créent pas une huitième région.
 
 | Fichiers | Éléments | Usage |
 |---|---:|---|
-| `actors` et `masks` | 24 + 8 | Trois poses par forme sur une grille de 4 × 6, plus les huit masques |
+| `actors`, `compass` et `masks` | 24 + 16 + 8 | Cinq poses par forme, plus les huit masques |
+| `monuments` et `ornaments` | 16 + 16 | Architecture, végétation, matières, éclairages, pièges et carillon |
 | `foes` et `items` | 16 + 16 | Neuf familles d’ennemis, six gardiens et la Tisseuse sur la première planche. Objets et personnages sur la seconde |
 | `relics` | 8 | Reliques et symboles de progression |
 | `floors` et `walls` | 8 + 8 | Matières du sol et des parois |
 | `world` | 8 | Panoramas |
+| `voices` | 8 | Portraits des huit interlocuteurs |
 | `journal` | 5 | Une colonne de cinq peintures pour les pages des souvenirs |
-| `title`, `cinema` et `ends` | 1 + 4 + 3 | Écran titre, introduction et épilogues |
+| `dusk`, `title`, `cinema` et `ends` | 1 + 1 + 4 + 3 | Accueil, pause, introduction et épilogues |
 
 Le contrôle de distribution vérifie l’intégrité des fichiers et la fidélité de leur inclusion dans le HTML autonome. Il ne suffit pas pour juger un cadrage, une silhouette en mouvement ou un contraste. À chaque changement de planche, contrôler aussi le rendu à la taille du jeu.
 
@@ -109,13 +111,13 @@ Le contrôle de distribution vérifie l’intégrité des fichiers et la fidéli
 
 1. **P0 · Éprouver le parcours sans assistance** sur téléphone physique et manette. Consigner appareil, système, navigateur, réglages, dernière étape réussie et défaut reproductible. Vérifier en priorité la herse, le pont et la reprise avant le choix.
 2. **P1 · Vérifier l’apprentissage des sept gestes.** Observer si le joueur retrouve au Palais la ruée apprise dans la Cité. Pour les six autres seuils, relever l’endroit du premier essai, le coût d’une erreur et la possibilité de retenter le geste sans menace.
-3. **P1 · Rendre le combat lisible sans son.** Capturer une transformation pendant une charge, une salve et une zone d’impact. Ajuster les avertissements et les effets avant de dessiner toutes les animations.
+3. **P1 · Rendre le combat lisible sans son.** Les captures de la Biche superposent la transformation à une charge ou une salve et à une zone d’impact. Faire jouer ces séquences sans son avec les six gardiens et ajuster les avertissements.
 4. **P1 · Faciliter la lecture et les commandes.** Prévoir deux tailles de texte, le remappage et un retour simple aux valeurs par défaut. Essayer les libellés les plus longs dans le Métier, le journal et l’Atlas.
-5. **P2 · Compléter les animations et les ambiances.** Essayer un cycle directionnel complet avec la Corneille devant la herse. Comparer les huit sons de dons à l’aveugle avant d’ajouter les ambiances des sept lieux. Contrôler que les alertes restent perceptibles.
+5. **P2 · Compléter les animations et éprouver les timbres.** Essayer un cycle directionnel complet avec la Corneille devant la herse. Comparer les huit sons de dons à l’aveugle avec et sans les ambiances des sept lieux. Contrôler que les alertes restent perceptibles.
 
 ### Extensions hors décompte
 
-La quête **La treizième maison**, les trois lendemains jouables et les autres variantes de [Velmora](VELMORA.md) sont des propositions de conception. Pour la première tranche, faire répondre la même porte à deux visages, conserver la décision et montrer la différence après rechargement. Ajouter ces objectifs à une nouvelle grille seulement lorsque leur périmètre sera retenu. La conversion 3D et une quatrième fin restent hors de cette édition.
+**La treizième maison** est jouable depuis la 1.3.0. Après le souvenir et le témoignage de la Cité, le Garde-Cloche et la Corneille proposent deux destins pour le nom d’Éloi. La décision persiste dans le journal et les trois fins donnent six variantes de retour à la maison. Les [tests de la quête](../tests/house.test.mjs) préservent les 37 étapes. Les lendemains jouables à l’échelle de toute la ville restent des propositions de [Velmora](VELMORA.md).
 
 ### Mise à jour du suivi
 

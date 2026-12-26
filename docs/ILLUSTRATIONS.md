@@ -1,31 +1,81 @@
-# Inventaire des images de Velmora
+# Inventaire des images de Velmora · 1.3.0
 
-Les 12 planches originales sont générées avec ImageGen pour cette édition, puis découpées et conditionnées en WebP. Les deux icônes PNG de l’application reprennent le masque de l’Anonyme. Les dessins Canvas restent disponibles si le décodage échoue.
+Le [catalogue de l’édition 1.3.0](PROGRESSION.md) compte **166 éléments dans 17 fichiers WebP**, dont **40 poses** des huit formes jouables. Aux 109 images de la 1.2.0 s’ajoutent le nouveau tableau d’accueil, 16 vues de dos et de profil, 16 monuments, 16 ornements et 8 portraits de dialogue. Chaque case compte une fois, même si le moteur la retourne ou la réemploie. Les deux icônes PNG de l’application reprennent le masque de l’Anonyme et sont exclues de ce décompte.
 
-Les indices de chaque planche se lisent par rangée de gauche à droite. Les 109 cases forment le catalogue de [la version 1.2.0](PROGRESSION.md). La pose de déplacement alterne avec le repos. Le moteur inverse l’orientation horizontale et indique la direction de visée par une pointe claire. Les cycles complets à quatre orientations restent à dessiner.
+Les illustrations originales ont été générées avec ImageGen, puis assemblées et conditionnées en WebP. La grille de chaque fichier reprend `ART_GRID` dans [game.js](../game.js). Les colonnes précèdent les rangées. L’indice zéro désigne la case supérieure gauche. On avance vers la droite puis à la ligne suivante.
 
-| Planche | Grille | Correspondance |
-|---|---|---|
-| [Formes](../assets/actors.webp) | 4 × 6 | Deux rangées par pose dans l’ordre repos, course, attaque. Pour chaque pose, Anonyme, Garde, Corneille, Phalène, Crapaud, Colosse, Horloger, Spectre |
-| [Visages](../assets/masks.webp) | 4 × 2 | Même ordre pour les portraits, autels, roue et Métier |
-| [Rencontres](../assets/foes.webp) | 4 × 4 | Neuf ennemis, six gardiens dans l’ordre du voyage puis la Tisseuse |
-| [Personnages et objets](../assets/items.webp) | 4 × 4 | Sept habitants, trône, portail, coffres fermé et ouvert, métier, point de couture, éclat, cœur, stabilité |
-| [Reliques](../assets/relics.webp) | 4 × 2 | Cloche, Racine, Marée, Braise, Nom, livre, autel, grille |
-| [Sols](../assets/floors.webp) et [parois](../assets/walls.webp) | 4 × 2 chacune | Sept lieux, puis eau ou abîme. Un motif couvre quatre dalles de côté |
-| [Atlas](../assets/world.webp) | 2 × 4 | Atelier, Cité, Forêt, Marais, Forge, Archives, Palais, Effacement du journal vide |
-| [Accueil](../assets/title.webp) | 1 × 1 | L’Anonyme et le fil doré |
-| [Prologue](../assets/cinema.webp) | 1 × 4 | Effacement, Conservateur, Anonyme et Tisseuse |
-| [Souvenirs](../assets/journal.webp) | 1 × 5 | Guetteur, Éclaireuse, Nageuse, Fondeur et Prince |
-| [Fins](../assets/ends.webp) | 1 × 3 | Libérer, Briser et Garder |
+## Les 17 planches
+
+| Fichier | Grille | Cases | Taille d’une case en pixels | Contenu et usage |
+|---|---|---:|---|---|
+| [voices](../assets/voices.webp) | 4 × 2 | 8 | 384 × 384 | Tisseuse, Sentinelle, Contrebandière, Enfant-Racine, Médecin, Automate, Archiviste et ancien reflet dans les dialogues |
+| [actors](../assets/actors.webp) | 4 × 6 | 24 | 192 × 192 | Repos, course, attaque. Deux rangées par pose |
+| [compass](../assets/compass.webp) | 4 × 4 | 16 | 192 × 192 | Deux rangées de dos, deux de profil droit |
+| [masks](../assets/masks.webp) | 4 × 2 | 8 | 192 × 192 | Portraits, autels, roue et Métier |
+| [foes](../assets/foes.webp) | 4 × 4 | 16 | 192 × 192 | Neuf familles d’ennemis, six gardiens dans l’ordre du voyage, puis la Tisseuse |
+| [items](../assets/items.webp) | 4 × 4 | 16 | 160 × 160 | Sept habitants, trône, portail, coffres fermé et ouvert, métier, point de couture, éclat, cœur, stabilité |
+| [relics](../assets/relics.webp) | 4 × 2 | 8 | 160 × 160 | Cloche, Racine, Marée, Braise, Nom, livre, autel, grille |
+| [floors](../assets/floors.webp) | 4 × 2 | 8 | 256 × 256 | Sols des sept lieux, puis eau |
+| [walls](../assets/walls.webp) | 4 × 2 | 8 | 256 × 256 | Parois des sept lieux, puis abîme |
+| [monuments](../assets/monuments.webp) | 4 × 4 | 16 | 256 × 256 | Éléments d’architecture, grands arbres et statues |
+| [ornaments](../assets/ornaments.webp) | 4 × 4 | 16 | 160 × 160 | Mobilier, végétation basse et détails du sol |
+| [world](../assets/world.webp) | 2 × 4 | 8 | 576 × 324 | Atelier, Cité, Forêt, Marais, Forge, Archives, Palais et Effacement pour le journal vide |
+| [dusk](../assets/dusk.webp) | 1 × 1 | 1 | 1 672 × 941 | Accueil principal. L’Anonyme tient une aiguille devant le clocher au crépuscule |
+| [title](../assets/title.webp) | 1 × 1 | 1 | 1 672 × 941 | Ancien accueil conservé pour les commandes et les crédits ouverts depuis le titre, ainsi que pour le fond de secours |
+| [cinema](../assets/cinema.webp) | 1 × 4 | 4 | 1 086 × 362 | Prologue. Effacement, Conservateur, Anonyme et Tisseuse |
+| [journal](../assets/journal.webp) | 1 × 5 | 5 | 800 × 240 | Souvenirs du Guetteur, de l’Éclaireuse, de la Nageuse, du Fondeur et du Prince |
+| [ends](../assets/ends.webp) | 1 × 3 | 3 | 1 024 × 512 | Épilogues des choix Libérer, Briser et Garder |
+
+## Orienter les huit formes
+
+La constante `MASK_ORDER` donne le même indice de forme de 0 à 7 pour les deux planches du personnage et les huit portraits. La première rangée de chaque groupe contient l’Anonyme, le Garde-Cloche, la Corneille Voleuse et la Phalène Lunaire. La seconde contient le Crapaud des Profondeurs, le Colosse de Cendre, l’Horloger Fendu et le Spectre des Archives.
+
+| Vue | Planche | Indices | Exemple pour la Corneille |
+|---|---|---|---|
+| Repos de face | `actors` | 0 à 7 | 2 |
+| Course de face | `actors` | 8 à 15 | 10 |
+| Attaque vers le bas | `actors` | 16 à 23 | 18 |
+| Dos, vers le haut | `compass` | 0 à 7 | 2 |
+| Profil droit | `compass` | 8 à 15 | 10 |
+| Profil gauche | `compass` retournée horizontalement | 8 à 15 | 10 en miroir |
+
+Dans `drawPlayer`, l’angle de frappe prime sur la direction de la ruée, puis sur l’orientation du personnage. Les diagonales à 45° utilisent le profil. La pointe claire conserve l’angle exact. Au repos dans l’Atelier, le personnage revient de face sans changer la direction de la prochaine attaque. Vers le bas, la course alterne avec le repos. Vers le haut, le moteur retourne périodiquement la vue de dos pendant la marche. Le mouvement réduit désactive ce balancement et la traînée de ruée.
+
+Les vues de dos et de côté disposent chacune d’une seule pose dessinée par forme. La frappe dans ces directions conserve cette pose et ajoute l’effet d’attaque orienté. Les cycles complets de marche et de frappe dans les quatre directions restent à produire.
+
+## Repères du décor
+
+Les deux planches de décor s’organisent par paires. Chaque ligne du tableau indique les deux mêmes indices à lire dans les deux fichiers. Les dernières cases proposent des éléments complémentaires. Les images des sols et des parois couvrent chacune un motif de quatre dalles de côté.
+
+| Indices | Lieu ou famille | Monuments | Ornements |
+|---|---|---|---|
+| 0, 1 | Atelier | Arche au masque, colonne drapée et brasero suspendu | Masque parmi les bougies, cercle doré |
+| 2, 3 | Cité | Clocher d’ardoise, tour à bannière bleue | Caisses et tonneau, réverbère |
+| 4, 5 | Forêt | Arbre noueux, pilier couvert de lierre | Fougères fleuries, lys et champignons |
+| 6, 7 | Marais | Saule aux lanternes, arche et visage englouti | Roseaux, nénuphars |
+| 8, 9 | Forge | Four au foyer rouge, chaudière à vapeur | Enclume enchaînée, brasero |
+| 10, 11 | Archives | Bibliothèque, statue à livre ouvert | Livres et rouleaux, cristal violet |
+| 12, 13 | Palais | Statue couronnée au masque, colonne ailée | Bannière solaire, roses rouges |
+| 14, 15 | Compléments | Maison à colombages, portique à cloche | Grille de métal, roche fissurée de lave |
+
+Dans la Cité, les deux derniers monuments servent à la quête de la treizième maison. La porte apparaît assombrie avant la décision. Le portique repère la corde. Les deux derniers ornements indiquent des règles de terrain différentes. La grille signale une dalle brûlante et la roche fissurée un obstacle que le Colosse peut briser.
+
+## Portraits de dialogue
+
+`renderDialogue` cherche le personnage par son nom sur la carte, puis retrouve sa case grâce à son apparence. La Tisseuse a l’indice 0. Le Trône muet, les échos des lieux et les objets gardent une mise en page pleine largeur. Une image indisponible laisse le texte intact.
+
+## Accueil et pause
+
+`renderTitle` charge en priorité le portrait au crépuscule. Si `dusk` manque, `renderTitleBackground` essaie `title`, puis dessine le fond sur Canvas. En pause, `title` passe sous un voile sombre et `world` illustre la région à côté du menu. Lors d’un contrôle visuel, ouvrir aussi les commandes depuis l’accueil pour vérifier le cadrage de l’ancien portrait.
 
 ## Refaire une planche
 
-Garder les mêmes proportions, les transparences et les indices de `ART_GRID`. Pour les sprites, contrôler le détourage sur un sol sombre et un sol clair, l’alignement des pieds et la marge autour des armes. Le conditionnement emploie des cases de 192 px pour les visages, formes et rencontres, 160 px pour les objets et reliques. Pour les deux variantes de pose, la référence est le dessin de repos des huit formes. Une nouvelle génération peut varier. Les fichiers versionnés dans [assets](../assets/) font foi.
+Garder les mêmes proportions, transparences et indices de `ART_GRID`. Les fichiers versionnés dans [assets](../assets/) font foi. Pour une pose supplémentaire, partir du dessin au repos puis contrôler l’alignement des pieds et la marge autour des armes, de la cape et des ailes. Vérifier le détourage sur un sol sombre et un sol clair. Pour les monuments, vérifier que les passages, les attaques au sol et les objets à ramasser restent visibles. À l’accueil, conserver la moitié gauche sombre pour le menu et laisser le titre au rendu Canvas.
 
 Après remplacement, adapter la version du cache, reconstruire le jeu, tester le HTML autonome et comparer le résultat en paysage sur téléphone et sur ordinateur.
 
 <details>
-<summary>Consignes originales de génération, conservées dans leur langue de travail</summary>
+<summary>Consignes originales de la série 1.2.0, conservées dans leur langue de travail</summary>
 
 ### actors
 

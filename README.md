@@ -2,9 +2,9 @@
 
 [**Jouer à VEILBOUND**](https://veilbound-les-visages-du-monde-bris.vercel.app) · [Bible du jeu](docs/BIBLE_JEU.md) · [Velmora](docs/VELMORA.md) · [Avancement](docs/PROGRESSION.md) · [Illustrations](docs/ILLUSTRATIONS.md) · [Audit](AUDIT.md)
 
-![L’Anonyme et le fil doré](assets/title.webp)
+![L’Anonyme et le fil doré](assets/dusk.webp)
 
-**Édition 1.2.0 · Sauvegarde v2 avec migration v1**
+**Édition 1.3.0 · Sauvegarde v2 avec migration v1**
 
 La Cité ne laisse entrer que ses gardes. Les morts des Archives ne parlent qu’à leurs semblables. Votre visage a disparu, et c’est précisément ce qui vous permet d’en porter plusieurs. Recousez les cinq Sceaux de Velmora et décidez qui aura le droit de choisir son rôle.
 
@@ -14,10 +14,18 @@ Choisissez **Nouvelle partie**. Dans l’Atelier, remontez vers la gauche et pre
 
 Revenez après une victoire avec le bon masque et le souvenir de la région. Chacun des cinq témoins peut ajouter une phrase à votre journal. Dans la Cité libérée, cherchez la Contrebandière, puis la herse au sud pour essayer la ruée avant le Palais.
 
+Le fil doré de l’Atelier rejoint le prochain portail. Dans la Cité, retrouvez le livre du Guetteur et écoutez la Sentinelle en Garde-Cloche après la chute du Maréchal. La corde de la place et la porte au nord-ouest vous permettront de décider du sort du nom d’Éloi. Le choix reste inscrit dans le journal. Revenez après le Palais.
+
+Les huit portraits accompagnent les conversations. En pause, le panorama rappelle votre région et le compteur indique votre progression dans l’Atlas.
+
+## Lire le combat
+
+Les traits fléchés marquent la direction des tirs et des charges. Dans une zone d’impact, le cercle clair rejoint le bord au moment du coup. Le son d’ambiance s’efface pendant la menace. Lancez une esquive dans les 120 millisecondes qui précèdent un coup pour regagner jusqu’à 12 de stabilité et diviser par deux le délai restant. Une pression d’attaque jusqu’à 140 millisecondes avant la fin d’une récupération est retenue.
+
 ## Deux mesures de progression
 
 - **Votre partie** se consulte dans l’Atlas avec M ou CARTE. Les 37 étapes comprennent sept masques, sept éveils, six gardiens, cinq souvenirs, onze coffres et une décision finale. Une seule des trois fins suffit. Les cinq témoignages restent facultatifs.
-- **Le développement** se mesure avec les [40 critères de la bible](docs/PROGRESSION.md). La version 1.2.0 en remplit 33. Cinq sont partiels, deux restent à faire. Les 109 images des 12 planches WebP comprennent les poses de repos, de course et d’attaque. Les cycles complets à quatre orientations restent au programme.
+- **Le développement** se mesure avec les [40 critères de la bible](docs/PROGRESSION.md). La version 1.3.0 en remplit 34 sur 40 (85 %). Cinq sont partiels, un reste à faire. Les 166 images des 17 fichiers WebP comprennent 40 poses. Les cycles complets à quatre orientations restent au programme.
 
 ## Commandes
 
