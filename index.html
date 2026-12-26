@@ -2,23 +2,47 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#090811" />
+  <meta name="description" content="VEILBOUND, une aventure d'action autour des masques et des visages d'un monde brisé." />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>VEILBOUND — Les Visages du Monde Brisé</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="assets/icon-192.png" />
+  <link rel="apple-touch-icon" href="assets/icon-192.png" />
+  <link rel="preload" as="image" href="assets/title.webp" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <main id="app" aria-label="VEILBOUND">
-    <canvas id="game" width="1280" height="720" tabindex="0" aria-label="Zone de jeu"></canvas>
-    <div id="loading" class="loading">Assemblage des masques…</div>
-    <div id="touch-controls" aria-hidden="true">
-      <div id="touch-stick"><span></span></div>
-      <button data-touch="attack">ATQ</button>
-      <button data-touch="power">DON</button>
-      <button data-touch="dash">ESQ</button>
-      <button data-touch="interact">PARLER</button>
+    <canvas id="game" width="1280" height="720" tabindex="0" aria-label="Zone de jeu VEILBOUND" aria-describedby="game-help game-status"></canvas>
+    <div id="loading" class="loading" role="status" aria-live="polite">Assemblage des masques…</div>
+    <div id="touch-controls" aria-label="Commandes tactiles">
+      <div id="touch-stick" role="application" aria-label="Joystick de déplacement"><span></span></div>
+      <button type="button" data-touch="map" aria-label="Ouvrir la carte">CARTE</button>
+      <button type="button" data-touch="mute" aria-label="Couper ou rétablir le son">SON</button>
+      <button type="button" data-touch="pause" aria-label="Mettre le jeu en pause">PAUSE</button>
+      <button type="button" data-touch="mask-prev" aria-label="Masque précédent">◀ VISAGE</button>
+      <button type="button" data-touch="mask-next" aria-label="Masque suivant">VISAGE ▶</button>
+      <button type="button" data-touch="attack" aria-label="Attaquer">ATQ</button>
+      <button type="button" data-touch="power" aria-label="Utiliser le don du masque">DON</button>
+      <button type="button" data-touch="dash" aria-label="Esquiver">ESQ</button>
+      <button type="button" data-touch="interact" aria-label="Interagir ou parler">AGIR</button>
     </div>
+    <aside id="orientation-notice" role="status" aria-live="polite">
+      <strong>Tournez votre appareil</strong>
+      <span>VEILBOUND se joue en paysage pour garder le monde et ses textes lisibles.</span>
+    </aside>
   </main>
+  <section id="accessible-interface" class="sr-only" aria-label="Interface textuelle de VEILBOUND">
+    <h1 id="screen-title">VEILBOUND</h1>
+    <p id="game-help">Utilisez les boutons ci-dessous ou le clavier. Le statut décrit l’objectif, le visage porté et la progression.</p>
+    <p id="game-status" role="status" aria-live="polite">Chargement du jeu.</p>
+    <div id="accessible-actions" role="group" aria-label="Actions disponibles"></div>
+  </section>
+  <noscript>VEILBOUND nécessite JavaScript pour fonctionner.</noscript>
   <script src="game.js"></script>
 </body>
 </html>

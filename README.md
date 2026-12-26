@@ -1,0 +1,63 @@
+# VEILBOUND — Les Visages du Monde Brisé
+
+[**Jouer à VEILBOUND**](https://veilbound-les-visages-du-monde-bris.vercel.app) · [Bible du jeu](docs/BIBLE_JEU.md) · [Velmora](docs/VELMORA.md) · [Avancement](docs/PROGRESSION.md) · [Illustrations](docs/ILLUSTRATIONS.md) · [Audit](AUDIT.md)
+
+![L’Anonyme et le fil doré](assets/title.webp)
+
+**Édition 1.2.0 · Sauvegarde v2 avec migration v1**
+
+La Cité ne laisse entrer que ses gardes. Les morts des Archives ne parlent qu’à leurs semblables. Votre visage a disparu, et c’est précisément ce qui vous permet d’en porter plusieurs. Recousez les cinq Sceaux de Velmora et décidez qui aura le droit de choisir son rôle.
+
+## Premier voyage
+
+Choisissez **Nouvelle partie**. Dans l’Atelier, remontez vers la gauche et prenez le portail de la Cité. Le Garde-Cloche vous attend dans les faubourgs, avant la grille. Les autels enseignent les pouvoirs. Les livres lumineux ouvrent les pages du journal.
+
+Revenez après une victoire avec le bon masque et le souvenir de la région. Chacun des cinq témoins peut ajouter une phrase à votre journal. Dans la Cité libérée, cherchez la Contrebandière, puis la herse au sud pour essayer la ruée avant le Palais.
+
+## Deux mesures de progression
+
+- **Votre partie** se consulte dans l’Atlas avec M ou CARTE. Les 37 étapes comprennent sept masques, sept éveils, six gardiens, cinq souvenirs, onze coffres et une décision finale. Une seule des trois fins suffit. Les cinq témoignages restent facultatifs.
+- **Le développement** se mesure avec les [40 critères de la bible](docs/PROGRESSION.md). La version 1.2.0 en remplit 33. Cinq sont partiels, deux restent à faire. Les 109 images des 12 planches WebP comprennent les poses de repos, de course et d’attaque. Les cycles complets à quatre orientations restent au programme.
+
+## Commandes
+
+| Action | Clavier | Manette | Tactile paysage |
+|---|---|---|---|
+| Déplacement | ZQSD, WASD ou flèches | Stick gauche ou croix | Joystick |
+| Attaque | Espace ou J | A / Croix | ATQ |
+| Don du masque | Maj ou K | X / Carré | DON |
+| Esquive | E ou L | B / Rond | ESQ |
+| Interaction | F ou Entrée | Y / Triangle | AGIR |
+| Masques | 1 à 8, molette, maintenir R pour la roue | LB / RB | VISAGE |
+| Atlas | M | Select | CARTE |
+| Pause et journal | Échap | Start | PAUSE |
+| Son | O | — | SON |
+| Interface textuelle | Tab puis Entrée | — | Boutons accessibles |
+
+Utilisez les flèches pour sélectionner une région de l’Atlas. Les régions sont reliées par l’Atelier. Une visite dans l’Atlas ne téléporte pas le personnage. Le passage en portrait suspend la partie sur téléphone. Le jeu tient compte de la préférence de mouvement réduit.
+
+## Sauvegarde et hors connexion
+
+Le jeu enregistre les jalons, les objets, les transformations du terrain, les choix et les points de couture dans le stockage local du navigateur. La reprise replace le personnage au dernier seuil ou miroir valide. Le jeu conserve une copie précédente et lit les anciennes parties v1. Une alerte signale les échecs d’écriture. Le son est mémorisé séparément.
+
+Gardez le même profil et la même adresse. L’application Web et le fichier autonome utilisent des espaces de stockage différents. Le stockage des fichiers locaux dépend du navigateur. La suppression des données du site efface aussi les parties.
+
+Après une première visite complète en ligne, le service worker met en cache le jeu et ses médias. Pour une première ouverture sans Internet, téléchargez [le HTML autonome](https://veilbound-les-visages-du-monde-bris.vercel.app/VEILBOUND_JEU_COMPLET.html) et ouvrez-le localement. Les styles, le moteur, le son de synthèse et les images sont intégrés.
+
+## Construire et vérifier
+
+Utilisez Node.js 20 ou plus récent. Le projet se construit sans téléchargement de dépendances.
+
+```powershell
+npm run build
+npm run qa
+npm start
+```
+
+Ouvrez ensuite [le serveur local](http://127.0.0.1:4173). La variable `VEILBOUND_PORT` permet de changer de port. Après une modification de ressource, changez la version du cache pour la publication. Pendant les essais, utilisez un nouveau profil ou un nouveau port et redémarrez le serveur après toute modification de la liste des fichiers publics.
+
+Les sources sont `index.html`, `styles.css`, `game.js`, `assets/`, `sw.js` et `manifest.webmanifest`. Le build produit `VEILBOUND_JEU_COMPLET.html` et `dist/`. Le répertoire publié ne contient que les fichiers du jeu. Vercel exécute la commande de build déclarée dans [vercel.json](vercel.json).
+
+`npm run qa` vérifie les sources, lance les tests Node, puis compare le fichier autonome aux sources. La suite couvre aussi la campagne accélérée, les sauvegardes, les commandes tactiles, les fichiers publics et le cache. Les détails des essais et leurs limites figurent dans [AUDIT.md](AUDIT.md).
+
+Les fichiers de provenance de l’import initial sont décrits dans [SOURCE_PROVENANCE.md](SOURCE_PROVENANCE.md).

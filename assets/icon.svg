@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Masque fendu de VEILBOUND">
+  <rect width="512" height="512" rx="112" fill="#090811"/>
+  <circle cx="256" cy="256" r="205" fill="#171322" stroke="#e8c77c" stroke-width="10"/>
+  <path d="M135 119c30-31 72-50 121-50s91 19 121 50l-18 232c-25 53-62 82-103 92-41-10-78-39-103-92z" fill="#e9e0d2" stroke="#9d86d7" stroke-width="14" stroke-linejoin="round"/>
+  <path d="M176 210c27-17 52-17 76 0-12 30-53 38-76 0zm84 0c24-17 49-17 76 0-23 38-64 30-76 0z" fill="#090811"/>
+  <path d="m268 73-22 91 31 34-39 48 26 44-34 51 27 99" fill="none" stroke="#6b528f" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M211 352c29 19 61 19 90 0" fill="none" stroke="#52465c" stroke-width="12" stroke-linecap="round"/>
+</svg>

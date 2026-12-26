@@ -1,0 +1,76 @@
+# VEILBOUND 1.2.0 · Audit et validation
+
+L’audit commence au commit `d2918fb`. La reprise intègre la branche `main` jusqu’à `40a9539`, dont la bible déjà présente dans le dépôt. La base du moteur est restée identique entre ces deux révisions. La [grille de progression](docs/PROGRESSION.md) lie les livraisons à la bible et distingue le contenu disponible des pistes du [cahier d’auteur](docs/VELMORA.md).
+
+## Constats de départ
+
+Les sept cartes contenaient déjà les gardiens, les masques et les conclusions. Plusieurs défauts empêchaient de les utiliser de façon fiable. Les commandes sur téléphone laissaient des menus sans issue, le chargement écrasait le point de couture et une fermeture après le Maréchal pouvait faire perdre la Corneille. Le contenu avait besoin d’un contrôle d’accès objet par objet. Le dépôt ne contenait aucune suite de régression exécutable.
+
+## État initial mesuré
+
+| Surface | Révision `d2918fb` |
+|---|---|
+| Cartes | Atelier 38×25, Cité 50×23, Forêt 54×25, Marais 55×25, Forge 61×25, Archives 58×25, Palais 74×27 |
+| Personnage | Anonyme + 7 masques, 7 éveils à 5 éclats chacun |
+| Rencontres | 9 archétypes réguliers, 35 placements initiaux, 6 boss (38 à 92 PV) |
+| Exploration | 11 coffres, 5 souvenirs, 6 sanctuaires, 8 PNJ |
+| Progression | 5 Sceaux, Cité → Forêt → Marais → Forge → Archives → Palais |
+| Fins | `libre`, `sans_masque`, `gardien` |
+| Sauvegarde | Révision : `veilbound_save_v1`, schéma 1, validation minimale, checkpoint écrit mais non relu |
+| Runtime | HTML/CSS/JavaScript et Web Audio, sans bibliothèque ni moteur externe |
+| Validation | assertions historiques dans `VERIFICATION.txt` et `node --check game.js`, sans tests automatisés reproductibles |
+| Publication | site statique Vercel, `.vercel/` et `.env*` ignorés |
+
+## Registre priorisé
+
+Les statuts ci-dessous décrivent le constat initial et le critère de fermeture de la release. Le statut final n’est acquis qu’après exécution de toutes les validations concernées.
+
+| ID | Priorité | Constat initial | Risque joueur | Critère de fermeture 1.2.0 |
+|---|---:|---|---|---|
+| MOB-01 | P0 | Tactile limité à déplacement, attaque, pouvoir, esquive et interaction | Campagne impossible à finir, notamment aux Archives et au Palais | Masques précédent/suivant, carte, pause et son disponibles et consommés par le runtime |
+| MOB-02 | P0 | Métier, choix final et plusieurs modales dépendants du clavier ou de la manette | Soft-lock ou choix unique sur téléphone | Navigation, confirmation et sortie réalisables au tactile sur chaque modalité |
+| SAV-01 | P0 | Checkpoint écrit mais remplacé par le spawn pendant la reprise | Reprise trompeuse et perte de position | Chargement et game over restaurent un point valide sans l’écraser |
+| SAV-02 | P0 | Validation de sauvegarde limitée à `version` et `player` | Données partielles capables de casser Continuer | Réconciliation typée avec valeurs sûres, corruption non bloquante et nouvelle partie toujours disponible |
+| PROG-01 | P1 | Corneille attribuée après l’écran de victoire, tandis que `boss_city` était déjà sauvegardé | Masque définitivement perdu si l’onglet ferme au mauvais moment | Récompense et victoire sauvegardées atomiquement ou réparées au chargement |
+| PROG-02 | P1 | Une mort incrémentée dans `playerDied` puis dans `restartArea` | Statistiques fausses, recommencer volontairement compte comme mort | Une défaite = un incrément, un redémarrage manuel = aucun incrément |
+| CBT-01 | P1 | Tick de poison capable de réappliquer son propre poison | Poison potentiellement permanent, boss trivial | Durée bornée et tick silencieux sans réapplication |
+| CBT-02 | P1 | Étourdissement/gel des boss plus long que les délais de réutilisation | Verrouillage permanent de plusieurs boss | Résistance ou plafonnement explicite des contrôles sur boss |
+| CBT-03 | P1 | Le boss final pouvait s’activer et être touché hors arène, une zone frappait la position courante au lieu du télégraphe | Contournement du combat et attaque illisible | Activation bornée à l’arène, ligne de vue cohérente, impact sur coordonnées annoncées |
+| LVL-01 | P1 | Porte `G` du Palais ouverte globalement après le boss de la Cité | Épreuve du Garde factice | Condition contextuelle exigeant le bon visage au seuil concerné |
+| END-01 | P1 | La conclusion était enregistrée puis sans conséquence lisible sur la reprise | Choix final sans poids | Épilogue persistant et reprise cohérente, sans bloquer l’exploration post-fin |
+| A11Y-01 | P1 | Canvas seul, commandes tactiles masquées à l’accessibilité, zoom interdit | Menus et progression inaccessibles au lecteur d’écran ou à faible vision | DOM textuel live, boutons nommés, zoom autorisé, focus visible et alternatives aux effets |
+| UX-01 | P2 | Quatre écrans de lore mais peu d’apprentissage jouable progressif | Charge cognitive et premiers objectifs peu clairs | Aides contextuelles brèves, statut objectif/visage et commandes adaptées au périphérique |
+| CNT-01 | P2 | Souvenirs réduits à un compteur, promesse Corneille peu matérialisée | Identité et exploration sous-exploitées | Retours narratifs consultables et épreuve de mobilité lisible sans réécrire le canon interne |
+| ECO-01 | P2 | Ennemis réapparus et éclats farmables, peu d’usage après sept éveils | Économie rapidement vidée | Récompenses et coûts observés sur une partie complète, farming non nécessaire à la campagne |
+| AUD-01 | P2 | Mute temporaire, son synthétique sans réglage ni persistance | Confort audio limité | Mute fiable, état annoncé, réglages avancés documentés comme évolution si non intégrés |
+| PERF-01 | P2 | Canvas fixe 1280×720, boucles d’entités non profilées | Risque de chute sur mobile modeste | Aucun défaut console, frame pacing observé sur desktop/mobile, pas de requêtes distantes runtime |
+| REL-01 | P0 | Aucun package, test, build reproductible, manifest ou cache versionné | Standalone périmé et succès de publication invérifiable | Contrôles Node, génération déterministe, QA navigateur, commit/push et déploiement Vercel prouvés |
+
+## Interventions vérifiées
+
+- **Campagne et cartes.** Les tests partent de la géométrie des sept cartes. Six emplacements inaccessibles ou enfermés ont été déplacés ou rendus accessibles dans la Forêt, les Archives et le Palais. Le test de connectivité suppose les capacités et les passages ouverts. Les épreuves spécifiques du Palais, le pont de la Forge et la sortie d’une cloison après perte du Spectre ont leurs propres scénarios.
+- **Économie et récit.** Les onze coffres fournissent 65 éclats pour 35 nécessaires aux éveils. Les invocations ne paient plus indéfiniment. Après la Cité, une herse protège le coffre de la Corneille et reste ouverte une fois le coffre obtenu. Les cinq témoignages du journal combinent la victoire, le souvenir et le masque approprié. Aucune réplique ne remplace un objet valide d’une ancienne partie.
+- **Combat.** Les attaques des gardiens s’arrêtent quand le joueur se retire. Le cas du Maréchal est passé de dix projectiles à zéro après la sortie. Les mares distinguent leur propriétaire. Le poison expire, le gel des gardiens est borné et les impacts différés gardent le point annoncé. L’équilibrage en partie continue reste à évaluer avec des joueurs.
+- **Sauvegardes.** Le normaliseur réconcilie les récompenses, migre le schéma v1 et conserve le schéma v2. Les essais incluent la reprise de l’introduction, la copie après corruption, le refus d’écriture, le miroir, la mort, l’écran de victoire, l’accès au choix final et le retour à l’Atelier. Deux sauvegardes locales successives restent tributaires du quota du navigateur.
+- **Lisibilité et son.** Les contrôles tactiles recouvraient les jauges et l’objectif au premier essai. La disposition paysage a été revue, avec pause en portrait. Tab rejoint les boutons textuels. R affiche la roue. Les dons ont huit combinaisons de hauteur, enveloppe et bruit. Seule la synthèse et la persistance du réglage ont été exercées. La reconnaissance des timbres à l’oreille reste à éprouver.
+- **Ressources.** Douze planches locales, deux PNG et une icône SVG occupent 3 329 039 octets. Le moteur évite le rendu des acteurs hors écran et le redessin du monde sous l’atlas, les fins ou le journal. Le cache charge dix-neuf ressources, sans doubler les images en préchargeant le HTML autonome. Aucun objectif chiffré de cadence sur téléphone physique n’est validé.
+
+## Vérification de l’édition
+
+| Contrôle | Résultat et limites |
+|---|---|
+| `npm run build` | 21 fichiers publiables dans `dist/`. Le HTML autonome pèse environ 4,44 Mo. |
+| `npm run qa` | 43 tests Node réussis, contrôle des sources et comparaison du HTML généré réussis. Les deux tests de la bible vérifient les décomptes de la grille et des planches. |
+| Campagne automatisée | Le moteur avec DOM simulé atteint 37/37 et reprend chaque fin. Les positions et dégâts sont accélérés. |
+| Chromium sur ordinateur, 1280 × 720 | Introduction interrompue, reprise, miroir et son, atlas, acquisition du Garde, grille franchie au clavier, attaque, défaite et reprise, victoire du Maréchal, Corneille après rechargement, témoin, journal, éveil, choix final après rechargement, trois épilogues et retour à l’Atelier. |
+| Chromium tactile émulé, 844 × 390 et 390 × 844 | Introduction, joystick, boutons de combat et audio, atlas, pause et rotation, interaction, changements de masque, reprise du Garde, défaite et fin Briser. |
+| Cache Web | La première session utilisait encore la liste du serveur démarré avant l’ajout du journal. Le WebP renvoyait 403 et le cache ne s’installait pas. Nouveau serveur, HTTP 200, service worker actif, rechargement hors réseau puis reprise avec la décision conservée. |
+| Fichier local sans réseau | Chromium 153, préférence de mouvement réduit, navigation Tab, douze planches décodées, rendu des sept cartes, activation des huit dons, reprise du Spectre et atlas. |
+
+Les parcours Chromium utilisent des profils isolés. Le positionnement près de certains objets, les dégâts et l’accès aux scènes tardives sont programmés pour exercer les transitions. Les essais ne couvrent ni une campagne chronométrée sans assistance, ni une manette physique, ni les navigateurs mobiles natifs, ni une navigation spatiale complète au lecteur d’écran.
+
+## Publication et reprise
+
+Le serveur de test et la distribution partagent une liste explicite de fichiers publics. Vercel exécute `npm run build` et publie `dist/`. Les sources de travail, la configuration privée, les sous-modules de développement et les tests restent hors du contenu servi.
+
+Pour identifier précisément une mise en ligne, relever le SHA local et celui de `refs/heads/main`, le déploiement de production et le statut Vercel de l’alias public. Comparer les octets de chaque ressource publiée avec le build local, puis rejouer une reprise sur l’alias. Les identifiants de publication sont fournis après création du commit dans le compte rendu de livraison.

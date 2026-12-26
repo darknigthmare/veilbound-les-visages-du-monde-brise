@@ -1,7 +1,10 @@
 VEILBOUND — Les Visages du Monde Brisé
 ======================================
 
-VERSION COMPLÈTE JOUABLE HORS LIGNE
+VERSION 1.2.0 — CAMPAGNE COMPLÈTE, MOBILE ET HORS LIGNE
+
+VERSION EN LIGNE
+https://veilbound-les-visages-du-monde-bris.vercel.app
 
 LANCEMENT LE PLUS SIMPLE
 1. Double-cliquez sur « VEILBOUND_JEU_COMPLET.html ».
@@ -22,8 +25,11 @@ CONTENU
 - Ennemis variés, projectiles, effets d’état et 6 boss complets.
 - 5 Sceaux Primordiaux, coffres, souvenirs, améliorations et secrets.
 - Réactions sociales selon le masque porté.
-- Carte, objectifs, tutoriels, pause, game over et sauvegarde automatique.
+- Atlas illustré de 37 étapes, objectifs, tutoriels, pause, game over et sauvegarde automatique.
 - 3 conclusions différentes après le combat final.
+- 5 témoignages facultatifs à retrouver avec les masques et les souvenirs associés.
+- 109 images sur 12 planches intégrées, dont les poses de course et d’attaque.
+- Suivi du développement dans docs/PROGRESSION.md et bible dans docs/BIBLE_JEU.md.
 - Clavier, manette et commandes tactiles.
 
 COMMANDES CLAVIER
@@ -33,8 +39,8 @@ COMMANDES CLAVIER
 - Esquive : E ou L
 - Interaction / dialogue : F ou Entrée
 - Changer de masque : touches 1 à 8, molette
-- Roue des masques : maintenir Tab
-- Carte / objectifs : M
+- Roue des masques : maintenir R (Tab ouvre les commandes textuelles)
+- Atlas de Velmora / objectifs : M
 - Pause : Échap
 - Couper ou rétablir le son : O
 
@@ -46,11 +52,22 @@ MANETTE
 - Y / Triangle : interaction
 - LB / RB : masque précédent ou suivant
 - Start : pause
+- Select : atlas
+
+COMMANDES TACTILES
+- Joystick gauche : déplacement
+- ATQ / DON / ESQ / AGIR : combat et interaction
+- VISAGE gauche / droite : masque précédent ou suivant
+- CARTE / PAUSE / SON : écrans et audio
+- Les commandes apparaissent automatiquement sur écran tactile en paysage.
+- Sur téléphone, utilisez le paysage pour conserver des textes et commandes lisibles.
 
 SAUVEGARDE
 La progression est sauvegardée automatiquement dans le stockage local du navigateur après
 les changements de zone, les masques, les améliorations, les objets importants et les boss.
 Utilisez toujours le même fichier et le même navigateur pour retrouver la partie.
+Les anciennes parties v1 sont migrées automatiquement vers le schéma v2. Une copie de secours
+est conservée lorsque le navigateur autorise le stockage local.
 
 CONSEILS
 - Les obstacles affichent le symbole du masque utile.
@@ -60,3 +77,9 @@ CONSEILS
 - Le Spectre doit activer sa Phase obscure pour traverser une cloison d’âme.
 - Quand la stabilité tombe à zéro, le masque se fissure temporairement et l’Anonyme revient.
 - Le Métier d’éveil de l’Atelier améliore les dégâts et les pouvoirs contre 5 éclats.
+
+VALIDATION ET RECONSTRUCTION (DÉVELOPPEMENT)
+- Node.js 20 ou plus récent, sans dépendance npm.
+- « npm run qa » vérifie les sources, les contrats et la synchronisation du fichier autonome.
+- « npm run build » régénère VEILBOUND_JEU_COMPLET.html depuis index.html, styles.css et game.js avec les planches de assets/.
+- « npm start » lance le serveur local sur http://127.0.0.1:4173.

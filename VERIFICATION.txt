@@ -1,5 +1,7 @@
-VÉRIFICATION DE LA VERSION LIVRÉE
-=================================
+Vérification historique de l’import initial
+===========================================
+
+Pour la version 1.2.0, consulter AUDIT.md et docs/PROGRESSION.md.
 
 - Analyse syntaxique JavaScript : réussie.
 - Démarrage du menu principal dans Chromium : réussi.

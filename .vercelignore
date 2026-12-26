@@ -1,0 +1,15 @@
+.agents/
+.ai-tools/
+.claude/
+.external-sources/
+.gitmodules
+.vercel/
+.env*
+node_modules/
+dist/
+tests/
+docs/
+*.md
+*.bat
+*.txt
+VEILBOUND_JEU_COMPLET.html
