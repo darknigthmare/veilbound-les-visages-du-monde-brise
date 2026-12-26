@@ -1,6 +1,6 @@
 # Velmora, le jour où la cloche a menti
 
-*VEILBOUND — Les Visages du Monde Brisé · Cahier d’auteur de la [bible du jeu](BIBLE_JEU.md) · Édition 1.4.0*
+*VEILBOUND — Les Visages du Monde Brisé · Cahier d’auteur de la [bible du jeu](BIBLE_JEU.md) · Édition 1.5.0*
 
 > Une femme se présente à la porte de la Cité, un enfant endormi dans les bras. La Sentinelle lui demande son métier. Elle répond qu’elle en a changé ce matin. Derrière elle, le carillon sonne treize fois. Quand elle se retourne, il manque une maison à sa rue.
 
@@ -250,7 +250,7 @@ Le monde est un théâtre vu d’en haut. Un plancher porte les règles, les act
 
 ### Les cinq peintures du journal
 
-**En jeu.** Les [cinq tableaux du journal](../assets/journal.webp) suivent les souvenirs de la Cité aux Archives. Ils font partie des [362 éléments répartis sur 23 fichiers WebP](PROGRESSION.md#inventaire-artistique). La caméra quitte la vue du combat et s’approche des mains. Le geste raconte le moment où le porteur aurait pu agir autrement.
+**En jeu.** Les [cinq tableaux du journal](../assets/journal.webp) suivent les souvenirs de la Cité aux Archives. Ils font partie des [410 éléments répartis sur 28 fichiers WebP](PROGRESSION.md#inventaire-artistique). La caméra quitte la vue du combat et s’approche des mains. Le geste raconte le moment où le porteur aurait pu agir autrement.
 
 1. **Le Guetteur sans cloche.** Le Guetteur s’agrippe à la corde. Les maisons de la rue effacée reparaissent dans la cloche.
 2. **L’Éclaireuse des racines.** Vue depuis la souche la plus basse. Une main noue un ruban à l’envers pour ceux qui ne volent pas.
@@ -272,7 +272,7 @@ Le monde est un théâtre vu d’en haut. Un plancher porte les règles, les act
 
 ## 7. Quand considérer une extension comme livrée
 
-Dans l’édition 1.4.0, le [registre de progression](PROGRESSION.md) compte **36 critères de production livrés sur 40**. Les compteurs de la partie suivent séparément les 37 étapes de campagne et les sept refuges des lendemains.
+Dans l’édition 1.5.0, le [registre de progression](PROGRESSION.md) compte **36 critères de production livrés sur 40**. Les compteurs de la partie suivent séparément les 37 étapes de campagne et les sept refuges des lendemains.
 
 Pour chaque scène proposée, conserver une preuve jouable de l’entrée, du choix et du retour. Une illustration livrée valide l’image, une réplique dans ce cahier valide l’écriture. Il reste à démontrer l’effet dans le monde, sa persistance, la réaction après la fin et le fonctionnement avec les commandes du jeu.
 
@@ -283,3 +283,22 @@ La Cité relie désormais la fenêtre éteinte, la corde, les deux témoins et l
 - [Bible du jeu](BIBLE_JEU.md) pour le périmètre, les piliers et l’origine du projet.
 - [Moteur et contenu de la campagne](../game.js) pour les noms, lieux et conditions. Voir notamment `MASKS`, `MEMORY_LORE`, `WITNESSES`, `ENDING_EPILOGUES`, les constructeurs de cartes, `interactNPC`, `journalText`, `bossDefeated`, `startEndingChoice` et `finishEnding`.
 - [Guide de jeu](../README.md) pour les entrées, la sauvegarde et les contrôles de version.
+
+## Le dessous des Éclipses · notes de mise en scène
+
+Le registre conserve la réponse du passant. Le Théâtre garde ce qui se dit une fois le guichet fermé. Au premier échange, la Tisseuse demande à l’Anonyme de tirer un fil. Le Conservateur imagine aussitôt une porte sans garde. Elle songe au sommeil d’un homme. Leur désaccord tient dans cette nuit de repos. Au dernier échange d’Éclipse, elle revient à la main qu’il pourrait ouvrir.
+
+| Scène | Ce que sait le joueur en entrant | Détail à guetter |
+|---|---|---|
+| Le point de départ | La première journée commence | La boucle au revers du masque |
+| Les deux ordres | Le Maréchal est tombé | Deux hommes ont porté le même casque |
+| Le billet plié | Le nom d’Éloi a trouvé sa place | Les plis reprennent sa manière de frapper |
+| Le fil de trop | Les Archives ont livré leur Sceau | Le fil qui pend d’une manche |
+| Le premier matin | Un sort a été choisi pour le monde | La première ronde de la Sentinelle |
+| Six portes sous le monde | Les six caveaux ont cédé | Des empreintes à hauteur d’enfant |
+| La dernière doublure | Les sept haltes se répondent | La place prévue pour sept clés |
+| L’autre côté du soleil | La première Éclipse a commencé | Le Conservateur reconnaît la couture |
+
+Les [caveaux](CAVEAUX.md) racontent une circulation clandestine. En surface, le bon visage sert de laissez-passer. Dessous, le joueur apprend une opération que les voisins pouvaient se transmettre sans écrire un nom. Revenir au livre après la sixième descente change le sens du trajet. Les portes servaient aussi à sortir.
+
+La campagne et les [Éclipses](CYCLES.md) gardent des places distinctes au titre. La Tisseuse peut faire référence à l’ancien monde parce que le joueur peut encore y retourner. Conserver cette possibilité lors de toute évolution du système de sauvegarde.

@@ -1,4 +1,4 @@
-# VEILBOUND · Suivi du développement 1.4.0
+# VEILBOUND · Suivi du développement 1.5.0
 
 **36 critères sur 40 sont couverts, soit 90 %.** Quatre restent partiels. Depuis la 1.3.0, les cycles directionnels et les réglages de lecture et de clavier ajoutent deux critères livrés. Les transformations des six gardiens, l’évolution des sept régions et leurs climats enrichissent des lignes déjà comptées.
 
@@ -91,7 +91,7 @@ Les [cinq témoignages](BIBLE_JEU.md#les-cinq-témoignages-facultatifs) complèt
 
 ## Inventaire artistique
 
-Les [23 fichiers WebP](../assets/) contiennent **362 éléments graphiques** selon le découpage de production. Les icônes de l’application sont exclues. Une case d’une planche est une image, même si plusieurs écrans la réemploient. Les huit panoramas ne créent pas une huitième région.
+Les [28 fichiers WebP](../assets/) contiennent **410 éléments graphiques** selon le découpage de production. Les icônes de l’application sont exclues. Une case d’une planche est une image, même si plusieurs écrans la réemploient. Les huit panoramas ne créent pas une huitième région.
 
 | Fichiers | Éléments | Usage |
 |---|---:|---|
@@ -120,6 +120,18 @@ Le contrôle de distribution vérifie l’intégrité des fichiers et la fidéli
 ### Extensions hors décompte
 
 **La treizième maison** est jouable depuis la 1.3.0. Après le souvenir et le témoignage de la Cité, le Garde-Cloche et la Corneille proposent deux destins pour le nom d’Éloi. La décision persiste dans le journal et les trois fins donnent six variantes de retour à la maison. Les [tests de la quête](../tests/house.test.mjs) préservent les 37 étapes. **Les Lendemains** ouvrent sept chantiers facultatifs après une conclusion, avec 21 gestes par partie. La Cité exige aussi le choix pour Éloi. Chaque refuge ajoute une halte, un éclat et un habitant à retrouver. Le compteur `aftermathProgress()` mesure ces chantiers de 0 à 7 indépendamment des 37 étapes. Au septième, revenir à la Tisseuse. Voir [le cahier de Velmora](VELMORA.md) et les [tests de reprise](../tests/aftermath.test.mjs).
+
+### Les Éclipses · 1.5.0
+
+**En pause**, six barres suivent les duos, les caveaux, les scènes ouvertes, les témoins, les refuges et la décision sur Éloi. En Éclipse, la dernière barre suit les six fils. Le dernier tableau du Théâtre s’ouvre uniquement en Éclipse, ce qui limite la campagne initiale à sept scènes sur huit. Le tableau distingue le contenu d’une partie des critères de livraison. Les 37 étapes restent comparables d’une sauvegarde à l’autre et les 40 critères gardent leur définition.
+
+| Système | Étendue dans le jeu | Vérification |
+|---|---|---|
+| Duos | 28 paires, 56 ordres possibles, découverte enregistrée au premier déclenchement | [Coût, ordre, délai et reprise](../tests/loom.test.mjs) |
+| Caveaux | 6 portes, 18 salles et 6 variantes de dernière salle dans les Éclipses | [Parcours et annulation](../tests/vaults.test.mjs) |
+| Théâtre | 8 scènes, 34 répliques par parcours complet du répertoire, 4 personnages et 16 expressions | [Embranchements, sous-titres et voix locales](../tests/echoes.test.mjs) |
+| Équipement | 8 broches, 5 tenues, 4 traces, 2 finitions par masque | [Guide et déverrouillage](EQUIPEMENT.md) |
+| Nouvelle partie + | 3 Éclipses, 6 gardiens par cycle, 6 fils secrets par Éclipse | [Héritage et séparation des sauvegardes](../tests/cycle.test.mjs) |
 
 ### Mise à jour du suivi
 

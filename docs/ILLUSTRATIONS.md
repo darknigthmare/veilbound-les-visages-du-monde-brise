@@ -1,10 +1,10 @@
-# Inventaire des images de Velmora · 1.4.0
+# Inventaire des images de Velmora · 1.5.0
 
-Le [catalogue de l’édition 1.4.0](PROGRESSION.md) compte **362 éléments dans 23 fichiers WebP**, dont **216 poses** des huit formes jouables. Aux 166 cases de la 1.3.0 s’ajoutent 176 poses, douze métamorphoses de gardiens et huit bâtiments. Chaque case compte une fois, même si le moteur la retourne ou la réemploie. Les deux icônes PNG de l’application reprennent le masque de l’Anonyme et sont exclues de ce décompte.
+Le [catalogue de l’édition 1.5.0](PROGRESSION.md) compte **410 éléments dans 28 fichiers WebP**, dont **216 poses** des huit formes jouables. Les 48 nouvelles images couvrent les six caveaux, les parures, les gardiens d’Éclipse et le Théâtre des échos. Chaque case compte une fois, même si le moteur la retourne ou la réemploie. Les deux icônes PNG de l’application reprennent le masque de l’Anonyme et sont exclues de ce décompte.
 
 Les illustrations originales ont été générées avec ImageGen, puis assemblées et conditionnées en WebP. La grille de chaque fichier reprend `ART_GRID` dans [game.js](../game.js). Les colonnes précèdent les rangées. L’indice zéro désigne la case supérieure gauche. On avance vers la droite puis à la ligne suivante.
 
-## Les 23 planches
+## Les 28 planches
 
 | Fichier | Grille | Cases | Taille d’une case en pixels | Contenu et usage |
 |---|---|---:|---|---|
@@ -31,6 +31,11 @@ Les illustrations originales ont été générées avec ImageGen, puis assemblé
 | [ascended](../assets/ascended.webp) | 3 × 2 | 6 | 320 × 320 | Formes intermédiaires des gardiens dans l’ordre des régions |
 | [crowned](../assets/crowned.webp) | 3 × 2 | 6 | 320 × 320 | Formes finales dans le même ordre |
 | [rebirth](../assets/rebirth.webp) | 4 × 2 | 8 | 256 × 256 | Sept refuges et la maison d’Éloi éclairée |
+| [vaults](../assets/vaults.webp) | 3 × 2 | 6 | 512 × 512 | Décors des caveaux de la Cité au Palais |
+| [regalia](../assets/regalia.webp) | 4 × 4 | 16 | 224 × 224 | Huit masques de cérémonie puis huit broches |
+| [eclipse](../assets/eclipse.webp) | 3 × 2 | 6 | 352 × 352 | Formes finales alternatives des gardiens |
+| [cast](../assets/cast.webp) | 4 × 4 | 16 | 320 × 320 | Quatre expressions par interprète |
+| [echoes](../assets/echoes.webp) | 2 × 2 | 4 | 768 × 432 | Entretiens, tribunal, lettre et métier aux cinq Sceaux |
 
 ## Orienter les huit formes
 
@@ -72,7 +77,7 @@ Dans la Cité, les deux derniers monuments servent à la quête de la treizième
 
 ## Portraits de dialogue
 
-`renderDialogue` cherche le personnage par son nom sur la carte, puis retrouve sa case grâce à son apparence. La Tisseuse a l’indice 0. Le Trône muet, les échos des lieux et les objets gardent une mise en page pleine largeur. Une image indisponible laisse le texte intact.
+`renderDialogue` cherche le personnage par son nom sur la carte. Pour les interprètes du Théâtre, `stageFace` sélectionne une pose dans `cast`. Chaque ligne correspond à un personnage, dans l’ordre Tisseuse, Conservateur, Contrebandière, Sentinelle. Les autres portraits viennent de `voices`. Le Trône muet, les échos des lieux et les objets gardent une mise en page pleine largeur. Une image indisponible laisse le texte intact.
 
 ## Accueil et pause
 

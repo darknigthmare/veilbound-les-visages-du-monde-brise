@@ -1,6 +1,6 @@
 # VEILBOUND — Les Visages du Monde Brisé · Bible du jeu
 
-Édition 1.4.0 · Texte initial du 13 décembre 2026, révisé à partir du moteur de jeu.
+Édition 1.5.0 · Texte initial du 13 décembre 2026, révisé à partir du moteur de jeu.
 
 [Avancement du développement et critères de validation](PROGRESSION.md) · [Velmora, le jour où la cloche a menti](VELMORA.md) · [Commandes et installation](../README.md)
 
@@ -113,7 +113,25 @@ Chaque région a son chantier, son habitant et son bâtiment. Sur une partie, 21
 
 Les actions sauvegardées ne se règlent qu’une fois. Chaque bâtiment rend un éclat à l’ouverture. S’y reposer restaure vie et stabilité, guérit le poison et fixe le point de réveil. Quatre passages restent ouverts et la galerie du Palais donne accès à un portail de retour. La Tisseuse attend alors le joueur pour refermer l’histoire. Le [cahier de Velmora](VELMORA.md) donne le parcours détaillé et les choix locaux.
 
+### Sous les rues de Velmora
+
+Les [six caveaux](CAVEAUX.md) sont les passages que les habitants utilisaient pour circuler sans déclarer de métier. Chaque région conserve sa propre manière d’en ouvrir les défenses. La cloche demande de compter, la forêt de voir une chaîne de causes, le marais de partager l’eau, la forge de rétablir un mécanisme, les Archives de suivre un ordre et le Palais de diriger deux reflets. L’indice reste accessible et chaque erreur peut se défaire. Les deux éclats et la confidence finale récompensent la première résolution dans cette partie.
+
+### Le Théâtre des échos
+
+Le livre de l’Atelier garde les paroles que le registre a omises. La première scène prépare le choix final. Les autres s’ouvrent après le Maréchal, la décision sur Éloi, le Prince des Archives, la conclusion, le dernier caveau, le fil des Lendemains et l’entrée en Éclipse. Les mots du billet et du premier matin varient avec les actes du joueur. Rejouer une scène ne change ni l’inventaire ni les choix.
+
+Quatre interprètes partagent seize poses peintes. Les changements d’expression et les particules s’arrêtent avec le mouvement réduit. Le texte reste affiché jusqu’à validation. La lecture emploie la synthèse française locale si le navigateur la propose. Le réglage des voix reste distinct du son général, qui coupe les deux.
+
+### Recommencer sans effacer
+
+Une décision finale enregistrée autorise la première des [trois Éclipses](CYCLES.md). Chacune garde la trace de la conclusion précédente. Les formes sont à retrouver. Les éveils attendent le retour de leur porteur. Les six gardiens ont une nouvelle attaque et un aspect final propre aux Éclipses. Chacun abandonne un fil. Le miroir de l’Atelier donne un sens à la collection complète. Il reste toujours possible de retourner dans la campagne initiale.
+
 ## 6. Combat et conception des zones
+
+### Les deux mains
+
+Un [duo](EQUIPEMENT.md) naît quand l’attaque suit le don dans la fenêtre indiquée. La paire détermine l’effet commun. Le premier visage garde son geste propre. Le joueur choisit donc entre deux amorces pour chacun des 28 duos. Une broche module la dépense, le risque ou le rythme. Les tenues, traces et masques de cérémonie servent à reconnaître sa silhouette et ses choix, sans coût en éclats.
 
 Les ennemis combinent projectiles et effets d’état. Les six boss constituent les jalons majeurs. Une attaque dangereuse doit être annoncée et posséder une réponse disponible au moment de la rencontre. Un boss ne doit pas exiger une forme que le parcours n’a pas encore donnée.
 
@@ -150,7 +168,7 @@ Les huit formes ont chacune 27 poses dessinées. Le moteur distingue huit direct
 
 Le climat suit le temps de jeu. Des filaments traversent l’Atelier, la pluie tombe sur la Cité, les feuilles quittent la Forêt, la brume couvre les Marais. La Forge rejette des braises, les Archives perdent des feuillets et des pétales tombent au Palais. Les roseaux et les branches suivent le vent. Le terrain mouillé reflète les silhouettes, les pas troublent l’eau. Les projectiles éclairent le sol. Les effets atmosphériques s’atténuent pendant les dangers et le temps s’apaise après chaque reconstruction.
 
-Le journal associe à chaque souvenir une des [cinq peintures](../assets/journal.webp), de la corde du Guetteur au livre du Prince. Chaque tableau montre un geste. Le texte en donne le contexte et le témoignage facultatif en révèle une conséquence. Les [362 éléments répartis sur 23 fichiers WebP](PROGRESSION.md#inventaire-artistique) comprennent ces cinq scènes et les 216 poses.
+Le journal associe à chaque souvenir une des [cinq peintures](../assets/journal.webp), de la corde du Guetteur au livre du Prince. Chaque tableau montre un geste. Le texte en donne le contexte et le témoignage facultatif en révèle une conséquence. Les [410 éléments répartis sur 28 fichiers WebP](PROGRESSION.md#inventaire-artistique) comprennent ces cinq scènes et les 216 poses.
 
 Le moteur Web Audio synthétise les pas, attaques, impacts, dons et signaux d’interface. L’ambiance sonore évolue selon la région. Dans la Cité, le carillon résonne quand le Garde sonne et le billet de la Corneille produit un froissement. Le dialogue décrit les deux gestes même si le son est coupé. Chaque don possède un timbre propre, obtenu en combinant une onde et un bruit filtré. La reconnaissance des huit sons à l’aveugle reste à tester. Le choix de couper le son est local et persistant. L’[inventaire](ILLUSTRATIONS.md) précise comment les poses forment les animations.
 

@@ -1,7 +1,7 @@
 VEILBOUND — Les Visages du Monde Brisé
 ======================================
 
-VERSION 1.4.0 — CAMPAGNE COMPLÈTE, MOBILE ET HORS LIGNE
+VERSION 1.5.0 — CAMPAGNE COMPLÈTE, MOBILE ET HORS LIGNE
 
 VERSION EN LIGNE
 https://veilbound-les-visages-du-monde-bris.vercel.app
@@ -28,7 +28,7 @@ CONTENU
 - Atlas illustré de 37 étapes, objectifs, tutoriels, pause, game over et sauvegarde automatique.
 - 3 conclusions différentes après le combat final.
 - 5 témoignages facultatifs à retrouver avec les masques et les souvenirs associés.
-- 362 images sur 23 planches intégrées, dont 216 poses pour les huit formes.
+- 410 images sur 28 planches intégrées, dont 216 poses pour les huit formes.
 - Sept ambiances et des marques au sol pour anticiper les salves et les charges.
 - La treizième maison à découvrir après le témoignage de la Sentinelle dans la Cité.
 - Suivi du développement dans docs/PROGRESSION.md et bible dans docs/BIBLE_JEU.md.
@@ -77,6 +77,14 @@ les changements de zone, les masques, les améliorations, les objets importants 
 Utilisez toujours le même fichier et le même navigateur pour retrouver la partie.
 Les anciennes parties v1 sont migrées automatiquement vers le schéma v2. Une copie de secours
 est conservée lorsque le navigateur autorise le stockage local.
+
+LES ÉCLIPSES
+- Le livre à gauche du miroir de l’Atelier ouvre le Théâtre des échos.
+- Commandes, onglet Lecture, permet d’essayer ou de couper les voix françaises locales.
+- Dans Pause, Équipement, choisissez deux visages. Lancez le don puis attaquez rapidement.
+- Les portes d’or donnent accès aux six caveaux. Le jeu enregistre chaque mouvement.
+- Après une fin, ouvrez Nouvelle partie + au titre pour commencer une Éclipse.
+  Sélectionnez Campagne dans ce menu pour reprendre la première aventure.
 
 CONSEILS
 - Les obstacles affichent le symbole du masque utile.

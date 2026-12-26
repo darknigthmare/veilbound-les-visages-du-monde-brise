@@ -1,4 +1,4 @@
-# VEILBOUND 1.4.0 · Audit et validation
+# VEILBOUND 1.5.0 · Audit et validation
 
 L’audit commence au commit `d2918fb`. La reprise intègre la branche `main` jusqu’à `40a9539`, dont la bible déjà présente dans le dépôt. La base du moteur est restée identique entre ces deux révisions. La [grille de progression](docs/PROGRESSION.md) lie les livraisons à la bible et distingue le contenu disponible des pistes du [cahier d’auteur](docs/VELMORA.md).
 
@@ -110,6 +110,30 @@ Base contrôlée sur `main` et sur GitHub avant les changements, `b37d1f6`. L’
 | HTML distribué, hors réseau | Chromium 153.0.8010.12. Navigation par Tab, mouvement réduit, décodage des 23 planches, sept régions et huit dons. Reprise avec le Spectre. Autre profil, décision privée pour Éloi et relecture dans le journal après rechargement. |
 
 Ces parcours automatisés utilisent des navigateurs réels et des profils vierges. Pour les scènes tardives, ils règlent directement certains états, positions ou dégâts. Les essais ne mesurent pas la difficulté d’une campagne sans assistance. Restent à essayer en conditions réelles le téléphone, la manette et le lecteur d’écran. L’écoute à l’aveugle des timbres et la compréhension sans son de toutes les attaques restent à évaluer avec des joueurs.
+
+## Vérification de la 1.5.0 · Les Éclipses
+
+Avant modification, la copie locale, GitHub et la production Vercel correspondaient à `cef3d04`. Le jeu comptait déjà 37 étapes, les trois fins et les sept refuges. Cette version conserve cette campagne et ses sauvegardes. Elle mesure les objectifs facultatifs séparément dans la pause.
+
+| Priorité | Risque | Contrôle effectué |
+|---|---|---|
+| P0 | Perdre la campagne au lancement d’une Éclipse | Quatre emplacements et copies distinctes. Tests de quota, emplacement occupé, copie illisible et retour à la campagne. Une fin non écrite ne promet aucun cycle. |
+| P0 | Rentrer dans une impasse ou rejouer une récompense | Six caveaux, 18 salles et six dernières salles alternatives. Les gestes sont rejoués depuis une position initiale valide. Tests d’annulation, reprise et versement unique. |
+| P1 | Rendre une technique gratuite ou contourner un verrou de masque | Tests des 28 paires dans les deux ordres, de la stabilité, des huit broches, des interruptions et de la portée. |
+| P1 | Subir une frappe inévitable en Éclipse | Tests des 18 combinaisons de gardien et de difficulté. Un trajet à pied permet d’éviter la frappe supplémentaire en situation isolée. |
+| P1 | Faire dépendre une scène du moteur vocal | Huit scènes et leurs variantes. Lecture de 34 répliques par parcours du répertoire, sous-titres, mouvement réduit, voix françaises locales, coupure, moteur absent et exceptions. |
+| P2 | Masquer les découvertes ou publier un jeu incomplet | Six compteurs secondaires en pause. L’inventaire vérifie la grille de chaque planche et la liste des ressources du cache. |
+
+### Résultats locaux
+
+- `npm run build` et `npm run qa` ont réussi. **156 tests réussis**, aucun ignoré, HTML synchronisé de 15 324 340 octets et 37 fichiers publics. Les 28 planches WebP et trois icônes occupent 11 339 170 octets. Les 410 cases graphiques incluent 48 nouvelles images.
+- Chromium 153, 1 280 × 720, profil vierge. Reprise pendant le prologue, Atlas, miroir, son, premier masque, porte, défaite, nouvelle tentative, gardien, Corneille, témoignage, éveil, trois fins puis reprise hors ligne avec 35 ressources en cache.
+- Théâtre ouvert par interaction, lecture locale démarrée dans le prologue, le dialogue et le livre. Les événements de synthèse confirment les départs et interruptions au changement de réplique. Le jeu reste sous-titré si aucune voix française locale n’est disponible. Aucune piste de comédien enregistrée.
+- Équipement du Garde, déclenchement du Point de garde, rechargement après un premier geste au beffroi, résolution des six caveaux avec les indices, création et reprise d’Éclipse I puis retour à la campagne avec ses six récompenses et son équipement.
+- Écran tactile émulé, 844 × 390. Joystick, Atlas, rotation, pause, action, masques, reprise, défaite et fin Briser. Essais complémentaires des tenues, du duo, des portes et du sélecteur d’Éclipse.
+- HTML autonome ouvert sans réseau. Les 28 planches se décodent, les sept cartes et les huit dons s’exécutent, le Spectre reste sélectionné après rechargement.
+
+Les parcours accélèrent certaines positions, les dégâts et les états de fin. Les tests de résolution utilisent les actions du moteur et les indices. Les captures n’établissent ni une cadence garantie sur téléphone, ni la qualité perceptive des voix. Les quatre critères partiels du [suivi](docs/PROGRESSION.md) restent ouverts. Le contrôle de publication suit le commit afin de comparer la bonne révision à l’alias réel.
 
 ## Publication et reprise
 

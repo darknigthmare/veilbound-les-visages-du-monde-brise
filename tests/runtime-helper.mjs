@@ -5,7 +5,7 @@ const script = new vm.Script(read('game.js'), { filename: 'game.js' });
 const noop = () => {};
 
 // Le moteur reste intact. Seuls le navigateur, l'horloge et la surface de dessin sont simulés.
-export function launch(storage = new Map()) {
+export function launch(storage = new Map(), browser = {}) {
   const gradient = () => ({ addColorStop: noop });
   const ctx = new Proxy({
     createRadialGradient: gradient, createLinearGradient: gradient,
@@ -37,6 +37,7 @@ export function launch(storage = new Map()) {
     addEventListener: noop, setTimeout: noop, requestAnimationFrame: noop,
     matchMedia: () => ({ matches: false, addEventListener: noop }),
   };
+  Object.assign(sandbox,browser);
   sandbox.window = sandbox;
   script.runInNewContext(sandbox);
   return sandbox.VEILBOUND;

@@ -224,3 +224,5 @@ body[data-large-text="true"] #settings { font-size: clamp(20px, 1.9vw, 24px); }
   #settings footer button { max-width: 42%; }
   #settings nav button { padding-inline: 3px; }
 }
+#speech-tools { margin-top: .55rem }
+#voice-help { color: #efd6ab }

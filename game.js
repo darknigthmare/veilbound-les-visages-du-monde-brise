@@ -11,7 +11,7 @@ const W = canvas.width;
 const H = canvas.height;
 const TILE = 40;
 const TAU = Math.PI * 2;
-const GAME_VERSION = '1.4.0';
+const GAME_VERSION = '1.5.0';
 const SAVE_VERSION = 2;
 const SAVE_KEY = 'veilbound_save_v2';
 const SAVE_BACKUP_KEY = 'veilbound_save_v2_backup';
@@ -25,7 +25,8 @@ const ART_GRID = {
   title:[1,1], cinema:[1,4], ends:[1,3], world:[2,4], journal:[1,5],
   actors:[4,6], foes:[4,4], items:[4,4], masks:[4,2], relics:[4,2],
   floors:[4,2], walls:[4,2], dusk:[1,1], compass:[4,4], monuments:[4,4], ornaments:[4,4], voices:[4,2],
-  bearings:[4,4], stride:[8,10], duel:[8,10], ascended:[3,2], crowned:[3,2], rebirth:[4,2]
+  bearings:[4,4], stride:[8,10], duel:[8,10], ascended:[3,2], crowned:[3,2], rebirth:[4,2],
+  vaults:[3,2], regalia:[4,4], eclipse:[3,2], cast:[4,4], echoes:[2,2]
 };
 const art = {};
 if (typeof Image !== 'undefined') {
@@ -619,6 +620,71 @@ const MASKS = {
   }
 };
 
+// Le premier chiffre désigne le plus petit indice de MASK_ORDER. Un duo se joue dans les deux sens.
+const DUOS = {
+  '01':['Point de garde','Renvoie les tirs proches et repousse les ennemis.', {reflect:134, pulse:95, hit:1.5, knock:610}],
+  '02':['Aiguilles jumelles','Deux lames traversent la cible. Rend la ruée disponible.', {shots:2, spread:.08, hit:1.1, pierce:2, dash:true}],
+  '03':['Cocon blanc','Endort les ennemis alentour et efface les tirs proches.', {clear:130, pulse:106, hit:.9, stun:2.4}],
+  '04':['Suture verte','Dissipe le poison et lance trois aiguilles toxiques.', {clean:true, shots:3, spread:.28, hit:.65, poison:2}],
+  '05':['Enclume volante','Une aiguille lourde traverse cinq cibles et les étourdit.', {shots:1, hit:3.1, pierce:4, stun:1.45, size:16}],
+  '06':['Heure volée','Ralentit le cercle proche et rend la ruée disponible.', {pulse:170, hit:1.8, slow:3, dash:true}],
+  '07':['Chas du voile','Trois éclats franchissent les cloisons d’âme.', {shots:3, spread:.18, hit:.95, pierce:1, soul:true}],
+  '12':['Plumes de bronze','Renvoie les tirs et lance cinq plumes en éventail.', {reflect:115, shots:5, spread:.34, hit:.6}],
+  '13':['Cloche sourde','Protège un instant et lance un trait de sommeil perçant.', {block:.65, shots:1, hit:2, pierce:3, stun:2.5}],
+  '14':['Bain de cuivre','Dissipe le poison et renvoie les tirs dans un large rayon.', {clean:true, reflect:215, block:.55}],
+  '15':['Glas de forge','Frappe le sol, repousse les assaillants et protège un instant.', {pulse:124, hit:2.4, knock:800, block:.5}],
+  '16':['Midi immobile','Efface les tirs proches et gèle les assaillants.', {clear:202, pulse:105, hit:.7, freeze:2.7}],
+  '17':['Garde des absents','Un cercle de six âmes traverse les cloisons. Brève protection.', {shots:6, circle:true, hit:.9, soul:true, block:.5}],
+  '23':['Pluie de nuit','Sept plumes étourdissent les cibles devant vous.', {shots:7, spread:.32, hit:.46, stun:1.7}],
+  '24':['Serres de ciguë','Empoisonne autour de vous et rend la ruée disponible.', {pulse:136, hit:1.5, poison:3, dash:true}],
+  '25':['Chute du ciel','Projette deux lourds éclats paralysants de part et d’autre.', {shots:2, circle:true, size:14, hit:2.35, stun:2}],
+  '26':['Seconde aile','Gèle un cercle étroit et rend la ruée disponible.', {pulse:90, hit:1.4, freeze:2.4, dash:true}],
+  '27':['Vol des ombres','Cinq lames franchissent les cloisons. Rend la ruée disponible.', {shots:5, spread:.44, hit:.69, soul:true, dash:true}],
+  '34':['Pollen vénéneux','Quatre grains en croix endorment et empoisonnent.', {shots:4, circle:true, hit:1.15, poison:3, stun:1.75}],
+  '35':['Poussière de pierre','Une onde large étourdit et attire les ennemis.', {pulse:178, hit:1.6, knock:-700, stun:1.4}],
+  '36':['Lune suspendue','Trois rayons perçants ralentissent et endorment.', {shots:3, spread:.39, hit:.81, pierce:2, slow:3, stun:1.4}],
+  '37':['Phare des âmes','Efface les tirs proches. Une âme traverse et endort six cibles.', {clear:95, shots:1, hit:2, pierce:5, stun:2.6, soul:true}],
+  '45':['Soufre vif','Écarte et empoisonne les adversaires au corps à corps.', {pulse:108, hit:2.1, poison:2.5, knock:750}],
+  '46':['Venin lent','Cinq aiguilles ralentissent les cibles et prolongent le poison.', {shots:5, spread:.36, hit:.45, slow:3, poison:4}],
+  '47':['Marée pâle','Huit âmes toxiques traversent les cloisons. Dissipe le poison.', {shots:8, circle:true, hit:.72, poison:2, soul:true, clean:true}],
+  '56':['Heure de braise','Attire les ennemis avant de les figer dans la cendre.', {pulse:144, hit:1.9, knock:-910, freeze:2.1}],
+  '57':['Brise-tombe','Un grand éclat franchit les cloisons et ralentit quatre cibles.', {shots:1, size:19, hit:3.3, pierce:3, soul:true, slow:2.8}],
+  '67':['Dernier cadran','Douze âmes ralentissent en cercle et effacent les tirs proches.', {shots:12, circle:true, hit:.66, slow:2, soul:true, clear:102}]
+};
+const BROOCHES = [
+  ['Sans broche','Aucun bonus actif.'],
+  ['Aiguille','Marche et nage accélérées de 8 %.'],
+  ['Cloche','Perte de stabilité réduite de moitié sur les coups reçus.'],
+  ['Clef du corbeau','Délai entre deux esquives réduit de 20 %.'],
+  ['Phalène','Fenêtre de duo prolongée de 2,4 à 4 secondes.'],
+  ['Lys','Les poisons subis se dissipent deux fois plus vite.'],
+  ['Rubis','Dégâts des attaques et du don augmentés de 10 %.'],
+  ['Sablier','Recharge des duos réduite de 5 à 4 secondes.'],
+  ['Grimoire','Le duo coûte 8 points de stabilité au lieu de 12.']
+];
+const COSTUMES = [
+  ['Voyage','Les étoffes du premier voyage.'],
+  ['Carmin','Velours pourpre bordé de cuivre.', '#e7434c','#5c142e','#ffca78'],
+  ['Marée','Soie turquoise brodée de nacre.', '#17ded4','#13465b','#b6fde8'],
+  ['Éclipse','Cape indigo sertie de fragments d’améthyste.', '#9777ff','#301a68','#dfc8ff'],
+  ['Aube','Brocade solaire de la dernière audience.', '#ffbe3b','#7b3b0d','#fff8cd']
+];
+const TRACES = [
+  ['Discrète','Conserve le repère de visée sobre.'],
+  ['Fil de cuivre','Des brins de cuivre s’enroulent à vos pieds.'],
+  ['Poussière d’astre','Une constellation entoure votre appui.'],
+  ['Treizième heure','Les treize marques de la cloche suivent vos pas.']
+];
+const FINISHES = [
+  ['Origine','Portrait et masque d’origine.'],
+  ['Cérémonie','Pare le portrait et le masque de face au repos.']
+];
+const LOOM_ROWS = ['Visage','Duo','Broche','Tenue','Trace','Masque'];
+const LOOM_OPTIONS = [MASK_ORDER,null,BROOCHES,COSTUMES,TRACES,FINISHES];
+const duoCode=(a,b)=>a<b?''+a+b:''+b+a;
+const styleKey=(face,row)=>'style_'+face+'_'+row+'_';
+const duoCount=flags=>Object.keys(DUOS).filter(code=>flags['style_duo_'+code]).length;
+
 const THEMES = {
   hub:      { floor:'#272330', floor2:'#312b3b', wall:'#62566c', edge:'#17131f', accent:'#c9a96a', water:'#253348', void:'#08070e', hazard:'#7d342e', fog:'rgba(65,47,79,.16)' },
   city:     { floor:'#303744', floor2:'#39414f', wall:'#707d8c', edge:'#181d25', accent:'#d3b464', water:'#203748', void:'#090c13', hazard:'#82413a', fog:'rgba(51,75,99,.16)' },
@@ -899,6 +965,7 @@ function buildHub(state) {
   });
   addEntity(m, 'loom', 19, 10, { id:'metier', name:'Métier de couture' });
   addEntity(m, 'savepoint', 19, 17, { id:'miroir', name:'Miroir sans reflet' });
+  addEntity(m,'npc',16,17,{id:'theatre',name:'Théâtre des échos'});
   addEntity(m, 'portal', 9, 9, { target:'city', name:'Cité des Cloches', requires:null, color:'#8097ad' });
   addEntity(m, 'portal', 29, 9, { target:'forest', name:'Forêt Renversée', requires:'boss_city', color:'#79a875' });
   addEntity(m, 'portal', 9, 16, { target:'marsh', name:'Marais aux Mille Reflets', requires:'boss_forest', color:'#62a3a1' });
@@ -1124,6 +1191,151 @@ const FOE_FRAMES = ['guard','archer','hound','wisp','slime','leech','automaton',
   'marshal','doe','choir','mother','prince','conservator','weaver'];
 const NPC_FRAMES = ['guard','crow','moth','frog','clock','specter','player'];
 const SIGILS = Object.values(BOSS_INFO).map(b=>b.sigil).filter(Boolean);
+// Les caveaux n'ouvrent aucun seuil de la campagne. Chaque énigme tient sur un plateau indépendant.
+const VAULTS={
+  city:{
+    name:'Le beffroi sans battant',at:[8,17],keyMask:'garde',hint:'Maison au sud du premier autel',color:'#f9c26e',
+    story:'Sous les pavés, gardez la mesure du quartier disparu.',
+    reveal:'On a fondu ma cloche pour frapper des pièces. Éloi en a gardé une. Quand il marche, toute la rue résonne.',
+    rule:'Additionnez les coups. Deux fois de suite la même cloche brise l’écho.',
+    rooms:[
+      {name:'La relève',init:[0,-1],bells:[2,3,5],goal:7},
+      {name:'Le couvre-feu',init:[0,-1],bells:[2,4,5],goal:11},
+      {name:'La treizième heure',init:[0,-1],bells:[2,3,5],goal:13}
+    ]
+  },
+  forest:{
+    name:'Le jardin suspendu',at:[9,19],keyMask:'phalene',hint:'Bosquet sud avant le ravin',color:'#c4e780',
+    story:'À la racine du ciel, une branche attend le printemps.',
+    reveal:'Je n’ai jamais coupé les racines. J’ai retourné l’arbre pour que les enfants voient où boit la forêt.',
+    rule:'Faites fleurir toutes les pousses. Toucher une pousse inverse aussi ses voisines immédiates.',
+    rooms:[
+      {name:'La graine',init:[0,1,0]},
+      {name:'Les greffes',init:[0,1,1,0]},
+      {name:'La canopée',init:[1,0,1,0,1]}
+    ]
+  },
+  marsh:{
+    name:'La cale des reflets',at:[7,6],keyMask:'crapaud',hint:'Cabane au nord avant le lac',color:'#8aedd7',
+    story:'Les passeurs mesuraient le tirant d’eau en pleurs.',
+    reveal:'Ils avaient compté trois corps dans la barque. Le quatrième reflet, c’était moi. J’ai ramené la barque.',
+    rule:'Dosez les bassins. L’eau coule jusqu’à vider la source ou remplir l’autre bassin.',
+    rooms:[
+      {name:'La citerne',init:[6,0,0],caps:[6,4,2],goal:[2,2,2]},
+      {name:'Le contrepoids',init:[7,0,0],caps:[7,4,3],goal:[5,2,0]},
+      {name:'La ligne de flottaison',init:[8,0,0],caps:[8,5,3],goal:[4,4,0]}
+    ]
+  },
+  forge:{
+    name:'La fabrique de minuit',at:[21,6],keyMask:'horloger',hint:'Four nord après le mur fissuré',color:'#ffa171',
+    story:'Sous la fonte, une seconde échappe au contremaître.',
+    reveal:'La première heure libre, personne n’a bougé. Puis un géant a fabriqué une petite chaise pour sa fille.',
+    rule:'Alignez les aiguilles sur midi. Un cran à droite fait tourner les voisines d’un cran à gauche.',
+    rooms:[
+      {name:'Le ressort',init:[3,2,3]},
+      {name:'La chaîne',init:[1,0,3,2]},
+      {name:'La dernière relève',init:[3,1,1,2,2]}
+    ]
+  },
+  archives:{
+    name:'Le rayon des ratures',at:[33,18],keyMask:'spectre',hint:'Rayon sud après le voile',color:'#ddbbff',
+    story:'Six pages déliées retiennent le silence d’un prince.',
+    reveal:'Le Prince m’avait confié son vrai nom. J’ai rendu la page blanche. Lui seul pouvait décider de la remplir.',
+    rule:'Reformez le mot en échangeant deux pages voisines. Choisissez la couture entre elles.',
+    rooms:[
+      {name:'L’encrier',init:[2,0,3,1],word:'ÉCHO'},
+      {name:'La page arrachée',init:[2,4,1,3,0],word:'ANCRE'},
+      {name:'Le nom refusé',init:[4,2,0,5,3,1],word:'VISAGE'}
+    ]
+  },
+  palace:{
+    name:'Les deux captifs',at:[49,5],keyMask:'anonyme',hint:'Chapelle nord avant le pont',color:'#ffe79c',
+    story:'Une glace sépare deux personnes du même corps.',
+    reveal:'J’étais le premier visage du Conservateur. Il m’a déposé ici pour ne plus entendre sa propre voix trembler.',
+    rule:'Réunissez les deux visages sur l’étoile. Le reflet va à l’opposé. Un mur arrête un seul visage.',
+    rooms:[
+      {name:'La loge',init:[0,14],walls:[1,13],goal:7},
+      {name:'Les coulisses',init:[0,4],walls:[5,7,9],goal:8},
+      {name:'Le dernier miroir',init:[4,10],walls:[1,5,8,12],goal:9}
+    ]
+  }
+};
+// En Éclipse, la dernière salle garde la règle apprise et change de mécanisme.
+const ECLIPSE_ROOMS={
+  city:{name:'La veille des absents',init:[0,-1],bells:[3,4,7],goal:23},
+  forest:{name:'Le printemps nocturne',init:[0,1,1,1,0]},
+  marsh:{name:'La traversée de nuit',init:[10,0,0],caps:[10,7,3],goal:[5,5,0]},
+  forge:{name:'Les heures volées',init:[2,1,1,2,1]},
+  archives:{name:'Le livre de la sortie',init:[5,3,4,1,2,0],word:'PORTES'},
+  palace:{name:'Le bal des captifs',init:[4,10],walls:[1,6,9,13],goal:3}
+};
+const VALVES=[[0,1],[0,2],[1,0],[1,2],[2,0],[2,1]];
+const VAULT_ARROWS=['Gauche','Haut','Bas','Droite'];
+function vaultActions(id,room){
+  if(id==='city')return room.bells.map(n=>'+'+n);
+  if(id==='marsh')return VALVES.map(([a,b])=>'ABC'[a]+' → '+'ABC'[b]);
+  if(id==='palace')return VAULT_ARROWS;
+  if(id==='archives')return Array.from({length:room.init.length-1},(_,i)=>(i+1)+' ↔ '+(i+2));
+  return room.init.map((_,i)=>String(i+1));
+}
+function vaultStep(id,room,board,i){
+  const next=board.slice();
+  switch(id){
+    case 'city':
+      next[0]+=room.bells[i];
+      next[1]=i===board[1]?-2:i;
+      break;
+    case 'forest':
+    case 'forge':
+      for(let j=Math.max(0,i-1);j<=Math.min(board.length-1,i+1);j++){
+        next[j]=id==='forest'?1-board[j]:(board[j]+(i===j?1:3))%4;
+      }
+      break;
+    case 'marsh': {
+      const [a,b]=VALVES[i],water=Math.min(board[a],room.caps[b]-board[b]);
+      if(!water)return null;
+      next[a]-=water;next[b]+=water;
+      break;
+    }
+    case 'archives':
+      next[i]=board[i+1];next[i+1]=board[i];
+      break;
+    case 'palace':
+      for(let j=0;j<2;j++){
+        const square=board[j]+(j?-1:1)*[-1,-5,5,1][i];
+        if(square>=0&&square<15&&Math.abs(board[j]%5-square%5)<=1&&!room.walls.includes(square))next[j]=square;
+      }
+      if(next[0]===board[0]&&next[1]===board[1])return null;
+      break;
+  }
+  return next;
+}
+function vaultSolved(id,room,board){
+  switch(id){
+    case 'city': return board[0]===room.goal&&board[1]!==-2;
+    case 'forest': return board.every(n=>n===1);
+    case 'marsh': return board.every((n,i)=>n===room.goal[i]);
+    case 'forge': return board.every(n=>n===0);
+    case 'archives': return board.every((n,i)=>room.word[n]===room.word[i]);
+    case 'palace': return board.every(n=>n===room.goal);
+  }
+}
+// L'indice est le prochain geste possible depuis le plateau réel, y compris après un détour.
+function vaultRoute(id,room,start){
+  const n=vaultActions(id,room).length;
+  const queue=[[start,'']],seen=new Set([String(start)]);
+  for(const [board,path] of queue){
+    if(vaultSolved(id,room,board))return path;
+    if(id==='city'&&(board[0]>room.goal||board[1]===-2))continue;
+    for(let i=0;i<n;i++){
+      const next=vaultStep(id,room,board,i);
+      if(!next||seen.has(String(next)))continue;
+      queue.push([next,path+i]);seen.add(String(next));
+    }
+  }
+  return null;
+}
+
 const SOUND_RECT = {x:62,y:611,w:234,h:70};
 const TRAILS = [
   'Parlez à la Tisseuse. Ses portails relient toutes les régions.',
@@ -1137,7 +1349,7 @@ const TRAILS = [
 
 function freshState() {
   return {
-    version: SAVE_VERSION,
+    version: SAVE_VERSION, cycle: 0,
     mapId: 'hub',
     checkpoint: { mapId:'hub', x:19.5*TILE, y:20.5*TILE },
     player: {
@@ -1162,12 +1374,23 @@ function normalizeSave(input) {
   if (![1, SAVE_VERSION].includes(Number(input.version))) return null;
 
   const state = freshState();
+  if(input.cycle!==undefined&&(!Number.isInteger(input.cycle)||!CYCLES[input.cycle]))return null;
+  state.cycle=input.cycle||0;
   const validMaps = Object.keys(MAP_BUILDERS);
   state.mapId = validMaps.includes(input.mapId) ? input.mapId : 'hub';
   state.flags = safeBooleanMap(input.flags);
   state.collected = safeBooleanMap(input.collected);
   state.destroyed = safeBooleanMap(input.destroyed);
   state.repaired = safeBooleanMap(input.repaired);
+  if(isRecord(input.vaults)){
+    state.vaults={};
+    for(const id of Object.keys(VAULTS)){
+      const progress=input.vaults[id];
+      if(!isRecord(progress)||!Number.isInteger(progress.room)||!VAULTS[id].rooms[progress.room])continue;
+      const moves=typeof progress.moves==='string'&&/^[0-5]{0,64}$/.test(progress.moves)?progress.moves:'';
+      state.vaults[id]={room:progress.room,moves};
+    }
+  }
   state.playtime = safeNumber(input.playtime, 0, 0, 60 * 60 * 10000);
   state.deaths = Math.floor(safeNumber(input.deaths, 0, 0, 100000));
   state.ending = ['libre','sans_masque','gardien'].includes(input.ending) ? input.ending : null;
@@ -1238,8 +1461,10 @@ class Player {
     this.shards = saved.shards || 0;
     this.memories = saved.memories || 0;
     this.upgrades = { ...(saved.upgrades || {}) };
+    if(game.state.cycle)for(const m of this.unlocked)if(game.state.flags['inherited_'+m])this.upgrades[m]=true;
     this.sigils = [...(saved.sigils || [])];
     this.attackCD = 0; this.powerCD = 0; this.dashCD = 0;
+    this.duoTime=0;this.duoCD=0;
     this.strikeTime=0; this.running=false;
     this.strikeBuffer=0; this.dodgeWindow=0;
     this.dashTimer = 0; this.dashDir = { x:1, y:0 }; this.dashHit = new Set();
@@ -1258,18 +1483,20 @@ class Player {
   }
   setPosition(p) { this.x = p.x; this.y = p.y; }
   upgraded(mask = this.mask) { return !!this.upgrades[mask]; }
-  damageMultiplier() { return this.upgraded() ? 1.25 : 1; }
+  damageMultiplier() { return (this.upgraded()?1.25:1)*(this.brooch===6?1.1:1); }
   powerCost(base) { return this.upgraded() ? base * .8 : base; }
   speed() {
     let s = MASKS[this.mask]?.speed || 180;
     const t = this.game.tileAtWorld(this.x, this.y);
     if (t === '~' && this.mask === 'crapaud') s *= 1.18;
     if (this.poison > 0) s *= .82;
+    if(this.brooch===1)s*=1.08;
     return s;
   }
   canAct() { return this.stun <= 0 && this.game.mode === 'playing'; }
   update(dt) {
     this.attackCD -= dt; this.powerCD -= dt; this.dashCD -= dt;
+    this.duoTime=Math.max(0,this.duoTime-dt);this.duoCD=Math.max(0,this.duoCD-dt);
     this.strikeTime-=dt;this.running=false;
     if(this.trail.length){
       for(const point of this.trail)point.life-=dt;
@@ -1279,7 +1506,7 @@ class Player {
     this.invuln -= dt; this.block -= dt; this.phase -= dt; this.stun -= dt; this.maskLock -= dt;
     this.transformFlash -= dt; this.lastDamage += dt; this.lastPower += dt;
     if (this.poison > 0) {
-      this.poison -= dt; this.poisonTick -= dt;
+      this.poison -= dt*(this.brooch===5?2:1); this.poisonTick -= dt;
       if (this.poisonTick <= 0) { this.poisonTick = 1; this.takeDamage(.5, null, true); }
     }
     if (this.mask !== 'anonyme' && this.lastPower > .8 && this.lastDamage > 1.2) {
@@ -1339,6 +1566,7 @@ class Player {
   startDash(force = false) {
     if ((!force && this.dashCD > 0) || this.stun > 0) return;
     this.dashCD = this.mask === 'corneille' ? .55 : .85;
+    if(this.brooch===3)this.dashCD*=.8;
     this.dashTimer = this.mask === 'corneille' ? .28 : .18;
     this.dashLength=this.dashTimer;this.trail.length=0;this.strikeTime=0;
     this.dodgeWindow=this.invuln<=0 ? .12 : 0;
@@ -1393,6 +1621,7 @@ class Player {
   }
   beginTransformation(previous,duration){
     this.previousMask=previous;
+    this.duoTime=0;
     this.ritualLength=duration;this.transformFlash=duration;
     this.strikeTime=0;this.strikeBuffer=0;
     this.gait=0;
@@ -1423,11 +1652,86 @@ class Player {
       case 'spectre':
         this.attackCD = .34; this.game.projectile(this, this.x + this.facing.x*20, this.y + this.facing.y*20, this.facing.x*380, this.facing.y*380, 9, 1.25*mult, 1.45, { color:MASKS.spectre.accent, kind:'soul', pierce:2 }); audio.cue('attack'); break;
     }
+    if(this.duoTime>0)this.releaseDuo();
+  }
+  get brooch(){return this.game.wornSlot(this.mask,2);}
+  duoCost(){return this.brooch===8?8:12;}
+  duoDuration(){return this.brooch===4?4:2.4;}
+  partner(){
+    const other=MASK_ORDER[this.game.wornSlot(this.mask,1)-1];
+    return this.unlocked.includes(other)&&other!==this.mask?other:null;
+  }
+  primeDuo(){
+    const partner=this.partner();
+    this.duoTime=0;
+    if(!partner||this.duoCD>0||this.maskLock>0||!this.canAct())return;
+    if(this.stability<this.duoCost()){
+      this.game.floatText(this.x,this.y-48,'Duo · stabilité faible','#ffce91');
+      return;
+    }
+    this.duoTime=this.duoDuration();
+    this.game.announce('Duo prêt. Attaquez avec '+MASKS[partner].name+'.');
+  }
+  releaseDuo(){
+    const partner=this.partner(),g=this.game;
+    if(this.duoTime<=0||!partner||this.duoCD>0||this.maskLock>0||!this.canAct())return;
+    this.duoTime=0;
+    if(this.stability<this.duoCost()){
+      g.floatText(this.x,this.y-48,'Duo · stabilité faible','#ffce91');
+      return;
+    }
+    const code=duoCode(MASK_ORDER.indexOf(this.mask),MASK_ORDER.indexOf(partner));
+    const [name,,effect]=DUOS[code],color=MASKS[partner].accent;
+    this.duoCD=this.brooch===7?4:5;
+    this.stability-=this.duoCost();this.lastPower=0;
+    const discovered=!g.state.flags['style_duo_'+code];
+    if(discovered){
+      g.state.flags['style_duo_'+code]=true;
+      const count=duoCount(g.state.flags);
+      g.toast('Duo découvert · '+count+'/28'+(count===3?' · Poussière d’astre':''),'#ffdf95');
+    }
+    g.spawnRing(this.x,this.y,color,54);
+    g.floatText(this.x,this.y-58,name,'#ffe19f');
+    g.announce(name+'.');audio.gift(partner);
+    if(effect.dash)this.dashCD=0;
+    if(effect.clean)this.poison=0;
+    if(effect.block)this.block=Math.max(this.block,effect.block);
+    const radius=effect.clear||effect.reflect;
+    if(radius)for(const shot of g.projectiles){
+      if(shot.owner!=='enemy'||shot.remove||dist(shot,this)>radius)continue;
+      if(effect.clear)shot.remove=true;
+      else{
+        shot.owner='player';shot.vx*=-1;shot.vy*=-1;
+        shot.damage=Math.min(shot.damage,1.5);shot.color=color;
+      }
+    }
+    if(radius)g.spawnRing(this.x,this.y,color,radius);
+    if(effect.shots){
+      const step=effect.circle?TAU/effect.shots:effect.spread||0;
+      const start=this.strikeAngle-(effect.circle?0:step*(effect.shots-1)/2);
+      for(let i=0;i<effect.shots;i++){
+        const a=start+i*step;
+        g.projectile(this,this.x,this.y,425*Math.cos(a),425*Math.sin(a),effect.size||7,effect.hit,1.12,
+          {...effect,color,kind:effect.soul?'soul':'needle'});
+      }
+    }
+    if(effect.pulse){
+      g.spawnRing(this.x,this.y,color,effect.pulse);
+      for(const enemy of g.enemies){
+        if(enemy.dead||enemy.invuln>0||dist(this,enemy)>effect.pulse+enemy.r)continue;
+        if(enemy.bossKind&&!g.playerInsideBossArena())continue;
+        const a=angleTo(this,enemy),push=effect.knock||0;
+        enemy.takeDamage(effect.hit,Math.cos(a)*push,Math.sin(a)*push,effect);
+        if(!enemy.dead&&effect.freeze)enemy.applyControl('frozen',effect.freeze);
+        if(g.mode!=='playing')break;
+      }
+    }
+    if(discovered&&g.mode==='playing')g.saveGame(false);
   }
   spendPower(cost) {
     cost = this.powerCost(cost);
     if (this.stability < cost) { this.game.toast('Stabilité insuffisante', '#e07b7b'); audio.cue('error'); return false; }
-    this.stability -= cost; this.lastPower = 0; audio.gift(this.mask); return true;
+    this.stability -= cost; this.lastPower = 0; audio.gift(this.mask); this.primeDuo(); return true;
   }
   power() {
     if (this.powerCD > 0 || this.dashTimer > 0) return;
@@ -1493,7 +1797,7 @@ class Player {
     }
     this.hp -= amount;
     this.lastDamage = 0;
-    if (this.mask !== 'anonyme') this.stability = Math.max(0, this.stability - amount * 8);
+    if (this.mask !== 'anonyme') this.stability = Math.max(0, this.stability - amount * (this.brooch===2?4:8));
     this.invuln = environmental ? .55 : .85;
     this.game.shake = Math.max(this.game.shake, 9);
     this.game.flash = Math.max(this.game.flash, .22);
@@ -1550,6 +1854,38 @@ const GUARDIANS = {
   }
 };
 
+const CYCLE_KEY = 'veilbound_cycle_v2';
+const CYCLES = ['Campagne','Éclipse I','Éclipse II','Éclipse III'];
+const cycleKey = n => n ? SAVE_KEY+'_cycle_'+n : SAVE_KEY;
+const cycleComplete = slot => !!(slot?.ending && slot.flags.finalDefeated);
+const eclipseCount = slot => REGIONS.slice(1).filter(id=>slot.flags['eclipse_'+id]).length;
+const ECLIPSE = {
+  city: {
+    at:[6,4], mask:'garde', hint:'faubourg nord-ouest', form:'La cloche noire', tell:'Deux salves, puis quittez la nef',
+    line:'J’avais cousu ma bouche sous le casque. Au treizième coup, quelqu’un m’a demandé si je voulais encore sonner.'
+  },
+  forest: {
+    at:[9,5], mask:'phalene', hint:'bosquet nord-ouest', form:'La couronne d’hiver', tell:'Après la croix, évitez les diagonales',
+    line:'Une branche pousse du côté où le ciel était autrefois. Un ruban y flotte. Quelqu’un avait prévu notre retour.'
+  },
+  marsh: {
+    at:[8,18], mask:'crapaud', hint:'hutte sud-ouest', form:'Les voix de l’envers', tell:'Le dernier écho revient au départ',
+    line:'Sur le fond, les pierres gardent la trace de nos pas. Au milieu, quatre pas d’un enfant. Il savait déjà marcher dans notre monde.'
+  },
+  forge: {
+    at:[9,6], mask:'colosse', hint:'atelier nord-ouest', form:'L’enclume du couchant', tell:'Après les marteaux, bougez en hauteur',
+    line:'J’ai limé une dent du grand rouage. Un instant par jour, le bras hésite. C’est pendant cet instant que je lui apprends à écrire.'
+  },
+  archives: {
+    at:[8,19], mask:'spectre', hint:'rayon sud-ouest', form:'Le faussaire de noms', tell:'Quittez la trace de son double',
+    line:'Je retrouve mon nom dans la marge, rayé six fois. La septième signature est de moi. Je n’ai pas encore choisi de la rayer.'
+  },
+  palace: {
+    at:[60,22], mask:'horloger', hint:'alcôve sud après le pont', form:'Le dernier métier', tell:'Deux rangs, puis quittez votre trace',
+    line:'Mon premier décret avait deux signatures. Je rangeais le second nom au dos du miroir. Il attendait que vous appreniez à le retourner.'
+  }
+};
+
 class Enemy {
   constructor(game, data) {
     this.game = game;
@@ -1562,6 +1898,12 @@ class Enemy {
     this.name = data.name || this.kind;
     const s = this.bossKind ? { hp:data.hp||40, speed:90, r:data.r||30, damage:1.5, range:45, cooldown:1.2, color:'#b15b65', xp:8 } : ENEMY_STATS[this.kind];
     Object.assign(this, s);
+    const cycle=game.state.cycle;
+    if(cycle){
+      this.hp*=1+(this.bossKind ? .12 : .08)*cycle;
+      this.speed*=1+.04*cycle;
+      if(!this.bossKind)this.cooldown*=1-.045*cycle;
+    }
     this.maxHp = this.hp;
     this.dead = false; this.remove = false;
     this.attackTimer = .6 + Math.random(); this.stateTimer = 1.2;
@@ -1572,6 +1914,11 @@ class Enemy {
     this.windup = null;
     if (this.bossKind) {
       this.guardian = GUARDIANS[this.bossKind];
+      if(cycle){
+        const {forms,tells}=this.guardian, ritual=ECLIPSE[game.map.id];
+        this.guardian={...this.guardian,color:'#f2b1ff',
+          forms:[forms[0],forms[1],ritual.form],tells:[tells[0],tells[1],ritual.tell]};
+      }
       this.form = 1;
       this.formChange = null;
       this.rite = null;
@@ -1736,14 +2083,56 @@ class Enemy {
     audio.cue('boss');
   }
   beginRite() {
-    this.patternsLeft = 3;
+    this.patternsLeft = this.form===3&&this.game.state.cycle ? 4-this.game.state.cycle : 3;
     this.rite = {step:0, wait:0};
+    if(this.game.state.cycle&&this.form===3){
+      const p=this.game.player;
+      this.rite.start={x:p.x,y:p.y};
+      this.rite.origin={x:this.x,y:this.y};
+    }
     this.advanceRite();
+  }
+  eclipseRite(rite) {
+    // Ces cibles restent figées pendant l'avertissement. Chaque issue est accessible à pied.
+    const {x,y}=this.game.player, a=this.game.map.bossArena;
+    const mark=(px,py,r)=>{
+      if(px<a.x||px>a.x+a.w||py<a.y||py>a.y+a.h)return;
+      this.warnArea({x:px,y:py},r,.88,1.25,this.guardian.color,this.bossKind==='conservator'?8:0);
+    };
+    switch(this.bossKind){
+      case 'marshal':
+        for(let i=-2;i<=2;i++)mark(x,y+i*72,38);
+        break;
+      case 'doe':
+        for(const i of [-2,-1,0,1,2]){
+          mark(x+i*46,y+i*46,30);
+          if(i)mark(x-i*46,y+i*46,30);
+        }
+        break;
+      case 'choir':
+        mark(rite.start.x,rite.start.y,58);
+        mark(x,y,38);
+        break;
+      case 'mother':
+        for(let i=-2;i<=2;i++)mark(x+i*66,y,35);
+        break;
+      case 'prince':
+        mark(rite.origin.x,rite.origin.y,60);
+        mark(this.x,this.y,60);
+        break;
+      case 'conservator':
+        for(const dy of [-68,0,68])mark(rite.start.x,rite.start.y+dy,34);
+        mark(x,y,35);
+        break;
+    }
   }
   advanceRite() {
     // Les temps de repos ne commencent qu'après un tir ou une charge.
     // Les zones, elles, suivent l'horloge de Game.updateWarnings.
     const rite = this.rite;
+    if(rite.done&&rite.start&&!rite.eclipse){
+      rite.eclipse=true;rite.wait=1.1;this.eclipseRite(rite);return;
+    }
     if (rite.done) {
       this.rite = null;
       this.stateTimer = .48;
@@ -1969,7 +2358,230 @@ class Enemy {
   }
 }
 
+// Lecture locale des répliques. Aucun envoi vers un service de voix distant.
+const SPOKEN_KEY='veilbound_spoken_v1';
+const CAST_NAMES=['La Tisseuse','Le Conservateur','La Contrebandière','La Sentinelle'];
+class StageVoice {
+  constructor(){
+    this.enabled=true;
+    try{this.enabled=localStorage.getItem(SPOKEN_KEY)!=='off';}catch{}
+    try{this.output=window.speechSynthesis;}catch{this.output=null;}
+    this.options=[];
+    this.line=null;
+    this.current=null;
+    this.elapsed=0;
+    this.scan();
+    this.output?.addEventListener?.('voiceschanged',()=>this.scan());
+    const toggle=document.getElementById('spoken');
+    toggle?.addEventListener('click',()=>this.toggle());
+    document.getElementById('speech-demo')?.addEventListener('click',()=>{
+      if(audio.muted||!this.enabled){
+        this.note(audio.muted?'Activez le son pour écouter un extrait.':'Activez les voix françaises pour écouter un extrait.');return;
+      }
+      this.play('Réveillez-vous, Anonyme. La Cité des Cloches détient le premier Sceau.',0);
+    });
+    this.refresh();
+  }
+  note(text){
+    const status=document.getElementById('settings-status');
+    if(status)status.textContent=text;
+  }
+  scan(){
+    let available=[];
+    try{available=this.output?.getVoices?.()||[];}catch{this.output=null;}
+    this.options=available.filter(v=>v.localService&&/^fr([-_]|$)/i.test(v.lang));
+    this.refresh();
+  }
+  refresh(){
+    document.getElementById('spoken')?.setAttribute('aria-pressed',String(this.enabled));
+    const help=document.getElementById('voice-help');
+    if(help)help.textContent=this.options.length?
+      'Lecture locale en français · '+this.options.map(v=>v.name).join(' · ')+'. Les sous-titres restent visibles.':
+      'Aucune voix française locale détectée. Les sous-titres restent disponibles. Une voix française installée sur l’appareil permet la lecture hors ligne.';
+  }
+  toggle(){
+    this.enabled=!this.enabled;this.stop();this.line=null;
+    this.refresh();
+    try{
+      localStorage.setItem(SPOKEN_KEY,this.enabled?'on':'off');
+      this.note(this.enabled?'Voix activées.':'Voix coupées. Les effets sonores restent indépendants.');
+    }catch{this.note('Stockage indisponible. Réglage temporaire.');}
+  }
+  stop(){
+    if(!this.current)return;
+    this.current=null;
+    try{this.output?.cancel?.();}catch{ /* Les sous-titres restent lisibles. */ }
+  }
+  play(text,actor){
+    this.stop();
+    if(!this.enabled||audio.muted||document.hidden||!text)return;
+    if(!this.options.length&&this.output)this.scan();
+    if(!this.options.length||!window.SpeechSynthesisUtterance){
+      this.note('Lecture indisponible sur cet appareil.');return;
+    }
+    const clean=text.replace(/[◆·]/g,', ').replace(/[«»]/g,'').trim();
+    let u;
+    try{u=new window.SpeechSynthesisUtterance(clean);}catch{this.note('Lecture indisponible sur cet appareil.');return;}
+    const match=[/Hortense/i,/Paul|Henri|Thomas/i,/Julie|Amélie/i,/Paul|Henri|Thomas/i][actor];
+    const voice=this.options.find(v=>match?.test(v.name))||this.options[actor%this.options.length]||this.options[0];
+    u.lang=voice.lang;u.voice=voice;
+    u.rate=[.93,.89,1.04,.91][actor]||.97;
+    u.pitch=[.97,.87,1.09,.77][actor]||1;
+    u.volume=.86;
+    u.onend=()=>{if(this.current===u)this.current=null;};
+    u.onerror=()=>{
+      if(this.current!==u)return;
+      this.current=null;this.note('Lecture interrompue. Les sous-titres restent disponibles.');
+    };
+    this.current=u;
+    try{this.output.speak(u);}catch{u.onerror();}
+  }
+  // Une seule énonciation par réplique, même en cas de rafraîchissement de la liste des voix.
+  sync(game,dt){
+    const caption=game.spokenLine();
+    if(this.caption?.token!==caption?.token||this.caption?.text!==caption?.text)this.elapsed=0;
+    this.caption=caption;
+    this.elapsed+=dt;
+    if(game.mode==='controls'){
+      if(this.line){this.stop();this.line=null;}
+      return;
+    }
+    const line=caption;
+    if(!line||document.hidden||audio.muted||!this.enabled){
+      this.stop();this.line=null;return;
+    }
+    if(this.line?.token!==line.token||this.line.text!==line.text){
+      this.line=line;this.play(line.text,line.actor);
+      this.elapsed=0;this.waiting=!this.options.length;
+    }else if(this.waiting&&this.options.length&&this.elapsed<1.6){
+      this.waiting=false;this.play(line.text,line.actor);
+    }
+  }
+}
+
 class Game {
+  // Répertoire du théâtre de l’Atelier. Les conditions découlent de la sauvegarde active.
+  echoScripts(){
+    const {flags,ending,cycle}=this.state, named=this.houseDecision()==='public';
+    const scenes=[
+      {title:'Le point de départ',open:true,background:0,lines:[
+        [0,0,'Tu vois cette boucle au revers du masque ? Tire dessus.'],
+        [1,1,'Si elle cède, le prochain porteur oubliera son métier.'],
+        [0,1,'Ou bien il s’en souviendra demain. Et ce soir, il pourra rentrer chez lui.'],
+        [1,2,'Qui tiendra la porte cette nuit ?'],
+        [0,3,'Quelqu’un qui aura dormi.']
+      ]},
+      {title:'Les deux ordres',open:!!flags.boss_city,need:'Vaincre le Maréchal de la Cité',background:1,lines:[
+        [3,0,'Deux hommes portaient mon casque. L’un criait de fermer la porte. L’autre, de laisser passer les familles.'],
+        [1,1,'J’ai compté les morts au matin. Voilà pourquoi chaque masque ne doit répondre qu’à une seule voix.'],
+        [3,2,'Et quand cette voix ordonne de fermer ?'],
+        [1,0,'Alors on saura à qui demander des comptes.'],
+        [3,1,'Vous avez effacé la rue avant qu’elle puisse témoigner.']
+      ]},
+      {title:'Le billet plié',open:!!this.houseDecision(),need:'Décider du sort du nom d’Éloi',background:2,lines:[
+        [2,0,'J’ai gardé le billet. La pluie a mangé la date.'],
+        [3,1,named?'La place entière connaît son nom. Pourquoi le garder ?':'Vous aviez promis de ne laisser aucune trace.'],
+        [2,2,named?'Ils connaissent le nom du héros. Moi, je savais comment il pliait ses lettres.':'Sur le papier, il ne reste rien. Passez le pouce sur le pli.'],
+        [3,2,'Trois plis. Deux petits et un grand.'],
+        [2,3,'C’est comme ça qu’il frappait à la porte.']
+      ]},
+      {title:'Le fil de trop',open:!!flags.boss_archives,need:'Réunir les cinq Sceaux',background:3,lines:[
+        [1,0,'Cinq Sceaux. Tu as laissé un sixième fil.'],
+        [0,1,'Regarde mieux. Il ne tient rien.'],
+        [1,2,'Il pend de ma manche.'],
+        [0,3,'Oui. C’est le tien. Quand tu voudras descendre du trône, tire doucement.']
+      ]},
+      {title:'Le premier matin',open:!!ending,need:'Choisir une conclusion au Palais',background:3,lines:[
+        [0,0,'Qu’est-ce qui a changé au lever du jour ?'],
+        [3,1,ending==='gardien'?'Mon casque a refusé la ronde. J’ai dû l’écouter.':ending==='sans_masque'?'J’ai dû montrer à ma fille comment on sonne. Trois essais.':'À la relève, on m’a demandé à quelle heure je voulais revenir.'],
+        [0,3,'Et toi, qu’as-tu répondu ?'],
+        [3,3,ending==='gardien'?'Je l’ai emporté sous le bras. On est allés voir la mer.':ending==='sans_masque'?'Au quatrième coup, j’ai lâché la corde. La cloche a sonné.':'Demain. Après le petit déjeuner.']
+      ]},
+      {title:'Six portes sous le monde',open:this.vaultProgress().done===6,need:'Élucider les six caveaux',background:2,lines:[
+        [2,1,'Les six portes n’ont pas de serrure de notre côté.'],
+        [0,0,'Ce sont des issues. Quelqu’un les a creusées en venant vers nous.'],
+        [2,2,'J’ai trouvé des empreintes de main dans la pierre. Toutes petites.'],
+        [0,3,'Tu avais sept ans, la première fois que tu t’es enfuie du Palais.']
+      ]},
+      {title:'La dernière doublure',open:!!flags.dawn_thread,need:'Revoir la Tisseuse après les sept chantiers',background:0,lines:[
+        [0,0,'Lise a fini de doubler ton manteau. Essaie-le.'],
+        [2,1,'Il y a sept poches. Pourquoi sept ?'],
+        [0,3,'Pour les sept clés. Maintenant, où que tu sois, tu peux rentrer chez toi.']
+      ]},
+      {title:'L’autre côté du soleil',open:!!cycle,need:'Commencer une Éclipse',background:1,lines:[
+        [1,1,'Tu m’as déjà vaincu. Je reconnais la couture de ta manche.'],
+        [0,2,'Ce fil vient d’un monde que vous ne pouvez plus atteindre.'],
+        [1,0,'À chaque fois que je perds, tu reprends ton aiguille.'],
+        [0,1,'Et à chaque fois, tu pourrais ouvrir la main.']
+      ]}
+    ];
+    return scenes;
+  }
+  openEchoes(){
+    this.echoes=this.echoScripts();this.echoIndex=0;this.echoBeat=-1;this.mode='echoes';
+    this.maskWheel=false;this.echoTime=0;
+  }
+  echoAction(i){
+    if(this.mode!=='echoes')return;
+    const scene=this.echoes[this.echoIndex];
+    if(i===0){
+      if(this.echoBeat<0)this.mode='playing';
+      this.echoBeat=-1;
+    }else if(i===2){
+      if(this.echoBeat<0){
+        if(!scene.open){audio.cue('error');this.announce(scene.need);return;}
+        this.echoBeat=0;
+      }else if(++this.echoBeat===scene.lines.length)this.echoBeat=-1;
+    }else if(i===1||i===3){
+      const step=i===1?-1:1;
+      if(this.echoBeat<0)this.echoIndex=(this.echoIndex+step+this.echoes.length)%this.echoes.length;
+      else this.echoBeat=clamp(this.echoBeat+step,0,scene.lines.length-1);
+    }
+    this.echoTime=0;this.voice.line=null;audio.cue('select');
+  }
+  echoButtons(){
+    const play=this.echoBeat>=0,last=this.echoBeat===this.echoes[this.echoIndex].lines.length-1;
+    return [
+      {x:42,w:235,label:play?'Fermer':'Atelier'},
+      {x:295,w:179,label:'‹ Préc.'},
+      {x:492,w:462,label:play?(last?'Terminer':'Continuer'):this.echoes[this.echoIndex].open?'Jouer la scène':'Scène verrouillée'},
+      {x:972,w:266,label:play?'Réplique suiv. ›':'Scène suiv. ›'}
+    ].map(b=>({...b,y:610,h:84}));
+  }
+  updateEchoes(dt){
+    this.echoTime+=dt;
+    if(input.actionPressed('pause')||input.gpPressed.has(1))return this.echoAction(0);
+    if(input.pointer.clicked){
+      const i=this.echoButtons().findIndex(r=>pointInRect(input.pointer.x,input.pointer.y,r));
+      if(i>=0)this.echoAction(i);
+      return;
+    }
+    if(input.directionPressed('left','up')||input.gpPressed.has(14))return this.echoAction(1);
+    if(input.directionPressed('right','down')||input.gpPressed.has(15))return this.echoAction(3);
+    if(input.actionPressed('interact')||input.actionPressed('attack'))this.echoAction(2);
+  }
+  castFor(speaker){
+    if(speaker==='La Tisseuse')return 0;
+    if(speaker==='Le Conservateur')return 1;
+    if(speaker==='Contrebandière'||speaker==='La Contrebandière')return 2;
+    if(speaker==='Sentinelle aveugle'||speaker==='La Sentinelle')return 3;
+    return -1;
+  }
+  spokenLine(){
+    const mode=this.mode;
+    if(mode==='intro')return {token:'prologue'+this.introIndex,text:this.introSlides[this.introIndex].text,actor:this.introIndex===1?1:0};
+    if(mode==='ending')return {token:this.ending,text:this.ending.text,actor:this.ending.kind==='gardien'?1:0};
+    if(mode==='dialogue'&&this.dialogue){
+      const {speaker,lines,index}=this.dialogue;
+      return {token:this.dialogue,text:lines[index],actor:Math.max(0,this.castFor(speaker))};
+    }
+    if(mode==='echoes'&&this.echoBeat>=0){
+      const line=this.echoes[this.echoIndex].lines[this.echoBeat];
+      return {token:line,text:line[2],actor:line[0]};
+    }
+    if(mode==='vault'&&this.vault?.room===3)return {token:this.vault,text:this.vault.reveal,actor:this.vault.id==='palace'?1:0};
+    return null;
+  }
   constructor() {
     this.time = 0; this.dt = 0;
     this.mode = 'title';
@@ -1985,7 +2597,12 @@ class Game {
     this.victory = null; this.ending = null; this.areaTitle = 0;
     this.lastInteract = null; this.interactPrompt = '';
     this.accessibilityNotice = ''; this.accessibilityNoticeId = 0; this.accessibilityNoticeUntil = 0;
-    this.hasSave = this.readSave(false) !== null;
+    this.activeCycle=0;
+    try {
+      const n=Number(localStorage.getItem(CYCLE_KEY));
+      if(Number.isInteger(n)&&CYCLES[n])this.activeCycle=n;
+    } catch {}
+    this.refreshCycles();
     this.introIndex = 0;
     this.introSlides = [
       { title:'LE GRAND EFFACEMENT', text:'Lorsque les noms commencèrent à disparaître, le monde enferma ses souvenirs dans des masques.', icon:'crack' },
@@ -1996,6 +2613,7 @@ class Game {
     this.menuRects = []; this.pauseRects = []; this.choiceRects = []; this.upgradeRects = []; this.journalRects = [];
     this.autosaveElapsed = 0; this.lastAccessibilitySignature = '';
     this.reducedMotion = input.reducedMotion;
+    this.voice=new StageVoice();
     this.setupControls();
     // Les coordonnées d’entrée restent en 1280 × 720, même sur une dalle haute densité.
     const resize=()=>{
@@ -2009,13 +2627,14 @@ class Game {
     document.body.dataset.gameMode = this.mode;
     const flushSave = () => { if (this.map || this.mode === 'intro') this.saveGame(false); };
     const pauseOnHide=()=>{
+      this.voice.stop();
       if(this.mode==='playing'){this.pauseIndex=0;this.mode='pause';this.player.strikeBuffer=0;input.endFrame();}
     };
     addEventListener('blur',pauseOnHide);
     window.matchMedia?.('(pointer: coarse) and (orientation: portrait)')?.addEventListener?.('change',e=>{
       if(e.matches)pauseOnHide();
     });
-    addEventListener('pagehide', flushSave);
+    addEventListener('pagehide',()=>{this.voice.stop();flushSave();});
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) { pauseOnHide(); flushSave(); audio.ctx?.suspend?.(); }
       else if (!audio.muted) audio.ctx?.resume?.();
@@ -2032,29 +2651,41 @@ class Game {
     input.endFrame();
     requestAnimationFrame(t => this.loop(t));
   }
-  readSave(apply=true) {
+  readSave(apply=true,cycle=this.activeCycle) {
+    if(!Number.isInteger(cycle)||!CYCLES[cycle])return null;
     try {
-      const keys = [SAVE_KEY, SAVE_BACKUP_KEY, ...LEGACY_SAVE_KEYS];
-      let sawInvalid = false;
-      for (const key of keys) {
-        const raw = localStorage.getItem(key);
-        if (!raw) continue;
-        try {
-          const data = normalizeSave(JSON.parse(raw));
-          if (!data) { sawInvalid = true; continue; }
-          if (key !== SAVE_KEY) {
-            try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); }
-            catch { this.announce('Copie chargée en lecture seule. Stockage saturé.'); }
-          }
-          if (apply) this.loadState(data);
-          return data;
-        } catch (_) {
-          sawInvalid = true;
+      const primary=cycleKey(cycle);
+      const keys=cycle?[primary,primary+'_backup']:[SAVE_KEY,SAVE_BACKUP_KEY,...LEGACY_SAVE_KEYS];
+      for(const key of keys){
+        const raw=localStorage.getItem(key);
+        if(!raw)continue;
+        let data;
+        try { data=normalizeSave(JSON.parse(raw)); } catch (_) { continue; }
+        // Un emplacement endommagé ne doit jamais adopter une autre campagne.
+        if(!data||data.cycle!==cycle)continue;
+        if(key!==primary){
+          try { localStorage.setItem(primary,JSON.stringify(data)); }
+          catch { this.announce('Copie chargée en lecture seule. Stockage saturé.'); }
         }
+        if(apply)this.loadState(data);
+        return data;
       }
-      if (sawInvalid) console.warn('Sauvegarde illisible : aucune copie valide trouvée.');
-      return null;
-    } catch (e) { console.warn('Stockage local indisponible', e); return null; }
+    } catch (e) { console.warn('Stockage local indisponible',e); }
+    return null;
+  }
+  refreshCycles() {
+    this.cycleSlots=CYCLES.map((_,n)=>this.readSave(false,n));
+    if(!this.cycleSlots[this.activeCycle])this.activeCycle=Math.max(0,this.cycleSlots.findIndex(Boolean));
+    this.hasSave=!!this.cycleSlots[this.activeCycle];
+  }
+  rememberCycle(n) {
+    this.activeCycle=n;
+    try {
+      if(localStorage.getItem(CYCLE_KEY)!==String(n))localStorage.setItem(CYCLE_KEY,String(n));
+    } catch {
+      const note='Emplacement actif non mémorisé. Retrouvez-le dans Nouvelle partie +.';
+      this.toast(note,'#e07b7b');this.announce(note);
+    }
   }
   loadState(data) {
     const normalized = normalizeSave(data);
@@ -2074,13 +2705,19 @@ class Game {
     try {
       const normalized = normalizeSave(this.state);
       if (!normalized) throw new Error('État de jeu invalide');
-      const previous = localStorage.getItem(SAVE_KEY);
-      if (previous) {
-        try { if (normalizeSave(JSON.parse(previous))) localStorage.setItem(SAVE_BACKUP_KEY, previous); } catch (_) {}
+      const key=cycleKey(normalized.cycle);
+      const previous=normalized.cycle?localStorage.getItem(key):localStorage.getItem(SAVE_KEY);
+      if(previous){
+        try {
+          if(normalizeSave(JSON.parse(previous))?.cycle===normalized.cycle)localStorage.setItem(key+'_backup',previous);
+        } catch (_) {}
       }
-      const snapshot = JSON.stringify(normalized);
-      localStorage.setItem(SAVE_KEY, snapshot);
-      this.state = normalized;
+      const snapshot=JSON.stringify(normalized);
+      if(normalized.cycle)localStorage.setItem(key,snapshot);
+      else localStorage.setItem(SAVE_KEY,snapshot);
+      this.state=normalized;
+      this.cycleSlots[normalized.cycle]=JSON.parse(snapshot);
+      if(this.activeCycle!==normalized.cycle)this.rememberCycle(normalized.cycle);
       this.hasSave = true;
       if (show) { this.toast('Progression sauvegardée', '#e8c77c'); this.announce('Progression sauvegardée.'); audio.cue('save'); }
       return true;
@@ -2100,8 +2737,12 @@ class Game {
     this.saveGame(false);
     audio.cue('select');
   }
-  continueGame() {
-    const save = this.readSave(false);
+  continueGame(cycle=this.activeCycle) {
+    const save = this.readSave(false,cycle);
+    if(!save&&(cycle||this.cycleSlots[cycle])){
+      this.cycleError('Cette sauvegarde est indisponible. Aucun emplacement n’a été remplacé.');return;
+    }
+    if(save&&cycle!==this.activeCycle)this.rememberCycle(cycle);
     if (save) {
       audio.cue('select');
       if(!save.seenIntro && save.mapId==='hub' && !save.playtime && save.player.unlocked.length===1){
@@ -2110,6 +2751,9 @@ class Game {
       }
       this.loadState(save);
       if(save.flags.finalDefeated&&!save.ending){this.startEndingChoice();return;}
+      if(save.flags.vault_inside&&!save.pendingUnlock&&VAULTS[save.mapId]&&this.mode==='playing'){
+        this.openVault(this.map.entities.find(e=>e.type==='vault'),true);
+      }
       if (this.state.pendingUnlock) {
         const pending = this.state.pendingUnlock;
         this.state.pendingUnlock = null;
@@ -2117,6 +2761,78 @@ class Game {
       }
     }
     else this.newGame();
+  }
+  eclipseProgress(){
+    return {done:eclipseCount(this.state),total:6};
+  }
+  eclipseWelcome(){
+    const {cycle,flags}=this.state;
+    const origin=flags.origin_gardien?'Je vous ai vu prendre le trône. Le bois porte encore la marque de vos mains.':
+      flags.origin_sans_masque?'Vous aviez brisé tous les masques. Cette nuit, les tessons ont recommencé à chanter.':
+      'Vous aviez libéré les visages. Six d’entre eux ont choisi de revenir.';
+    const lines=[
+      origin,
+      'Retrouvez les masques pour réveiller leurs anciens dons. Les gardiens ont appris un dernier rituel. Ils ont '+cycle*12+' % de vie en plus.',
+      'Chaque victoire dévoile un fil de l’ombre. Retrouvez les six puis rapportez-les au miroir. Le premier attend au nord-ouest de la Cité.',
+      'L’Atlas indique aussi les caveaux. À chaque porte cerclée d’or, portez le masque gravé.'
+    ];
+    this.startDialogue('La Tisseuse',lines,()=>{
+      this.state.flags.eclipse_seen=true;this.saveGame(false);
+    });
+  }
+  revealEclipseThread(){
+    const id=this.map.id,thread=ECLIPSE[id];
+    if(!this.state.cycle||!thread||!this.state.flags[id==='palace'?'finalDefeated':'boss_'+id]||this.map.entities.some(e=>e.eclipse))return;
+    addEntity(this.map,'npc',...thread.at,{id:'eclipse_'+id,name:'Fil de l’ombre',eclipse:true});
+    if(!this.state.flags['eclipse_'+id])this.toast('Fil de l’ombre · '+thread.hint,'#f3d9ff');
+  }
+  readEclipseThread(e){
+    const t=ECLIPSE[this.map.id],p=this.player,flags=this.state.flags;
+    if(!t||!this.state.cycle||!this.map.entities.includes(e))return;
+    if(flags[e.id]){this.startDialogue('Fil de l’ombre',[t.line]);return;}
+    if(p.mask!==t.mask){
+      this.startDialogue('Fil de l’ombre',['Un fil court entre deux mondes. Le nœud attend le masque « '+MASKS[t.mask].name+' ».']);
+      return;
+    }
+    flags[e.id]=true;
+    p.stability=p.maxStability=Math.min(400,p.maxStability+3);
+    const {done,total}=this.eclipseProgress();
+    this.spawnRing(e.x,e.y,'#ebb6ff',88);audio.cue('pickup');
+    const lines=[t.line,'Fils de l’ombre · '+done+'/'+total+'    Stabilité maximale +3.'];
+    if(done===total)lines.push('Les six voix demandent une dernière couture. Revenez au miroir de l’Atelier.');
+    if(!this.saveGame(false))lines.push('Sauvegarde impossible. Gardez cette partie ouverte pour réessayer.');
+    this.startDialogue('Fil de l’ombre',lines);
+  }
+  bindEclipseThreads(){
+    const {cycle,flags}=this.state;
+    flags.eclipse_bound=true;
+    this.player.hp=this.player.maxHp=Math.min(40,this.player.maxHp+2);
+    const lines=[
+      'La Tisseuse retire son gant. Six fils courent sous sa peau. Un septième pend entre vos doigts.',
+      ['','« Je me souviens de vos anciens choix parce que je cousais le monde à vos côtés. »',
+        '« Je vous ai donné un nom différent à chaque retour. Cette fois, la dernière page restera blanche. »',
+        '« Il n’y aura plus d’éclipse. Si nos fils se séparent un jour, ce sera pour coudre deux chemins. »'][cycle],
+      'Le dernier point · Vie maximale +2. Les six fils sont à vous.'
+    ];
+    if(!this.saveGame(false))lines.push('Sauvegarde impossible. Réessayez depuis la pause.');
+    this.spawnRing(this.player.x,this.player.y,'#ffdea4',115);audio.cue('victory');
+    this.startDialogue('La Tisseuse',lines);
+  }
+  drawEclipseThread(e){
+    const taken=this.state.flags[e.id],t=this.reducedMotion?0:this.state.playtime;
+    const color=taken?'#addef2':'#ffce94';
+    ctx.save();ctx.translate(e.x,e.y);
+    this.glow(0,-16,61,taken?'#5296c7':'#ce74ef',.5);
+    ctx.strokeStyle=color;ctx.lineWidth=2;
+    ctx.beginPath();ctx.ellipse(0,8,21,7,0,0,TAU);ctx.stroke();
+    for(let i=0;i<2;i++){
+      const side=i?-1:1;
+      ctx.beginPath();ctx.moveTo(0,7);
+      ctx.bezierCurveTo(side*42,0,-side*10,-22,side*26,-42+4*Math.sin(t+i));ctx.stroke();
+    }
+    this.drawMaskIcon(ECLIPSE[this.map.id].mask,0,-25,19,taken?.58:1);
+    ctx.textAlign='center';ctx.font='bold 20px Georgia';ctx.fillStyle=color;
+    ctx.fillText(taken?'✓':'✧',0,-51);ctx.restore();
   }
   clearWorldFX() {
     this.projectiles.length = 0; this.puddles.length = 0; this.particles.length = 0; this.rings.length = 0;
@@ -2130,6 +2846,10 @@ class Game {
     this.syncState();
     this.state.mapId = id;
     this.map = MAP_BUILDERS[id](this.state);
+    this.vault=null;
+    if(!fromLoad)delete this.state.flags.vault_inside;
+    const vault=VAULTS[id];
+    if(vault)addEntity(this.map,'vault',...vault.at,{id:'vault_'+id,name:vault.name,keyMask:vault.keyMask});
     this.clearWorldFX();
     this.applyWorldChanges();
     this.enemies = this.map.entities.filter(e => e.type === 'enemy').map(e => new Enemy(this, e));
@@ -2148,6 +2868,7 @@ class Game {
     this.player.invuln = 1; this.player.stun = 0; this.player.phase = 0; this.player.block = 0;
     this.player.dashTimer=0; this.player.poison=0; this.player.maskLock=0;
     this.player.strikeTime=0;this.player.running=false;
+    this.player.duoTime=0;
     this.player.lastDamage=99;
     this.player.trail.length=0;this.player.gait=0;this.player.transformFlash=0;
     this.player.strikeBuffer=0;this.player.dodgeWindow=0;this.scene=null;
@@ -2164,6 +2885,8 @@ class Game {
     }
     if (!fromLoad) this.saveGame(false);
     this.mode = 'playing';
+    this.revealEclipseThread();
+    if(id==='hub'&&this.state.cycle&&!this.state.flags.eclipse_seen){this.eclipseWelcome();return;}
     if (id !== 'hub' && !this.state.flags[`visited_${id}`]) {
       this.state.flags[`visited_${id}`] = true;
       const info = BOSS_INFO[id];
@@ -2185,16 +2908,20 @@ class Game {
     }
     switch (this.mode) {
       case 'title': this.updateTitle(); break;
+      case 'cycles': this.updateCycles(); break;
       case 'intro': this.updateIntro(); break;
+      case 'echoes': this.updateEchoes(dt); break;
       case 'playing': this.updatePlaying(dt); break;
       case 'dialogue': this.updateDialogue(dt); break;
       case 'maskUnlock': this.updateMaskUnlock(); break;
       case 'pause': this.updatePause(); break;
+      case 'loom': this.updateLoom(); break;
       case 'controls': this.updateControls(); break;
       case 'credits': this.updateCredits(); break;
       case 'upgrade': this.updateUpgrade(); break;
       case 'journal': this.updateJournal(); break;
       case 'map': this.updateMapOverlay(); break;
+      case 'vault': this.updateVault(dt); break;
       case 'bossIntro': this.updateBossIntro(dt); break;
       case 'victory': this.updateVictory(dt); break;
       case 'choice': this.updateChoice(); break;
@@ -2205,11 +2932,87 @@ class Game {
     audio.updateAmbience(this.mode==='playing'?this.map?.id:null,dt,
       (!!this.bossActive&&this.playerInsideBossArena())||this.warnings.length>0||this.enemies.some(e=>e.windup));
     this.updateVisualFX(dt);
+    this.voice.sync(this,dt);
     document.body.dataset.gameMode = this.mode;
     this.syncAccessibility();
   }
+  titleOptions(){
+    const options=['NOUVELLE PARTIE','COMMANDES','CRÉDITS'];
+    if(this.cycleSlots.some((save,n)=>n?save:cycleComplete(save)))options.unshift('NOUVELLE PARTIE +');
+    if(this.hasSave)options.unshift('CONTINUER');
+    return options;
+  }
+  openCycles(){
+    this.refreshCycles();
+    this.cycleIndex=this.activeCycle;
+    if(cycleComplete(this.cycleSlots[this.activeCycle]) && this.activeCycle<CYCLES.length-1)this.cycleIndex++;
+    this.cycleRects=[];
+    this.cycleNote='';
+    this.mode='cycles';
+  }
+  cycleDescription(n){
+    const slot=this.cycleSlots[n];
+    if(!slot){
+      if(n===0)return 'Aucune campagne enregistrée';
+      return cycleComplete(this.cycleSlots[n-1])?'Commencer une nouvelle histoire':n===1?'Terminer la campagne':'Terminer l’'+CYCLES[n-1];
+    }
+    const ending={libre:'Libérer',sans_masque:'Briser',gardien:'Garder'}[slot.ending];
+    return (ending?ending+' · ':'')+slot.player.sigils.length+'/5 Sceaux · '+this.formatTime(slot.playtime);
+  }
+  cycleError(message){
+    this.openCycles();this.cycleNote=message;this.announce(message);audio.cue('error');
+  }
+  selectCycle(n){
+    if(n===CYCLES.length){this.mode='title';this.titleIndex=0;return;}
+    if(!Number.isInteger(n)||!CYCLES[n])return;
+    if(this.cycleSlots[n]){this.continueGame(n);return;}
+    if(!n||!cycleComplete(this.cycleSlots[n-1])){audio.cue('error');return;}
+    this.startChoice('NOUVELLE PARTIE +  ·  '+CYCLES[n].toUpperCase(),
+      'Chaque Éclipse a sa propre sauvegarde. Les masques sont à retrouver. Vos tenues et vos éveils vous suivent.',[
+        {title:'ANNULER',text:'Retourner au choix de la partie.'},
+        {title:'COMMENCER',text:'Nouveaux gardiens, six fils secrets et un autre destin.'}
+      ],i=>{if(i===1)this.beginCycle(n);else this.openCycles();});
+    this.choice.cancelOnBack=true;
+  }
+  beginCycle(n){
+    if(!Number.isInteger(n)||n<1||!CYCLES[n])return;
+    const source=this.readSave(false,n-1);
+    if(!cycleComplete(source)){this.cycleError('La fin précédente est introuvable.');return;}
+    const next=freshState();
+    next.cycle=n;next.seenIntro=true;
+    next.flags['origin_'+source.ending]=true;
+    next.player.hp=next.player.maxHp=10;
+    next.player.shards=5;
+    for(const k of Object.keys(source.flags))if(k.startsWith('style_'))next.flags[k]=true;
+    for(const m of MASK_ORDER.slice(1))if(source.player.upgrades[m])next.flags['inherited_'+m]=true;
+    // Lancer seulement si le premier point de reprise tient dans un emplacement libre.
+    try {
+      const key=cycleKey(n);
+      if(localStorage.getItem(key)!==null||localStorage.getItem(key+'_backup')!==null){
+        this.cycleError('Cet emplacement existe déjà. Sa progression reste protégée.');return;
+      }
+      localStorage.setItem(key,JSON.stringify(next));
+    } catch {this.cycleError('Impossible de créer la partie. Vérifiez le stockage local.');return;}
+    this.cycleSlots[n]=next;
+    this.hasSave=true;
+    this.loadState(next);
+    this.rememberCycle(n);
+    audio.cue('select');
+  }
+  updateCycles(){
+    if(input.actionPressed('pause')||input.gpPressed.has(1)){this.selectCycle(CYCLES.length);return;}
+    const delta=Number(input.directionPressed('down')||input.gpPressed.has(13))-Number(input.directionPressed('up')||input.gpPressed.has(12));
+    const count=CYCLES.length+1;
+    if(delta){this.cycleIndex=(this.cycleIndex+delta+count)%count;audio.cue('select');}
+    if(input.pointer.moved||input.pointer.clicked){
+      const hit=this.cycleRects.findIndex(r=>pointInRect(input.pointer.x,input.pointer.y,r));
+      if(hit>=0)this.cycleIndex=hit;
+      if(input.pointer.clicked){if(hit>=0)this.selectCycle(hit);return;}
+    }
+    if(input.actionPressed('attack')||input.actionPressed('interact'))this.selectCycle(this.cycleIndex);
+  }
   updateTitle() {
-    const options = this.hasSave ? ['CONTINUER','NOUVELLE PARTIE','COMMANDES','CRÉDITS'] : ['NOUVELLE PARTIE','COMMANDES','CRÉDITS'];
+    const options=this.titleOptions();
     if(input.pointer.moved){
       const hovered=this.menuRects.findIndex(r=>pointInRect(input.pointer.x,input.pointer.y,r));
       if(hovered>=0)this.titleIndex=hovered;
@@ -2228,11 +3031,12 @@ class Game {
   activateTitle(option) {
     audio.ensure();
     if(option==='CONTINUER')this.continueGame();
+    else if(option==='NOUVELLE PARTIE +')this.openCycles();
     else if(option==='NOUVELLE PARTIE'){
-      if(this.hasSave){
+      if(this.cycleSlots[0]){
         this.startChoice(
           'NOUVELLE PARTIE',
-          'Une progression existe déjà. Une nouvelle partie remplacera la sauvegarde active, tandis que la copie de secours sera conservée.',
+          'Une nouvelle campagne remplacera la campagne initiale. Les sauvegardes des Éclipses restent disponibles.',
           [{title:'ANNULER',text:'Conserver la partie actuelle.'},{title:'RECOMMENCER',text:'Créer une nouvelle histoire.'}],
           i=>{if(i===1)this.newGame();else this.mode='title';}
         );
@@ -2357,6 +3161,7 @@ class Game {
   }
   unlockMask(mask,onComplete=null) {
     if(!this.player.unlocked.includes(mask))this.player.unlocked.push(mask);
+    if(this.state.cycle&&this.state.flags['inherited_'+mask])this.player.upgrades[mask]=true;
     this.player.beginTransformation(this.player.mask,.45);
     this.player.mask=mask;this.player.stability=this.player.maxStability;
     this.state.flags[`mask_${mask}`]=true;
@@ -2378,12 +3183,13 @@ class Game {
     }
     if(input.actionPressed('interact')||input.actionPressed('attack'))this.activatePauseOption(opts[this.pauseIndex]);
   }
-  pauseOptions(){return ['REPRENDRE','SAUVEGARDER','SOUVENIRS','COMMANDES','RECOMMENCER LA ZONE','QUITTER AU TITRE'];}
+  pauseOptions(){return ['REPRENDRE','SAUVEGARDER','SOUVENIRS','COMMANDES','ÉQUIPEMENT','RECOMMENCER LA ZONE','QUITTER AU TITRE'];}
   activatePauseOption(option){
     if(option==='REPRENDRE')this.mode='playing';
     else if(option==='SAUVEGARDER')this.saveGame(true);
     else if(option==='SOUVENIRS'){this.journalIndex=0;this.mode='journal';}
     else if(option==='COMMANDES'){this.returnMode='pause';this.mode='controls';}
+    else if(option==='ÉQUIPEMENT')this.openLoom();
     else if(option==='RECOMMENCER LA ZONE')this.restartArea();
     else if(option==='QUITTER AU TITRE'){
       if(this.saveGame(false)){this.titleIndex=0;this.mode='title';this.map=null;this.hasSave=this.readSave(false)!==null;}
@@ -2438,6 +3244,7 @@ class Game {
       get('large-text').focus();
     };
     this.closeSettings = () => {
+      this.voice.stop();
       if(this.captureAction){finish(null);return;}
       if(this.resetPending){show(this.controlPage,'Restauration annulée.');reset.focus();return;}
       input.down.clear();input.endFrame();
@@ -2513,6 +3320,107 @@ class Game {
     if(step&&list.length)list[(i+step+list.length)%list.length].focus();
   }
   updateCredits() { if(input.wasPressed('Escape','Enter','Space')||input.pointer.clicked||input.gpPressed.has(1)){this.mode=this.returnMode;audio.cue('select');} }
+  // Un seul choix par emplacement. N'accepter que les indices connus et les visages obtenus.
+  styleLock(face,row,value){
+    if(!value)return '';
+    const p=this.player,flags=this.state.flags;
+    if(row===1&&(!p.unlocked.includes(MASK_ORDER[value-1])||value===face+1))return 'Obtenez un autre visage.';
+    if(this.state.cycle>0)return '';
+    if(row===2&&!p.unlocked.includes(MASK_ORDER[value-1]))return 'Obtenez le visage '+MASKS[MASK_ORDER[value-1]].name+'.';
+    if(row===3){
+      if(value===2&&!p.memories)return 'Retrouvez un premier souvenir.';
+      if(value===3&&!REGIONS.some(id=>flags['vault_'+id]))return 'Résolvez un caveau.';
+      if(value===4&&!this.state.ending)return 'Choisissez une conclusion au Palais.';
+    }
+    if(row===4){
+      if(value===2&&duoCount(flags)<3)return 'Déclenchez trois duos différents.';
+      if(value===3&&!flags.house13_private&&!flags.house13_public)return 'Décidez du sort du nom d’Éloi.';
+    }
+    if(row===5&&!(face?p.upgraded(MASK_ORDER[face]):p.sigils.length))return face?'Éveillez ce visage au métier.':'Gagnez un premier Sceau.';
+    return '';
+  }
+  wornSlot(mask,row){
+    if(!this.player?.unlocked.includes(mask))return 0;
+    const face=MASK_ORDER.indexOf(mask),prefix=styleKey(face,row),flags=this.state.flags;
+    const n=row===1?9:LOOM_OPTIONS[row].length;
+    for(let i=1;i<n;i++)if(flags[prefix+i]&&!this.styleLock(face,row,i))return i;
+    return 0;
+  }
+  worn(mask){
+    return LOOM_ROWS.map((label,row)=>row?this.wornSlot(mask,row):MASK_ORDER.indexOf(mask));
+  }
+  openLoom(){
+    this.mode='loom';
+    this.loomFace=MASK_ORDER.indexOf(this.player.mask);
+    this.loomRow=this.player.unlocked.length>1?1:3;
+    this.loomPick=null;this.loomNote='';
+    this.loomRects=[];
+    audio.cue('select');
+  }
+  loomChoices(row){
+    const faces=MASK_ORDER.map((m,i)=>i).filter(i=>this.player.unlocked.includes(MASK_ORDER[i]));
+    if(row===0)return faces;
+    if(row===1)return [0,...faces.filter(i=>i!==this.loomFace).map(i=>i+1)];
+    return LOOM_OPTIONS[row].map((item,i)=>i);
+  }
+  loomItem(row,value){
+    if(!row)return [MASKS[MASK_ORDER[value]].name,'Choisissez le visage à habiller sans changer celui en jeu.'];
+    if(row!==1)return LOOM_OPTIONS[row][value];
+    if(!value)return ['Aucun partenaire',this.player.unlocked.length>1?'Choisissez un second visage. Votre don habituel reste disponible.':'Trouvez le Garde-Cloche pour associer vos deux premiers visages.'];
+    const code=duoCode(this.loomFace,value-1),[name,effect]=DUOS[code];
+    const mastery=this.state.flags['style_duo_'+code]?'Acquis':'À découvrir';
+    return [MASKS[MASK_ORDER[value-1]].name,name+' · '+mastery+'. '+effect];
+  }
+  loomInfo(){
+    const row=this.loomRow,face=this.loomFace;
+    const items=this.worn(MASK_ORDER[face]);
+    const current=items[row],value=this.loomPick??current;
+    items[row]=value;
+    const [name,details]=this.loomItem(row,value);
+    const lock=this.styleLock(face,row,value);
+    return {row,face,items,current,value,name,details,lock};
+  }
+  browseLoom(row,step){
+    this.loomNote='';
+    if(row!==this.loomRow){this.loomRow=row;this.loomPick=null;}
+    if(step){
+      const choices=this.loomChoices(row),index=choices.indexOf(this.loomInfo().value);
+      const value=choices[(index+step+choices.length)%choices.length];
+      if(!row)this.loomFace=value;
+      else this.loomPick=value;
+    }
+    audio.cue('select');
+  }
+  equipLoom(){
+    const {row,face,current,value,name,lock}=this.loomInfo();
+    if(!row){this.browseLoom(1,0);return;}
+    if(lock){this.loomNote=lock;audio.cue('error');return;}
+    if(value===current){this.loomNote='Déjà équipé';return;}
+    const flags=this.state.flags,prefix=styleKey(face,row);
+    for(const key of Object.keys(flags))if(key.startsWith(prefix))delete flags[key];
+    if(value)flags[prefix+value]=true;
+    if(this.player.mask===MASK_ORDER[face]&&row<=2)this.player.duoTime=0;
+    this.loomPick=null;
+    this.loomNote=this.saveGame(false)?'Enregistré · '+name:'Actif en mémoire · sauvegarde impossible';
+    this.announce(this.loomNote);audio.cue('select');
+  }
+  leaveLoom(){
+    this.mode='pause';this.pauseIndex=this.pauseOptions().indexOf('ÉQUIPEMENT');
+    this.loomPick=null;audio.cue('select');
+  }
+  updateLoom(){
+    if(input.actionPressed('pause')||input.gpPressed.has(1)){this.leaveLoom();return;}
+    if(input.pointer.clicked){
+      const hit=this.loomRects.find(r=>pointInRect(input.pointer.x,input.pointer.y,r));
+      if(hit)hit.run();
+      return;
+    }
+    if(input.directionPressed('up')||input.gpPressed.has(12))this.browseLoom((this.loomRow+5)%6,0);
+    if(input.directionPressed('down')||input.gpPressed.has(13))this.browseLoom((this.loomRow+1)%6,0);
+    if(input.directionPressed('left')||input.gpPressed.has(14))this.browseLoom(this.loomRow,-1);
+    if(input.directionPressed('right')||input.gpPressed.has(15))this.browseLoom(this.loomRow,1);
+    if(input.actionPressed('interact')||input.actionPressed('attack'))this.equipLoom();
+  }
   updateUpgrade() {
     const list=this.player.unlocked.filter(m=>m!=='anonyme');
     if(!list.length){this.mode='playing';return;}
@@ -2570,6 +3478,27 @@ class Game {
     return {...counts,done:Object.values(counts).reduce((a,b)=>a+b,0),
       total:masks.length*2+bosses.length+memories.length+chests.length+1};
   }
+  extraProgress(){
+    const flags=this.state.flags;
+    const tracks=[
+      ['Duos',duoCount(flags),28],
+      ['Caveaux',this.vaultProgress().done,6],
+      ['Théâtre',this.echoScripts().filter(s=>s.open).length,8],
+      ['Témoins',Object.keys(WITNESSES).filter(id=>flags['echo_'+id]).length,5],
+      ['Refuges',this.aftermathProgress().done,7]
+    ];
+    if(this.state.cycle)tracks.push(['Fils',this.eclipseProgress().done,6]);
+    else tracks.push(['Éloi',Number(!!this.houseDecision()),1]);
+    return tracks;
+  }
+  threadHint(id){
+    if(!this.state.cycle)return '';
+    const flags=this.state.flags,t=ECLIPSE[id],count=this.eclipseProgress().done;
+    if(!t)return flags.eclipse_bound?'Les six fils sont réunis.':count===6?'Rapportez les fils au miroir.':'Fils de l’ombre · '+count+'/6';
+    if(flags['eclipse_'+id])return 'Fil de l’ombre retrouvé · '+count+'/6';
+    if(!flags[id==='palace'?'finalDefeated':'boss_'+id])return 'Fil de l’ombre · Vaincre le gardien';
+    return 'Fil · '+t.hint+' · '+MASKS[t.mask].short;
+  }
   openAtlas(){
     this.mapIndex=REGIONS.indexOf(this.map.id);
     this.mode='map';audio.cue('select');
@@ -2626,6 +3555,7 @@ class Game {
   }
   startChoice(title,text,options,callback){this.choiceIndex=0;this.choice={title,text,options,callback};this.mode='choice';}
   updateChoice(){
+    if(this.choice.cancelOnBack&&(input.actionPressed('pause')||input.gpPressed.has(1))){this.selectChoice(0);return;}
     const n=this.choice.options.length;
     if(input.pointer.moved){
       const hovered=this.choiceRects.findIndex(r=>pointInRect(input.pointer.x,input.pointer.y,r));
@@ -2651,13 +3581,13 @@ class Game {
     ],i=>this.finishEnding(['libre','sans_masque','gardien'][i]));
   }
   finishEnding(kind){
-    this.state.ending=kind;this.saveGame(false);
+    this.state.ending=kind;const saved=this.saveGame(false);
     const data={
       libre:{title:'LE MONDE DES VISAGES LIBRES',text:'Vous ouvrez chaque masque. Les souvenirs retournent aux vivants, non comme des ordres, mais comme des histoires. Pour la première fois, changer n’est plus un crime.'},
       sans_masque:{title:'LE MONDE SANS MASQUE',text:'Vous brisez les artefacts. Le monde perd des milliers de talents, mais retrouve la possibilité d’apprendre, d’échouer et de se nommer lui-même.'},
       gardien:{title:'LE VISAGE UNIQUE',text:'Vous prenez place sur le trône. Les voix se taisent lorsque vous levez la main. Peut-être serez-vous plus juste. Peut-être le palais a-t-il simplement trouvé un meilleur masque.'}
     }[kind];
-    this.ending={...data,kind};this.mode='ending';audio.cue('victory');
+    this.ending={...data,kind,saved};this.mode='ending';audio.cue('victory');
   }
   updateEnding(){if(input.actionPressed('interact')||input.actionPressed('attack')||input.pointer.clicked)this.returnFromEnding();}
   returnFromEnding(){this.enterMap('hub');this.mode='playing';this.saveGame(false);}
@@ -2829,6 +3759,7 @@ class Game {
       this.map.entities.push({type:'sigilPedestal',x:enemy.x,y:enemy.y,tx:Math.floor(enemy.x/TILE),ty:Math.floor(enemy.y/TILE),sigil});
       this.openReturnPortal();
     }
+    this.revealEclipseThread();
     this.spawnRing(enemy.x,enemy.y,id==='palace'?'#edcf87':'#e8c77c',180);
     this.victory={mapId:id,timer:1.5,name:enemy.name,sigil:BOSS_INFO[id]?.sigil||''};this.mode='victory';
     audio.cue('victory');this.victory.saved=this.saveGame(false);
@@ -2935,15 +3866,169 @@ class Game {
         // À portée du joueur, l’habitant s’arrête pour faciliter le dialogue au tactile.
         e.x=(e.tx+.5)*TILE+Math.sin(this.state.playtime*.85+e.tx)*19;
       }
-      if(!['npc','portal','shrine','chest','loom','savepoint','sigilPedestal','endingPedestal','cord','house','dawn','neighbor','refuge'].includes(e.type))continue;
+      if(!['npc','portal','shrine','chest','loom','savepoint','sigilPedestal','endingPedestal','cord','house','dawn','neighbor','refuge','vault'].includes(e.type))continue;
       const d=distXY(e.x,e.y,this.player.x,this.player.y);if(d<72&&d<best){best=d;this.lastInteract=e;}
     }
     if(this.lastInteract){
-      const verbs={npc:'PARLER',portal:'TRAVERSER',shrine:'REVÊTIR',chest:'OUVRIR',loom:'ÉVEILLER',savepoint:'SE RECUEILLIR',sigilPedestal:'EXAMINER',endingPedestal:'CHOISIR',cord:'EXAMINER LA CORDE',house:'EXAMINER LA PORTE',
-        dawn:this.lastInteract.step?.verb,neighbor:'PARLER',refuge:this.lastInteract.built?'SE REPOSER':'VOIR LE CHANTIER'};
+      const verbs={npc:this.lastInteract.id==='theatre'?'THÉÂTRE DES ÉCHOS':'PARLER',portal:'TRAVERSER',shrine:'REVÊTIR',chest:'OUVRIR',loom:'ÉVEILLER',savepoint:'SE RECUEILLIR',sigilPedestal:'EXAMINER',endingPedestal:'CHOISIR',cord:'EXAMINER LA CORDE',house:'EXAMINER LA PORTE',
+        dawn:this.lastInteract.step?.verb,neighbor:'PARLER',refuge:this.lastInteract.built?'SE REPOSER':'VOIR LE CHANTIER',vault:'CAVEAU'};
       const key=input.touchCapable?'AGIR':input.label('interact')+' / Y';
       this.interactPrompt=`${key}  ${verbs[this.lastInteract.type]||'INTERAGIR'}`;
     }
+  }
+  vaultRoom(){
+    const {id,room}=this.vault;
+    return this.state.cycle&&room===2?ECLIPSE_ROOMS[id]:VAULTS[id].rooms[room];
+  }
+  vaultProgress(){
+    const ids=Object.keys(VAULTS);
+    return {done:ids.filter(id=>this.state.flags['vault_'+id]).length,total:ids.length};
+  }
+  vaultInfo(id){
+    const site=VAULTS[id];
+    if(!site)return 'Théâtre des échos · Livre à gauche du miroir';
+    if(!this.nodeUnlocked(id))return 'Caveau caché · Région verrouillée';
+    if(this.state.flags['vault_'+id])return site.name+' · Révélé';
+    return site.hint+' · '+MASKS[site.keyMask].short;
+  }
+  openVault(e,resume=false){
+    const id=this.map.id,site=VAULTS[id],done=this.state.flags['vault_'+id];
+    if(!site||e?.type!=='vault'||!this.map.entities.includes(e)||this.mode!=='playing')return;
+    if(!resume&&dist(this.player,e)>=72)return;
+    if(!done&&this.player.mask!==site.keyMask){
+      if(resume){delete this.state.flags.vault_inside;return;}
+      this.startDialogue(site.name,[site.story,'Une empreinte sous la poussière. Présentez le visage « '+MASKS[site.keyMask].name+' » pour descendre.']);
+      return;
+    }
+    if(resume){
+      this.player.setPosition(e);this.safeGround={x:e.x,y:e.y};this.updateCamera(1,true);
+    }
+    const progress=this.state.vaults?.[id];
+    this.vault={id,reveal:site.reveal,room:progress?.room??(done?3:0),moves:progress?.moves||'',cursor:0,aid:'',message:'',reward:false};
+    this.mode='vault';
+    this.maskWheel=false;this.state.flags.vault_inside=true;
+    this.rebuildVault();
+    if(!resume)this.saveVault();
+    audio.cue('mask');
+  }
+  // Seul le journal des gestes est sérialisé. Une position impossible ne traverse pas le rechargement.
+  rebuildVault(){
+    const v=this.vault,room=this.vaultRoom();
+    v.hint=-1;v.aid='';v.failed=false;v.focus=-1;v.pulse=0;
+    if(!room){v.labels=[];v.cursor=1;return;}
+    v.labels=vaultActions(v.id,room);v.board=room.init.slice();
+    for(const key of v.moves){
+      const next=+key<v.labels.length&&!v.failed?vaultStep(v.id,room,v.board,+key):null;
+      if(!next||vaultSolved(v.id,room,next)){
+        v.moves='';v.board=room.init.slice();v.failed=false;break;
+      }
+      v.board=next;
+      if(v.id==='city'&&(next[1]===-2||next[0]>room.goal))v.failed=true;
+    }
+    // Une marche au miroir peut emprisonner les deux reflets. Laisser toujours une issue.
+    if(v.moves&&['palace','city','marsh'].includes(v.id)&&!v.failed)v.failed=!vaultRoute(v.id,room,v.board);
+    if(v.moves.length>=64)v.failed=true;
+    v.cursor=v.failed?v.labels.length:Math.min(v.cursor,v.labels.length-1);
+  }
+  saveVault(){
+    const v=this.vault;
+    this.state.vaults??={};
+    if(v.room<3)this.state.vaults[v.id]={room:v.room,moves:v.moves};
+    else delete this.state.vaults[v.id];
+    v.saveFailed=!this.saveGame(false);
+  }
+  leaveVault(){
+    if(this.mode!=='vault')return;
+    delete this.state.flags.vault_inside;
+    this.saveVault();
+    this.vault=null;this.mode='playing';audio.cue('select');
+  }
+  vaultHint(){
+    if(this.mode!=='vault'||this.vault.room===3||this.vault.failed)return -1;
+    const v=this.vault,path=vaultRoute(v.id,this.vaultRoom(),v.board);
+    return path?Number(path[0]):-1;
+  }
+  vaultTool(tool){
+    if(this.mode!=='vault')return;
+    const v=this.vault;
+    if(tool==='exit'){this.leaveVault();return;}
+    if(v.room===3){
+      if(tool!=='again')return;
+      v.room=0;v.reward=false;
+    }else if(tool==='hint'){
+      v.hint=this.vaultHint();
+      v.aid=v.hint===-1?'Impasse. Revenez en arrière ou reprenez la salle.':'Indice · Essayez '+v.labels[v.hint]+'.';
+      if(v.hint!==-1)v.cursor=v.hint;
+      this.announce(v.aid);audio.cue('select');return;
+    }else if(tool!=='reset'&&tool!=='undo')return;
+    v.moves=tool==='undo'?v.moves.slice(0,-1):'';
+    v.cursor=0;this.rebuildVault();
+    v.message=tool==='undo'?'Retour au geste précédent.':'La salle est prête.';
+    this.saveVault();audio.cue('select');
+  }
+  vaultAction(index){
+    if(this.mode!=='vault')return;
+    const v=this.vault,{id}=v,room=this.vaultRoom();
+    if(!room||!Number.isInteger(index)||index<0||index>=v.labels.length)return;
+    if(v.failed){audio.cue('error');return;}
+    const next=vaultStep(id,room,v.board,index);
+    v.cursor=index;v.message='';v.aid='';v.hint=-1;
+    if(!next){
+      v.message=id==='marsh'?'Le canal est à sec ou le bassin est plein.':'Les murs bloquent les deux visages.';
+      audio.cue('error');return;
+    }
+    if(vaultSolved(id,room,next)){
+      v.room++;v.moves='';v.cursor=0;
+      if(v.room===3){
+        if(!this.state.flags['vault_'+id]){
+          this.state.flags['vault_'+id]=true;
+          this.player.shards+=2;v.reward=true;
+        }
+        audio.cue('victory');
+      }else{
+        v.message='Passage ouvert · « '+room.name+' »';audio.cue('pickup');
+      }
+      this.rebuildVault();
+    }else{
+      v.moves+=index;
+      this.rebuildVault();v.focus=index;v.pulse=.47;
+      if(v.failed)audio.cue('error');
+      else if(id==='city')audio.tone([222,360,479][index],.32,'sine',.13,-16);
+      else audio.cue(id==='forge'?'heavy':'select');
+    }
+    this.saveVault();
+  }
+  vaultButtons(){
+    const v=this.vault,tools=v.room===3?
+      [['again','Rejouer'],['exit','Sortir']]:
+      [['undo','Annuler'],['reset','Réinitialiser'],['hint','Indice'],['exit','Sortir']];
+    const row=(n,w,x,y,h)=>({x:x+n*w+4,y,w:w-8,h});
+    const buttons=v.labels.map((label,i)=>({...row(i,736/v.labels.length,504,413,97),label,action:i}));
+    tools.forEach(([tool,label],i)=>buttons.push({...row(i,1180/tools.length,50,612,82),label,tool}));
+    return buttons;
+  }
+  pressVault(button){
+    if(button.tool)this.vaultTool(button.tool);
+    else this.vaultAction(button.action);
+  }
+  updateVault(dt){
+    const v=this.vault;
+    this.state.playtime+=dt;
+    v.pulse=Math.max(0,v.pulse-dt);
+    if(input.actionPressed('pause')||input.gpPressed.has(1)){this.leaveVault();return;}
+    const list=this.vaultButtons();
+    if(input.pointer.clicked||input.pointer.moved){
+      const i=list.findIndex(r=>pointInRect(input.pointer.x,input.pointer.y,r));
+      if(i>=0){
+        v.cursor=i;
+        if(input.pointer.clicked){this.pressVault(list[i]);return;}
+      }
+    }
+    if(input.actionPressed('power')){this.vaultTool(v.room===3?'again':'hint');return;}
+    const step=input.directionPressed('left','up')||input.gpPressed.has(14)||input.gpPressed.has(12)?-1:
+      input.directionPressed('right','down')||input.gpPressed.has(15)||input.gpPressed.has(13)?1:0;
+    if(step){v.cursor=(v.cursor+step+list.length)%list.length;audio.cue('move');}
+    if(input.actionPressed('interact')||input.actionPressed('attack'))this.pressVault(list[v.cursor]);
   }
   aftermathProgress(){
     const done=REGIONS.filter(id=>dawnAvailable(this.state,id)&&this.state.flags['dawn_'+id]).length;
@@ -3226,7 +4311,9 @@ class Game {
   }
   interact(e){
     audio.cue('talk');
+    if(e.type==='vault'){this.openVault(e);return;}
     if(e.type==='dawn'||e.type==='neighbor'||e.type==='refuge'){this.interactAftermath(e);return;}
+    if(e.id==='theatre'){this.openEchoes();return;}
     if(e.type==='npc'){this.interactNPC(e);return;}
     if(e.type==='cord'||e.type==='house'){this.interactHouse(e);return;}
     if(e.type==='portal'){
@@ -3253,6 +4340,7 @@ class Game {
     }
     if(e.type==='savepoint'){
       this.player.hp=this.player.maxHp;this.player.stability=this.player.maxStability;this.state.checkpoint={mapId:this.map.id,x:this.player.x,y:this.player.y};
+      if(this.state.cycle&&!this.state.flags.eclipse_bound&&this.eclipseProgress().done===6){this.bindEclipseThreads();return;}
       this.saveGame(true);this.spawnRing(e.x,e.y,'#e8c77c',100);return;
     }
     if(e.type==='sigilPedestal'){this.startDialogue(`Sceau de ${e.sigil}`,[`Le Sceau de ${e.sigil} répond aux autres fragments déjà cousus dans votre âme.`]);return;}
@@ -3270,9 +4358,18 @@ class Game {
     return [MEMORY_LORE[memoryId].text,echo,note,restored].filter(Boolean).join('   ◆   ');
   }
   interactNPC(e){
+    if(e.eclipse){this.readEclipseThread(e);return;}
     if(e.id==='tisseuse'&&dawnAvailable(this.state,'hub')){
       const {done,total}=this.aftermathProgress();
       const lines=[...e.lines,`Refuges ouverts · ${done}/${total}. Les habitants ont marqué leurs chantiers dans l’Atlas. Reposez-vous dans leur maison pour y fixer votre réveil.`];
+      if(this.state.cycle){
+        const missing=Object.entries(ECLIPSE).filter(([id])=>!this.state.flags['eclipse_'+id]);
+        if(missing.length){
+          const regions=this.atlasRegions();
+          const hints=missing.map(([id,t])=>regions.find(r=>r.id===id).title+' · '+t.hint);
+          for(let i=0;i<hints.length;i+=2)lines.push('Fils de l’ombre · '+(6-missing.length)+'/6. '+hints.slice(i,i+2).join('. ')+'.');
+        }else lines.push(this.state.flags.eclipse_bound?'Le miroir vous rend votre vrai visage.':'Les six fils attendent devant le miroir de l’Atelier.');
+      }
       if(done===total){
         lines.push('Sur le métier, une bobine relie les sept refuges. « Cette dernière boucle, c’est à vous de la défaire. »');
         if(this.state.flags.dawn_thread)lines.push('Au bout du fil libre, une place pour votre nom. Vous pouvez aussi la laisser vide.');
@@ -3348,7 +4445,10 @@ class Game {
     const objective=this.map?this.getObjective():'';
     const noticeActive=!!this.accessibilityNotice&&performance.now()<this.accessibilityNoticeUntil;
     const signature=JSON.stringify([
-      this.mode,this.titleIndex,this.mapIndex,this.introIndex,this.pauseIndex,this.upgradeIndex,this.choiceIndex,this.journalIndex,
+      this.mode==='loom'?[this.loomRow,this.loomFace,this.loomPick,this.loomNote]:null,this.player.duoTime>0,
+      this.mode,this.titleIndex,this.activeCycle,this.cycleIndex,this.cycleNote,this.mapIndex,this.introIndex,this.pauseIndex,this.upgradeIndex,this.choiceIndex,this.journalIndex,
+      this.mode==='vault'?[this.vault.room,this.vault.moves,this.vault.cursor,this.vault.aid,this.vault.message,this.vault.saveFailed]:null,
+      this.mode==='echoes'?[this.echoIndex,this.echoBeat]:null,
       this.dialogue?.index,this.maskUnlock?.mask,this.choice?.title,this.victory?.timer<=0,this.ending?.kind,
       this.map?.id,this.lastInteract?.id||this.lastInteract?.type,this.player.mask,shownLife(this.player.hp),Math.floor(this.player.stability/20),this.player.shards,this.player.memories,
       this.player.sigils.join(','),this.player.unlocked.join(','),Object.keys(this.player.upgrades).filter(k=>this.player.upgrades[k]).join(','),
@@ -3361,13 +4461,24 @@ class Game {
     let status='';
     const actions=[];
     const add=(label,handler,disabled=false)=>actions.push({label,handler,disabled});
-    const titleOptions=this.hasSave?['CONTINUER','NOUVELLE PARTIE','COMMANDES','CRÉDITS']:['NOUVELLE PARTIE','COMMANDES','CRÉDITS'];
+    const titleOptions=this.titleOptions();
 
     if(this.mode==='title'){
       title='Menu principal';
       status=`Option sélectionnée : ${titleOptions[this.titleIndex]}. ${this.hasSave?'Une progression peut être reprise.':'Aucune progression sauvegardée.'} Son ${audio.muted?'coupé':'activé'}.`;
-      titleOptions.forEach(option=>add(option,()=>this.activateTitle(option)));
+      titleOptions.forEach(option=>add(option==='CONTINUER'&&this.activeCycle?option+' · '+CYCLES[this.activeCycle]:option,()=>this.activateTitle(option)));
       add(audio.muted?'Activer le son':'Couper le son',()=>{audio.toggle();this.announce(audio.muted?'Son coupé.':'Son activé.');});
+    }else if(this.mode==='cycles'){
+      title='Nouvelle partie +';
+      status=this.cycleNote||this.cycleDetail(this.cycleIndex);
+      CYCLES.forEach((name,n)=>add(name+' · '+this.cycleDescription(n),()=>this.selectCycle(n),
+        !this.cycleSlots[n]&&!cycleComplete(this.cycleSlots[n-1])));
+      add('Retour au titre',()=>this.selectCycle(CYCLES.length));
+    }else if(this.mode==='echoes'){
+      const scene=this.echoes[this.echoIndex],line=scene.lines[this.echoBeat];
+      title='Théâtre des échos · '+scene.title;
+      status=line?CAST_NAMES[line[0]]+'. '+line[2]:scene.open?'Scène disponible.':scene.need;
+      this.echoButtons().forEach((b,i)=>add(b.label,()=>this.echoAction(i),i===2&&!scene.open));
     }else if(this.mode==='intro'){
       const slide=this.introSlides[this.introIndex];
       title=slide.title;status=slide.text;
@@ -3377,6 +4488,7 @@ class Game {
       title=this.map?.title||'Monde Brisé';
       status=`${objective} Visage : ${MASKS[this.player.mask].name}. Vie ${shownLife(this.player.hp)} sur ${this.player.maxHp}. Stabilité ${Math.floor(this.player.stability)} sur ${this.player.maxStability}. ${this.player.sigils.length} Sceaux sur 5.`;
       if(this.lastInteract)add(this.interactPrompt||'Interagir',()=>this.interact(this.lastInteract));
+      if(this.player.duoTime>0)status+=' Duo prêt. Attaquez pour le déclencher.';
       add('Attaquer',()=>{if(this.player.canAct())this.player.attack();});
       add('Utiliser le don',()=>{if(this.player.canAct())this.player.power();});
       add('Esquiver',()=>{if(this.player.canAct())this.player.startDash();});
@@ -3397,7 +4509,20 @@ class Game {
       add('Revêtir ce masque',()=>this.acceptMaskUnlock());
     }else if(this.mode==='pause'){
       title='Pause';status=`Temps de jeu : ${this.formatTime(this.state.playtime)}. Défaites : ${this.state.deaths||0}.`;
+      const stats=this.progress();
+      status+=' '+CYCLES[this.state.cycle]+'. Atlas '+stats.done+' sur '+stats.total+'. '+
+        this.extraProgress().map(([name,n,total])=>name+' '+n+' sur '+total).join('. ')+'.';
       this.pauseOptions().forEach(option=>add(option,()=>this.activatePauseOption(option)));
+    }else if(this.mode==='loom'){
+      const {row,face,items,current,value,name,details,lock}=this.loomInfo();
+      title='Équipement · '+MASKS[MASK_ORDER[face]].name;
+      status=LOOM_ROWS[row]+' · '+name+'. '+details+' '+lock+' '+this.loomNote+
+        ' Don puis attaque sous '+(items[2]===4?'4':'2,4')+' secondes. Coût supplémentaire de '+(items[2]===8?8:12)+' en stabilité.';
+      LOOM_ROWS.forEach((label,i)=>add(label,()=>this.browseLoom(i,0)));
+      add('Choix précédent',()=>this.browseLoom(row,-1));
+      add('Choix suivant',()=>this.browseLoom(row,1));
+      add('Équiper',()=>this.equipLoom(),!row||!!lock||value===current);
+      add('Revenir à la pause',()=>this.leaveLoom());
     }else if(this.mode==='credits'){
       title='Crédits';status=`VEILBOUND version ${GAME_VERSION}. Jeu navigateur autonome sans dépendance d’exécution.`;
       add('Revenir',()=>{this.mode=this.returnMode;audio.cue('select');});
@@ -3414,10 +4539,16 @@ class Game {
       status=selected?`${MEMORY_LORE[selected].title}. ${this.journalText(selected)}`:'Aucun souvenir n’a encore été retrouvé.';
       memories.forEach((id,index)=>add(MEMORY_LORE[id].title,()=>{this.journalIndex=index;audio.cue('select');}));
       add('Revenir à la pause',()=>{this.mode='pause';});
+    }else if(this.mode==='vault'){
+      title=VAULTS[this.vault.id].name;
+      status=this.vaultDescription();
+      this.vaultButtons().forEach(b=>add(b.label,()=>this.pressVault(b),this.vault.failed&&b.action!==undefined));
     }else if(this.mode==='map'){
       const stats=this.progress(),region=this.atlasRegions()[this.mapIndex];
       title='Atlas de Velmora';
       status=`${stats.done} étapes sur ${stats.total}. ${region.title}. ${this.regionInfo(region)}. ${this.regionHint(region)} ${objective}`;
+      status+=' Caveaux '+this.vaultProgress().done+' sur 6. '+this.vaultInfo(region.id);
+      if(this.state.cycle)status+='. '+this.threadHint(region.id);
       this.atlasRegions().forEach((r,i)=>add(r.title,()=>this.selectRegion(i)));
       add('Fermer la carte',()=>{this.mode='playing';audio.cue('select');});
     }else if(this.mode==='bossIntro'){
@@ -3491,11 +4622,15 @@ class Game {
   render(){
     ctx.setTransform(this.resolution,0,0,this.resolution,0,0);ctx.globalAlpha=1;ctx.clearRect(0,0,W,H);
     if(this.mode==='title'){this.renderTitle();return;}
+    if(this.mode==='cycles'){this.renderCycles();return;}
     if(this.mode==='intro'){this.renderIntro();this.renderToasts();return;}
+    if(this.mode==='echoes'){this.renderEchoes();return;}
     if(this.mode==='controls'){this.renderTitleBackground();this.renderControls();return;}
     if(this.mode==='credits'&&this.returnMode==='title'){this.renderTitleBackground();this.renderCredits();return;}
+    if(this.mode==='vault'){this.renderVault();return;}
     if(this.mode==='map'){this.renderMapOverlay();return;}
     if(this.mode==='pause'){this.renderPause();this.renderToasts();return;}
+    if(this.mode==='loom'){this.renderLoom();return;}
     if(this.mode==='ending'){this.renderEnding();return;}
     if(this.mode==='journal'){this.renderJournal();return;}
     if(this.map)this.renderWorld();else this.renderTitleBackground();
@@ -3524,6 +4659,51 @@ class Game {
       ctx.fillStyle=`rgba(232,199,124,${.05+hash2(i,4)*.12})`;ctx.fillRect(x,y,1.5,1.5);
     }
   }
+  cycleDetail(n){
+    if(n===CYCLES.length)return 'Revenir au menu principal.';
+    if(!n)return 'La première histoire de Velmora. Tous les choix, coffres et refuges de cette campagne sont conservés.';
+    const saved=this.cycleSlots[n];
+    const intro=saved ? 'Reprendre ici. ' : cycleComplete(this.cycleSlots[n-1]) ? 'Créer cette partie. ' : 'Partie verrouillée. ';
+    const rate='Vie des gardiens +'+(n*12)+' %. ';
+    const found=saved?'Fils de l’ombre '+eclipseCount(saved)+'/6. ':'Six fils de l’ombre à découvrir. ';
+    return intro+rate+found+['','Un dernier rituel change chaque duel.','Le dernier rituel revient tous les deux motifs.','Le dernier rituel revient après chaque motif.'][n];
+  }
+  renderCycles(){
+    const n=this.cycleIndex,large=input.largeText||input.touchCapable;
+    const slot=this.cycleSlots[n];
+    ctx.save();ctx.textAlign='left';
+    const index=n>0&&n<CYCLES.length?Math.min(slot?.player.sigils.length||0,5):0;
+    paint('world',n>0&&n<CYCLES.length?index+1:0,0,0,W,H);
+    ctx.fillStyle='#060510cc';ctx.fillRect(0,0,W,H);
+    ctx.font=large?'bold 41px Georgia':'bold 37px Georgia';ctx.fillStyle='#ffdda1';
+    ctx.fillText('Nouvelle partie +',67,74);
+    ctx.font=large?'26px Georgia':'22px Georgia';ctx.fillStyle='#e7d4be';
+    ctx.fillText('Chaque partie garde sa propre sauvegarde.',68,116,1120);
+    this.filament(62,140,1150);
+    this.cycleRects=CYCLES.map((name,i)=>{
+      const r={x:62,y:165+104*i,w:578,h:94},selected=i===n;
+      const available=!!this.cycleSlots[i]||cycleComplete(this.cycleSlots[i-1]);
+      ctx.fillStyle=selected?'#53333b':'#161221ed';ctx.fillRect(r.x,r.y,r.w,r.h);
+      ctx.strokeStyle=selected?'#ffcd72':'#5c4858';ctx.lineWidth=selected?2:1;
+      ctx.strokeRect(r.x,r.y,r.w,r.h);
+      ctx.font=large?'bold 30px Georgia':'bold 26px Georgia';
+      ctx.fillStyle=available?'#ffdfaa':'#d0bacc';
+      ctx.fillText((selected?'◆   ':'◇   ')+name,r.x+20,r.y+38,r.w-50);
+      ctx.font=large?'26px Georgia':'21px Georgia';ctx.fillStyle='#eee6dc';
+      ctx.fillText(this.cycleDescription(i),r.x+61,r.y+75,r.w-78);
+      return r;
+    });
+    this.cycleRects.push({x:62,y:589,w:578,h:83});
+    this.menuLine('RETOUR AU TITRE',n===CYCLES.length,this.cycleRects.at(-1));
+    this.panel(679,165,531,508,.78);
+    this.glow(944,299,170,'#a256df',.45);
+    if(!n||n===CYCLES.length||!paint('eclipse',index,820,171,248,248))this.drawMaskIcon('anonyme',944,296,111);
+    this.filament(734,422,426);ctx.textAlign='center';
+    ctx.fillStyle=this.cycleNote?'#ffae9f':'#ffe4be';ctx.font=large?'28px Georgia':'23px Georgia';
+    const lines=wrapText(ctx,this.cycleNote||this.cycleDetail(n),467);
+    lines.forEach((s,i)=>ctx.fillText(s,944,468+i*(large?33:29),473));
+    ctx.restore();
+  }
   renderTitle(){
     ctx.save();
     if(!paint('dusk',0,0,0,W,H))this.renderTitleBackground();
@@ -3540,10 +4720,11 @@ class Game {
     ctx.fillText('LES VISAGES DU MONDE BRISÉ',79,234,590);
     ctx.letterSpacing='0px';ctx.shadowBlur=0;
     this.filament(76,264,464);
-    const opts=this.hasSave?['CONTINUER','NOUVELLE PARTIE','COMMANDES','CRÉDITS']:['NOUVELLE PARTIE','COMMANDES','CRÉDITS'];
+    const opts=this.titleOptions();
     this.menuRects=opts.map((option,i)=>{
-      const r={x:60,y:300+i*70,w:455,h:62};
-      this.menuLine(option,i===this.titleIndex,r);
+      const r={x:60,y:(opts.length>4?284+i*63:300+i*70),w:455,h:62};
+      const label=option==='CONTINUER'&&this.activeCycle?option+' · '+CYCLES[this.activeCycle]:option;
+      this.menuLine(label,i===this.titleIndex,r);
       return r;
     });
     ctx.fillStyle='#edd19b';ctx.font='18px Georgia';ctx.letterSpacing='1px';
@@ -3592,10 +4773,111 @@ class Game {
     }
     ctx.restore();
   }
+  // Vignettes peintes et éléments animés séparés. Le texte ne dépend jamais du son.
+  stageMotes(t,rows,tone){
+    if(this.reducedMotion)return;
+    ctx.save();ctx.globalCompositeOperation='screen';
+    for(let i=0;i<rows;i++){
+      const depth=.35+hash2(i,1);
+      const x=(W*hash2(i,3)+t*depth*17+10*Math.sin(i+t))%(W+40);
+      const y=431-((497*hash2(i,5)+t*depth*27)%481);
+      ctx.globalAlpha=clamp(.24+.27*Math.sin(t*1.6+i)+depth*.24,0,.92);
+      ctx.fillStyle=tone;ctx.fillRect(x,y,1+depth,1+depth);
+      if(i%7===0)this.glow(x,y,11,tone,.71);
+    }
+    ctx.restore();
+  }
+  stageFace(actor,mood,x,y,size,elapsed){
+    let frame=mood;
+    if(!this.reducedMotion){
+      // Prise de parole, pause, réaction. Les poses sont peintes séparément.
+      const duration=clamp((this.spokenLine()?.text?.length||12)/14,1.3,12);
+      if(elapsed<.24)frame=0;
+      else if(elapsed<duration){
+        const beat=elapsed%2.85;
+        if(beat<.43)frame=1;
+        else if(beat<.74)frame=0;
+        else if(beat<1.46)frame=mood;
+        else if(beat<2.1)frame=1;
+        else frame=mood===1?0:mood;
+      }else if(frame===1)frame=0;
+    }
+    if(!paint('cast',actor*4+frame,x,y,size,size))paint('voices',[0,7,2,1][actor],x,y,size,size);
+  }
+  renderEchoes(){
+    const scene=this.echoes[this.echoIndex],beat=this.echoBeat,play=beat>=0;
+    const t=this.reducedMotion?0:this.echoTime,large=input.largeText||input.touchCapable;
+    const entry=scene.lines[beat],actor=entry?.[0]??scene.lines[0][0];
+    const right=actor===1||actor===3;
+    const accent=['#ffdc96','#ffd88e','#c3c0ff','#ffe4b9'][actor];
+    ctx.save();ctx.fillStyle='#080811';ctx.fillRect(0,0,W,H);
+    if(!scene.open)ctx.globalAlpha=.22;
+    paint('echoes',scene.background,0,-80,W,H);
+    ctx.globalAlpha=1;
+    const veil=ctx.createLinearGradient(0,0,0,588);
+    veil.addColorStop(0,'#030611e6');veil.addColorStop(.24,'#05041119');
+    veil.addColorStop(.58,'#09081926');veil.addColorStop(.84,'#090815ed');veil.addColorStop(1,'#080811');
+    ctx.fillStyle=veil;ctx.fillRect(0,0,W,H);
+    if(scene.open){
+      this.stageMotes(t,55,accent);
+      this.glow(510+Math.sin(t*.86)*175,271,232,accent,.13);
+    }
+    ctx.textAlign='left';ctx.fillStyle='#ffdc96';ctx.font='bold 22px Georgia';ctx.letterSpacing='3px';
+    ctx.fillText('THÉÂTRE DES ÉCHOS',53,59);
+    ctx.textAlign='right';ctx.letterSpacing='0px';ctx.fillStyle='#fff3d3';ctx.font=large?'28px Georgia':'23px Georgia';
+    ctx.fillText(play?scene.title+'   ·   '+(beat+1)+' / '+scene.lines.length:
+      this.echoes.filter(s=>s.open).length+' / '+this.echoes.length+' scènes révélées',1227,59,790);
+    if(play){
+      const size=313,x=right?914:53,y=248;
+      const textX=right?56:410;
+      ctx.save();
+      const f=ctx.createLinearGradient(x,y,x+size,y+size);
+      f.addColorStop(0,'#ffecb7');f.addColorStop(.48,'#70523b');f.addColorStop(1,accent);
+      ctx.fillStyle=f;ctx.fillRect(x-4,y-4,size+8,size+8);
+      this.stageFace(actor,entry[1],x,y,size,t);
+      ctx.strokeStyle='#ffdf967d';ctx.lineWidth=1.5;ctx.strokeRect(x+6,y+6,size-12,size-12);
+      ctx.restore();
+      ctx.textAlign='left';ctx.font='bold 35px Georgia';ctx.fillStyle=accent;
+      ctx.shadowColor='#080514';ctx.shadowBlur=6;ctx.fillText(CAST_NAMES[actor],textX,404);
+      this.filament(textX,420,810);
+      ctx.fillStyle='#fff4dd';ctx.font=large?'33px Georgia':'29px Georgia';
+      const lines=wrapText(ctx,entry[2],805);
+      lines.forEach((s,i)=>ctx.fillText(s,textX,470+i*(large?41:37),805));
+    }else{
+      ctx.textAlign='center';ctx.font='21px Georgia';ctx.fillStyle='#ffdfa1';ctx.letterSpacing='3px';
+      ctx.fillText('TABLEAU   '+String(this.echoIndex+1).padStart(2,'0'),640,409);
+      ctx.letterSpacing='0px';ctx.font='bold 49px Georgia';ctx.fillStyle='#fff3d7';ctx.fillText(scene.title,640,470,1160);
+      ctx.font=large?'30px Georgia':'25px Georgia';ctx.fillStyle='#e7d4be';
+      ctx.fillText(scene.open?scene.lines.length+' répliques   ·   '+[...new Set(scene.lines.map(l=>CAST_NAMES[l[0]]))].join(' et '):scene.need,640,519,1170);
+      for(let i=0;i<this.echoes.length;i++){
+        const d=640+(i-3.5)*39;
+        ctx.save();ctx.translate(d,563);ctx.rotate(Math.PI/4);ctx.strokeStyle=this.echoes[i].open?'#ddbb7a':'#67594b';
+        ctx.strokeRect(-6,-6,12,12);
+        if(this.echoIndex===i){ctx.fillStyle='#ffdda5';ctx.fillRect(-8,-8,16,16);}
+        ctx.restore();
+      }
+    }
+    this.echoButtons().forEach((r,i)=>{
+      const active=i===2&&scene.open;
+      ctx.fillStyle=active?'#442b28':'#151322';ctx.fillRect(r.x,r.y,r.w,r.h);
+      ctx.strokeStyle=active?'#edc586':'#615148';ctx.strokeRect(r.x,r.y,r.w,r.h);
+      ctx.textAlign='center';ctx.fillStyle=active?'#ffe9b0':'#efe7dc';
+      ctx.font=large?'bold 30px Georgia':'bold 25px Georgia';ctx.fillText(r.label,r.x+r.w/2,r.y+52,r.w-20);
+    });
+    ctx.restore();
+  }
   renderIntro(){
     const slide=this.introSlides[this.introIndex];
     ctx.save();ctx.fillStyle='#0a0811';ctx.fillRect(0,0,W,H);
     if(!paint('cinema',this.introIndex,0,0,W,426))this.drawIntroIcon(slide.icon,W/2,220,95);
+    const actor=this.introIndex===1?1:0;
+    this.stageMotes(this.voice.elapsed,42,actor?'#ffbf57':'#fdeaa9');
+    if(art.cast?.naturalWidth&&this.introIndex!==2){
+      const size=164,x=42,y=246;
+      ctx.fillStyle='#0c0812';ctx.fillRect(x-6,y-6,size+12,size+12);
+      this.stageFace(actor,[2,1,0,3][this.introIndex],x,y,size,this.voice.elapsed);
+      ctx.strokeStyle='#e7c587';ctx.strokeRect(x-3,y-3,size+6,size+6);
+    }
     ctx.fillStyle='#cca369';ctx.fillRect(0,425,W,2);ctx.textAlign='center';
     ctx.fillStyle='#f4cf90';ctx.font='bold 34px Georgia';ctx.fillText(slide.title,W/2,486);
     ctx.fillStyle='#f3e8d8';ctx.font=input.largeText?'34px Georgia':'26px Georgia';
@@ -4120,6 +5402,16 @@ class Game {
     else{ctx.fillStyle=t.void;ctx.fillRect(x,y,TILE,TILE);ctx.strokeStyle='rgba(97,197,200,.65)';ctx.setLineDash([5,4]);ctx.strokeRect(x+5,y+5,TILE-10,TILE-10);ctx.setLineDash([]);ctx.fillStyle='rgba(97,197,200,.75)';ctx.font='18px Georgia';ctx.textAlign='center';ctx.fillText('⌛',x+20,y+27);}
   }
   drawEntity(e){
+    if(e.id==='theatre'){
+      const lift=this.reducedMotion?0:Math.sin(this.state.playtime*2)*3;
+      this.glow(e.x,e.y-15,75,'#df9f4d',.5);
+      if(!paint('regalia',15,e.x-25,e.y-43+lift,50,50))this.drawShrine({...e,mask:'anonyme'});
+      ctx.save();ctx.fillStyle='#ffe2a5';ctx.textAlign='center';ctx.font='bold 17px Georgia';
+      ctx.shadowBlur=4;ctx.shadowColor='#080514';ctx.fillText('Échos',e.x,e.y-51);
+      ctx.restore();return;
+    }
+    if(e.eclipse){this.drawEclipseThread(e);return;}
+    if(e.type==='vault'){this.drawVaultDoor(e);return;}
     if(this.drawAftermathEntity(e))return;
     const taken=this.state.collected[e.id]||e.collected;
     if(e.type==='pickup'&&taken)return;
@@ -4238,7 +5530,10 @@ class Game {
     const y=20+Math.sin(pose.angle)*pose.reach-pose.lift+(wide?10:low?3:0);
     ctx.save();ctx.translate(x,y);
     if(pose.flip)ctx.scale(-1,1);
+    const items=this.worn(m),decorated=items[3]||items[5]||items[2];
+    if(decorated)this.drawOutfit(items,pose,size,false);
     if(!paint(pose.sheet,pose.frame,-size/2,-size,size,size))paint('actors',MASK_ORDER.indexOf(m),-size/2,-size,size,size);
+    if(decorated)this.drawOutfit(items,pose,size,true);
     ctx.restore();
   }
   drawThreadRite(pose,front){
@@ -4293,6 +5588,7 @@ class Game {
     ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(0,15,m==='colosse'?25:18,m==='colosse'?9:6,0,0,TAU);ctx.fill();
     if(art.actors?.naturalWidth){
       const pose=p.motionPose();
+      this.drawEmbroidery(this.worn(m),p.duoTime>0);
       ctx.save();ctx.translate(0,9);ctx.scale(1,.62);
       ctx.strokeStyle='#edd8a8ac';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,0,29,0,TAU);ctx.stroke();ctx.restore();
       ctx.save();ctx.rotate(pose.angle);
@@ -4457,7 +5753,7 @@ class Game {
   }
   drawGuardianFigure(e,form,size,time,tension) {
     const {frame,color}=e.guardian;
-    const sheet=form===3?'crowned':form===2?'ascended':'foes';
+    const sheet=form===3?(this.state.cycle&&art.eclipse?.naturalWidth?'eclipse':'crowned'):form===2?'ascended':'foes';
     ctx.save();ctx.scale(size/100,size/100);
     ctx.lineJoin='round';ctx.lineCap='round';
     this.drawGuardianRegalia(e,form,time,tension,color);
@@ -4657,7 +5953,8 @@ class Game {
     ctx.save();if(heroY<170&&heroX<435)ctx.globalAlpha=.25;
     this.fade(0,0,490,152);
     ctx.strokeStyle='#cba665';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(67,66,42,0,TAU);ctx.stroke();
-    this.drawMaskIcon(p.mask,67,65,41,1);
+    const items=this.worn(p.mask);
+    this.drawVisage(items,67,65,41);
     ctx.textAlign='left';ctx.fillStyle='#ffedcd';ctx.font='bold 20px Georgia';ctx.letterSpacing='1px';
     ctx.fillText(d.name,125,41,221);
     if(p.upgraded()){ctx.fillStyle='#efd390';ctx.font='13px Georgia';ctx.fillText('ÉVEILLÉ',335,41);}
@@ -4670,6 +5967,12 @@ class Game {
     const cooldown=s=>s>0?s.toFixed(1)+' s':'Prêt';
     ctx.fillStyle=p.powerCD>0?'#ec9494':'#9ed3c7';ctx.fillText(cooldown(p.powerCD),309,119);
     ctx.fillStyle=p.dashCD>0?'#ec9494':'#e9c384';ctx.fillText(input.label('dash')+'  '+cooldown(p.dashCD),364,119,116);
+    if(items[1]){
+      const partner=MASK_ORDER[items[1]-1];
+      ctx.fillStyle=p.duoTime>0?'#ffe89a':'#abdedb';ctx.font=input.largeText?'bold 20px Georgia':'bold 16px Georgia';
+      const text=p.duoTime>0?input.label('attack')+' · '+p.duoTime.toFixed(1)+' s':p.duoCD>0?p.duoCD.toFixed(1)+' s':'Prêt';
+      ctx.fillText('Duo · '+MASKS[partner].name+'    '+text,125,146,340);
+    }
     ctx.restore();ctx.save();if(heroY<150&&heroX>945)ctx.globalAlpha=.26;
     this.fade(W,0,-370,136);
     ctx.textAlign='right';ctx.fillStyle='#ffe0af';ctx.font=input.largeText?'23px Georgia':'18px Georgia';ctx.fillText(p.shards+' éclats     ·     '+p.memories+' / 5 souvenirs',W-36,45);
@@ -4708,11 +6011,13 @@ class Game {
     const heroY=(p.y-this.camera.y)*this.zoom;
     if(heroY<198)ctx.translate(0,356);
     this.panel(188,12,798,100,.9);
-    this.drawMaskIcon(p.mask,235,61,37);
+    this.drawVisage(this.worn(p.mask),235,61,37);
     ctx.textAlign='left';ctx.fillStyle='#fce7bf';ctx.font=input.largeText?'bold 27px Georgia':'bold 22px Georgia';
     ctx.fillText(d.name,284,46,256);
     ctx.fillStyle='#f1d7ae';ctx.font='21px Georgia';
-    ctx.fillText(`Éclats ${p.shards}     Sceaux ${p.sigils.length}/5`,284,83,268);
+    if(p.duoTime>0){ctx.fillStyle='#ffde89';ctx.fillText('ATQ · Duo '+p.duoTime.toFixed(1)+' s',284,83,268);}
+    else if(p.partner()&&p.duoCD>0){ctx.fillStyle='#e3c9b3';ctx.fillText('Duo dans '+p.duoCD.toFixed(1)+' s',284,83,268);}
+    else ctx.fillText(`Éclats ${p.shards}     Sceaux ${p.sigils.length}/5`,284,83,268);
     this.gauge(576,33,236,p.hp/p.maxHp,'#df7582',p.maxHp);
     this.gauge(576,71,236,p.stability/p.maxStability,'#69c9ca',5);
     ctx.fillStyle='#f5eede';ctx.font=input.largeText?'26px Georgia':'20px Georgia';
@@ -4765,7 +6070,9 @@ class Game {
     ctx.fillStyle=shade;ctx.fillRect(0,large?60:240,W,H);
     const x=withFace?328:98,width=1180-x;
     if(withFace){
-      paint('voices',portrait,60,416,239,239);
+      const who=this.castFor(d.speaker),line=d.lines[d.index];
+      if(who<0)paint('voices',portrait,60,416,239,239);
+      else this.stageFace(who,/[?！!]/.test(line)?1:/peur|perdu|mort|oubli|effac/.test(line)?2:d.index===d.lines.length-1?3:0,60,416,239,this.voice.elapsed);
       ctx.strokeStyle='#c09964';ctx.strokeRect(55.5,411.5,248,248);
       ctx.strokeStyle='#e6c6886b';ctx.strokeRect(63.5,419.5,232,232);
     }
@@ -4798,7 +6105,144 @@ class Game {
     wrapText(ctx,d.description,590).forEach((l,i)=>ctx.fillText(l,615,350+i*(input.largeText?37:32)));
     ctx.fillStyle='#f5cf8c';ctx.font=input.largeText?'italic 28px Georgia':'italic 22px Georgia';
     wrapText(ctx,d.hint,590).forEach((l,i)=>ctx.fillText(l,615,510+i*34));
+    ctx.fillStyle='#abe9ee';ctx.font=input.largeText?'25px Georgia':'20px Georgia';
+    ctx.fillText('Pause › Équipement    ·    Associez deux visages',615,562,575);
     ctx.fillStyle='#fff4e2';ctx.font=input.largeText?'27px Georgia':'21px Georgia';ctx.fillText(input.touchCapable?'Touchez pour revêtir le masque':input.label('interact')+' / A   Revêtir le masque',615,605);
+    ctx.restore();
+  }
+  drawVisage(items,x,y,size){
+    if(!items[5]||!paint('regalia',items[0],x-size,y-size,size*2,size*2)){
+      this.drawMaskIcon(MASK_ORDER[items[0]],x,y,size);
+    }
+    if(items[2])paint('regalia',7+items[2],x+size*.38,y+size*.3,size*.82,size*.82);
+    if(items[1])this.drawMaskIcon(MASK_ORDER[items[1]-1],x-size*.77,y+size*.78,size*.42);
+  }
+  drawOutfit(items,pose,size,front){
+    const [face,,pin,cape,,finish]=items;
+    const idle=pose.sheet==='actors'&&pose.action==='idle';
+    const low=pose.action==='dash'||pose.action==='appear'||pose.action==='hit';
+    const t=this.reducedMotion?0:this.state.playtime;
+    const side=pose.row===0||pose.row===4?0:-1;
+    const flow=side*(low?.42:.26)+.06*Math.sin(t*3);
+    const behind=pose.row===4||(pose.row===3&&!idle);
+    ctx.save();ctx.scale(size/100,size/100);
+    // Le manteau reste attaché à l'épaule. Seul l’ourlet suit le vent et les appuis.
+    if(cape&&front===behind){
+      const [,,light,dark,trim]=COSTUMES[cape];
+      const y=low?-44:-55;
+      const silk=ctx.createLinearGradient(-33,y,21,-4);
+      silk.addColorStop(0,dark);silk.addColorStop(.35,light);silk.addColorStop(.67,dark);silk.addColorStop(.89,light);silk.addColorStop(1,dark);
+      for(const wing of [-1,1]){
+        const end=(behind?27:42)*wing+flow*90;
+        const tip=-6-Math.abs(flow)*51-Math.cos(t*2.7+wing)*3;
+        ctx.fillStyle=silk;ctx.lineWidth=1.5;ctx.strokeStyle=trim;
+        ctx.beginPath();ctx.moveTo(-3*wing,y);
+        ctx.bezierCurveTo(32*wing,y-12,end*.95,tip-29,end,tip);
+        ctx.lineTo(end-8*wing,tip-5);ctx.lineTo(end-12*wing,tip+3);
+        ctx.quadraticCurveTo(end*.72,-9,flow*50,-17);ctx.closePath();ctx.fill();ctx.stroke();
+        ctx.beginPath();ctx.moveTo(6*wing,y-1);ctx.quadraticCurveTo(21*wing,y+3,end-9*wing,tip-10);ctx.stroke();
+      }
+    }
+    if(front&&idle){
+      const [x,y,width,height]=[[4,-67,24,26],[4,-72,45,46],[4,-68,36,37],[0,-65,30,27],
+        [0,-67,45,42],[0,-69,33,36],[2,-67,35,38],[0,-69,30,29]][face];
+      if(finish)paint('regalia',face,x-width/2,y-height/2,width,height);
+      if(pin)paint('regalia',7+pin,x-8,face===3?-49:-46,16,16);
+    }else if(front&&behind&&pin)paint('regalia',7+pin,-7,low?-45:-54,14,14);
+    ctx.restore();
+  }
+  drawEmbroidery(items,primed){
+    const trace=items[4];
+    if(!trace&&!primed)return;
+    const t=this.reducedMotion?0:this.state.playtime;
+    const color=primed?'#fff5b4':COSTUMES[items[3]][4]||'#e3be80';
+    ctx.save();ctx.translate(0,9);ctx.scale(1,.62);
+    ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=1.7;
+    ctx.rotate(t*.65);
+    if(trace===1||primed){
+      for(let i=0;i<3;i++){
+        ctx.rotate(TAU/3);ctx.beginPath();
+        ctx.arc(0,0,primed?36:31,0,1.53);ctx.stroke();
+        ctx.fillRect(primed?34:29,-2,4,4);
+      }
+    }
+    if(trace===2||trace===3){
+      const n=trace===2?8:13;
+      for(let i=0;i<n;i++){
+        ctx.rotate(TAU/n);
+        if(trace===3)ctx.fillRect(-1,30,2,i===0?8:4);
+        else{
+          const r=30+5*Math.sin(i*19+t*2);
+          ctx.fillRect(-1,r-3,2,6);ctx.fillRect(-3,r-1,6,2);
+        }
+      }
+    }
+    ctx.restore();
+  }
+  renderLoom(){
+    const {row,face,items,current,value,details,lock}=this.loomInfo();
+    const large=input.largeText||input.touchCapable,changed=current!==value;
+    const hue=COSTUMES[items[3]][2]||MASKS[MASK_ORDER[face]].accent;
+    ctx.save();
+    paint('world',0,0,0,W,H);
+    ctx.fillStyle='#090812ea';ctx.fillRect(0,0,W,H);
+    this.glow(264,278,400,hue,.54);
+    this.drawDrift('#e9c790',26,0,0);
+    this.loomRects=[];
+    const target=(x,y,w,h,run)=>this.loomRects.push({x,y,w,h,run});
+    const label=(title,x,y,w,font,color='#eee5cd')=>{
+      ctx.fillStyle=color;ctx.font=font;ctx.fillText(title,x,y,w);
+    };
+    ctx.textAlign='center';ctx.letterSpacing='3px';
+    label('ÉQUIPEMENT',267,66,424,'bold 38px Georgia','#ffd694');
+    ctx.letterSpacing='0px';this.filament(59,88,414);
+    ctx.save();ctx.translate(268,376);ctx.scale(3,3);
+    const still={action:'idle',sheet:'actors',row:0};
+    ctx.save();ctx.translate(0,-14);ctx.scale(.95,.78);this.drawEmbroidery(items,false);ctx.restore();
+    this.drawOutfit(items,still,88,false);
+    if(!paint('actors',face,-44,-88,88,88))this.drawMaskIcon(MASK_ORDER[face],0,-47,34);
+    this.drawOutfit(items,still,88,true);
+    ctx.restore();
+    if(!items[5]||!paint('regalia',face,59,130,86,86))this.drawMaskIcon(MASK_ORDER[face],102,173,43);
+    if(items[1])this.drawMaskIcon(MASK_ORDER[items[1]-1],431,170,41);
+    label(MASKS[MASK_ORDER[face]].name,267,455,443,'bold 30px Georgia','#fff1d2');
+    label(duoCount(this.state.flags)+' / 28 duos découverts',267,492,432,large?'25px Georgia':'22px Georgia','#edd0a3');
+    const key=input.touchCapable?'DON puis ATQ':input.label('power')+' puis '+input.label('attack')+'    ·    Manette X puis A';
+    label(key,267,546,440,'bold 25px Georgia','#aae4e7');
+    label('Sous '+(items[2]===4?'4':'2,4')+' s    ·    −'+(items[2]===8?8:12)+' de stabilité',267,581,437,large?'24px Georgia':'21px Georgia');
+    label('Recharge du duo    '+(items[2]===7?4:5)+' s',267,613,430,large?'23px Georgia':'21px Georgia');
+    label('‹    Retour à la pause',267,673,425,'bold 25px Georgia','#ffda97');
+    target(54,627,426,77,()=>this.leaveLoom());
+    LOOM_ROWS.forEach((title,i)=>{
+      const y=23+75*i,active=row===i,selection=items[i],slot=this.loomItem(i,selection)[0];
+      ctx.fillStyle=active?'#66402fcc':'#181627d9';
+      ctx.fillRect(516,y,704,70);ctx.lineWidth=active?2:1;
+      ctx.strokeStyle=active?'#ffd180':'#ae916066';ctx.strokeRect(516,y,704,70);
+      ctx.textAlign='left';
+      label(title,611,y+44,i===1||i===2?78:133,large?'25px Georgia':'22px Georgia','#e5c7a2');
+      label(slot,755,y+44,359,large?'bold 26px Georgia':'bold 24px Georgia',active?'#fff3d4':'#e9e5e8');
+      if(i===2&&selection)paint('regalia',7+selection,696,y+11,46,46);
+      if(i===1&&selection)this.drawMaskIcon(MASK_ORDER[selection-1],715,y+35,23);
+      ctx.textAlign='center';
+      for(const step of [-1,1]){
+        const x=step===-1?516:1130;
+        label(step===-1?'‹':'›',x+45,y+47,78,'bold 41px Georgia',active?'#fff0c1':'#c3ac9d');
+        target(x,y,90,70,()=>this.browseLoom(i,step));
+      }
+      target(606,y,524,70,()=>this.browseLoom(i,0));
+    });
+    ctx.textAlign='center';
+    ctx.font=large?'25px Georgia':'22px Georgia';
+    ctx.fillStyle='#efe5d7';const lines=wrapText(ctx,details,680);
+    lines.forEach((l,i)=>ctx.fillText(l,868,502+i*29,684));
+    const help=input.touchCapable?'Touchez les flèches puis Équiper.':'Flèches    ·    Choix     /     Entrée    ·    Équiper';
+    const advice=lock||this.loomNote||(changed?'Aperçu    ·    Confirmez pour enregistrer.':help);
+    label(advice,868,595,692,large?'24px Georgia':'21px Georgia',lock?'#ffba94':'#b8e3df');
+    ctx.fillStyle=lock?'#302432':changed?'#734433':'#312735';ctx.fillRect(516,618,704,76);
+    ctx.strokeStyle=lock?'#a56566':'#e7c68b';ctx.strokeRect(516,618,704,76);
+    const caption=!row?'Choisir le duo':lock?'Indisponible':changed?'Équiper':row===1&&!value?'Aucun duo':'Équipé';
+    label(caption,868,666,670,'bold 28px Georgia','#ffedc7');
+    target(516,618,704,76,()=>this.equipLoom());
     ctx.restore();
   }
   renderPause(){
@@ -4814,13 +6258,25 @@ class Game {
       return r;
     });
     const stats=this.progress(),p=this.player,region=REGIONS.indexOf(this.map.id);
-    paint('world',region,699,138,506,285);
-    ctx.strokeStyle='#c8a05b';ctx.strokeRect(694,133,516,295);
-    ctx.textAlign='center';ctx.fillStyle='#ffe3bc';ctx.font='bold 26px Georgia';ctx.fillText(this.map.title,952,475,525);
-    ctx.fillStyle='#efe4d3';ctx.font='21px Georgia';ctx.fillText(MASKS[p.mask].name+'    ·    '+p.sigils.length+' / 5 Sceaux',952,514);
-    ctx.fillStyle='#f1c67e';ctx.font='18px Georgia';ctx.fillText('ATLAS     '+stats.done+' / '+stats.total+'     ·     '+Math.floor(100*stats.done/stats.total)+' %',952,565);
-    this.gauge(756,584,392,stats.done/stats.total,'#e7b864',0);
-    ctx.fillStyle='#eee1d4';ctx.textAlign='left';ctx.font='19px Georgia';ctx.fillText(this.formatTime(this.state.playtime)+'     ·     '+(this.state.deaths||0)+' défaite(s)',133,629);
+    paint('world',region,699,70,506,285);
+    ctx.strokeStyle='#c8a05b';ctx.strokeRect(694,65,516,295);
+    const tint=ctx.createLinearGradient(0,227,0,355);
+    tint.addColorStop(0,'#09081500');tint.addColorStop(1,'#090815fa');
+    ctx.fillStyle=tint;ctx.fillRect(699,227,506,128);
+    ctx.textAlign='center';ctx.fillStyle='#ffe3bc';ctx.font='bold 27px Georgia';ctx.fillText(this.map.title,952,305,490);
+    ctx.fillStyle='#efe4d3';ctx.font='21px Georgia';ctx.fillText(CYCLES[this.state.cycle]+'    ·    '+MASKS[p.mask].name+'    ·    '+p.sigils.length+' / 5 Sceaux',952,339,480);
+    ctx.fillStyle='#f1c67e';ctx.font='bold 22px Georgia';
+    ctx.fillText('ATLAS     '+stats.done+' / '+stats.total+'     ·     '+Math.floor(100*stats.done/stats.total)+' %',952,407,470);
+    this.gauge(706,428,492,stats.done/stats.total,'#e7b864',0);
+    ctx.font=input.largeText||input.touchCapable?'25px Georgia':'22px Georgia';
+    this.extraProgress().forEach(([name,n,total],i)=>{
+      const x=697+(i%2)*267,y=491+Math.floor(i/2)*62;
+      ctx.textAlign='left';ctx.fillStyle='#f3e7d8';ctx.fillText(name,x,y,145);
+      ctx.textAlign='right';ctx.fillStyle=n===total?'#a1ebcf':'#f3d09a';ctx.fillText(n+' / '+total,x+238,y,90);
+      ctx.fillStyle='#392d42';ctx.fillRect(x,y+13,238,5);
+      ctx.fillStyle=n===total?'#86dec4':'#c592d2';ctx.fillRect(x,y+13,238*n/total,5);
+    });
+    ctx.fillStyle='#eee1d4';ctx.textAlign='left';ctx.font='19px Georgia';ctx.fillText(this.formatTime(this.state.playtime)+'     ·     '+(this.state.deaths||0)+' défaite(s)',133,665);
     ctx.restore();
   }
   renderControls(){
@@ -4904,10 +6360,197 @@ class Game {
     const witness=r.witness;
     return `Une autre voix vous attend. Parlez à « ${witness.name} » avec le masque « ${MASKS[w[1]].name} ».`;
   }
+  vaultStatus(){
+    const v=this.vault,site=VAULTS[v.id],room=this.vaultRoom(),a=v.board;
+    if(!room)return site.reveal;
+    switch(v.id){
+      case 'city': return 'Coups '+a[0]+' / '+room.goal+'  ·  Dernière cloche '+(a[1]===-2?'répétée':room.bells[a[1]]||'aucune');
+      case 'marsh': return 'But  A '+room.goal[0]+'   B '+room.goal[1]+'   C '+room.goal[2]+'   ·   Niveaux '+a.join(' / ');
+      case 'palace': return 'Vous '+(a[0]+1)+'  ·  Reflet '+(a[1]+1)+'  ·  Étoile '+(room.goal+1);
+      case 'forest': return 'Floraison '+a.filter(Boolean).length+' / '+a.length+'   ·   '+a.map(n=>n?'Fleur':'Graine').join('  ');
+      case 'forge': return 'Heures   '+a.map(n=>[12,3,6,9][n]+' h').join('   ·   ');
+      case 'archives': return 'Mot gravé   '+room.word+'   ·   Pages   '+a.map(i=>room.word[i]).join(' ');
+    }
+  }
+  vaultNote(){
+    const v=this.vault;
+    if(v.saveFailed)return 'Écriture impossible. Gardez cette partie ouverte.';
+    if(v.room===3){
+      const count=this.vaultProgress().done;
+      if(count===6)return 'Théâtre des échos · Nouvelle scène à l’Atelier';
+      if(count===1&&!this.state.cycle)return 'Cape d’Éclipse · Pause puis Équipement';
+      return 'Retrouvez les autres portes dans l’Atlas.';
+    }
+    if(v.failed)return 'Impasse · Annulez un geste ou réinitialisez la salle.';
+    if(v.aid||v.message)return v.aid||v.message;
+    return input.touchCapable?'Touchez un mécanisme ou demandez un indice.':
+      'Flèches · Choisir     '+input.label('interact')+' / A · Agir     '+input.label('power')+' / X · Indice';
+  }
+  vaultDescription(){
+    const v=this.vault,site=VAULTS[v.id],room=this.vaultRoom();
+    const tool=this.vaultButtons()[v.cursor];
+    let detail=room?room.name+'. '+site.rule:v.reward?'Deux éclats reçus.':'';
+    if(room&&v.id==='palace')detail+=' Cases de 1 à 15 sur trois lignes de cinq. Murs '+room.walls.map(x=>x+1).join(', ')+'.';
+    if(room&&v.id==='marsh')detail+=' Capacités '+room.caps.join(', ')+'.';
+    return [detail,this.vaultStatus(),this.vaultNote(),'Sélection '+tool.label+'.'].join(' ');
+  }
+  drawVaultDoor(e){
+    const solved=this.state.flags[e.id],t=this.reducedMotion?0:this.state.playtime;
+    const color=solved?'#a1f7db':'#f6ce83';
+    ctx.save();ctx.translate(e.x,e.y-16);
+    if(this.player.y<e.y+2&&Math.abs(this.player.x-e.x)<33&&e.y-this.player.y<72)ctx.globalAlpha=.4;
+    this.glow(0,-9,73,color,.37+.04*Math.cos(t*2));
+    ctx.beginPath();ctx.arc(0,-10,28,Math.PI,TAU);ctx.lineTo(28,27);ctx.lineTo(-28,27);ctx.closePath();
+    ctx.fillStyle='#160f20';ctx.fill();ctx.strokeStyle=color;ctx.lineWidth=2;ctx.stroke();
+    ctx.beginPath();ctx.arc(0,-8,22,0,TAU);ctx.stroke();
+    this.drawMaskIcon(e.keyMask,0,-8,18);
+    ctx.fillStyle=color;
+    for(let i=0;i<6;i++)ctx.fillRect(-21+i*8,18,3,solved?7:4);
+    ctx.translate(0,-45+3*Math.sin(t*2));ctx.rotate(Math.PI/4);ctx.fillRect(-4,-4,8,8);
+    ctx.restore();
+  }
+  drawVaultPuzzle(site,room){
+    const v=this.vault,{id,board}=v;
+    const pulse=this.reducedMotion?0:Math.sin(v.pulse*Math.PI/.47);
+    const count=id==='city'?room.bells.length:board.length;
+    const color=site.color;
+    ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';
+    if(id==='palace'){
+      for(let n=0;n<15;n++){
+        const x=872+(n%5-2)*112,y=279+(Math.floor(n/5)-1)*54,wall=room.walls.includes(n);
+        ctx.fillStyle=wall?'#150d19':n===room.goal?'#765030':'#282037';
+        ctx.fillRect(x-53,y-25,106,50);
+        ctx.strokeStyle=n===room.goal?'#ffe187':'#84705b';ctx.lineWidth=1.5;ctx.strokeRect(x-53,y-25,106,50);
+        ctx.fillStyle=wall?'#ba9587':'#ead7ad';ctx.font='19px Georgia';ctx.fillText(String(n+1),x-37,y);
+        if(wall){
+          ctx.strokeStyle='#9d7970';ctx.beginPath();
+          for(let j=0;j<5;j++){ctx.moveTo(x-25+j*13,y+20);ctx.lineTo(x-4+j*13,y-20);}ctx.stroke();
+        }
+        if(room.goal===n){ctx.fillStyle='#ffe296';ctx.font='32px Georgia';ctx.fillText('✦',x+35,y);}
+        board.forEach((index,j)=>{
+          if(index!==n)return;
+          const cx=x+(board[0]===board[1]?(j?17:-17):0);
+          this.glow(cx,y,38,j?'#8edbff':'#ffb566',.65);
+          this.drawMaskIcon(j?'spectre':'anonyme',cx,y,18);
+        });
+      }
+    }else{
+      for(let i=0;i<count;i++){
+        const x=872+(i-(count-1)/2)*Math.min(190,695/count),active=v.focus===i;
+        const n=board[i];
+        ctx.save();ctx.translate(x,270);
+        ctx.strokeStyle=color;ctx.fillStyle='#231c2d';ctx.lineWidth=2;
+        if(id==='city'){
+          ctx.beginPath();ctx.moveTo(0,-73);ctx.lineTo(0,-39);ctx.stroke();
+          if(active)ctx.rotate(.2*pulse);
+          const size=70+room.bells[i]*8;
+          if(board[1]===i)this.glow(0,0,94,color,.77);
+          paint('relics',0,-size/2,-size/2,size,size);
+          ctx.fillStyle=color;ctx.font='bold 23px Georgia';ctx.fillText('+'+room.bells[i],0,68);
+        }else if(id==='forest'){
+          if(i<count-1){
+            ctx.beginPath();ctx.moveTo(0,33);ctx.bezierCurveTo(25,85,87,9,Math.min(190,695/count),33);ctx.stroke();
+          }
+          if(n)this.glow(0,0,79,color,.8);
+          paint('ornaments',n?5:4,-48,-48,96,96);
+          ctx.fillStyle=n?color:'#f9ebdb';ctx.font='bold 22px Georgia';ctx.fillText(n?'Fleur':'Graine',0,64);
+        }else if(id==='marsh'){
+          const h=room.caps[i]*15,base=57;
+          ctx.fillRect(-56,base-h,112,h);ctx.fillStyle='#378789';ctx.fillRect(-56,base-n*15,112,n*15);
+          ctx.strokeStyle=color;ctx.lineWidth=2;ctx.strokeRect(-56,base-h,112,h);
+          for(let j=1;j<room.caps[i];j++){ctx.beginPath();ctx.moveTo(-56,base-j*15);ctx.lineTo(-41,base-j*15);ctx.stroke();}
+          ctx.fillStyle='#fff5cf';ctx.font='bold 27px Georgia';ctx.fillText('ABC'[i]+'  '+n,0,base-h/2,80);
+          ctx.fillStyle=color;ctx.font='20px Georgia';ctx.fillText('Max. '+room.caps[i],0,78);
+        }else if(id==='forge'){
+          if(n===0)this.glow(0,0,72,color,.55);
+          ctx.beginPath();ctx.arc(0,0,50,0,TAU);ctx.stroke();ctx.fill();
+          ctx.fillStyle=color;ctx.font='18px Georgia';
+          for(let j=0;j<4;j++)ctx.fillText(String(j*3||12),Math.sin(j*Math.PI/2)*37,-Math.cos(j*Math.PI/2)*37);
+          ctx.save();ctx.rotate(n*Math.PI/2-(active?pulse*.16:0));
+          ctx.fillStyle=n===0?'#99edcb':'#ffdba2';ctx.beginPath();
+          ctx.moveTo(0,-30);ctx.lineTo(6,5);ctx.lineTo(-6,5);ctx.closePath();ctx.fill();ctx.restore();
+          ctx.font='21px Georgia';ctx.fillText('N° '+(i+1),0,74);
+        }else{
+          ctx.translate(0,(active||v.focus+1===i)?-9*pulse:0);
+          ctx.fillStyle='#ecd2ab';ctx.fillRect(-48,-65,96,125);
+          ctx.strokeStyle='#835e49';ctx.strokeRect(-42,-59,84,113);
+          ctx.fillStyle='#302239';ctx.font='bold 53px Georgia';ctx.fillText(room.word[n],0,-6);
+          ctx.fillStyle=room.word[n]===room.word[i]?'#a0ffd7':'#f9e3be';ctx.font='22px Georgia';ctx.fillText((i+1)+(room.word[n]===room.word[i]?' ✓':''),0,78);
+        }
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+  }
+  renderVault(){
+    const v=this.vault,site=VAULTS[v.id],room=this.vaultRoom(),large=input.largeText||input.touchCapable;
+    const index=REGIONS.indexOf(v.id)-1,glint=this.reducedMotion?0:Math.sin(this.time*1.6);
+    ctx.save();ctx.fillStyle='#0a0811';ctx.fillRect(0,0,W,H);
+    this.glow(264,318,428,site.color,.14);
+    this.glow(872,277,402,site.color,.055+.012*glint);
+    ctx.textAlign='left';ctx.fillStyle=site.color;ctx.font='bold 21px Georgia';ctx.letterSpacing='3px';
+    ctx.fillText((this.state.cycle?'ÉCLIPSE':'CAVEAU')+'   ·   '+(index+1)+' / 6',54,49);
+    ctx.save();ctx.translate(374,41);ctx.strokeStyle=site.color;
+    for(let i=0;i<3;i++){
+      ctx.save();ctx.translate(i*36,0);ctx.rotate(Math.PI/4);
+      ctx.lineWidth=i===v.room?3:1.5;ctx.strokeRect(-7,-7,14,14);
+      if(i<v.room)ctx.fillRect(-6,-6,12,12);
+      ctx.restore();
+    }
+    ctx.restore();
+    ctx.letterSpacing='0px';ctx.fillStyle='#fff2d6';ctx.font='bold 32px Georgia';ctx.fillText(site.name,54,94,420);
+    if(!paint('vaults',index,52,124,424,424)){
+      paint('world',index+1,52,124,424,239);
+      this.drawMaskIcon(site.keyMask,264,439,64);
+    }
+    ctx.strokeStyle='#c09966';ctx.lineWidth=1.5;ctx.strokeRect(51,123,426,426);
+    ctx.strokeStyle='#eddbab80';ctx.strokeRect(58,130,412,412);
+    ctx.save();ctx.beginPath();ctx.rect(60,132,410,402);ctx.clip();
+    this.drawDrift(site.color,58,0,0);ctx.restore();
+    const fade=ctx.createLinearGradient(0,325,0,548);
+    fade.addColorStop(0,'#09061400');fade.addColorStop(1,'#090614f8');ctx.fillStyle=fade;ctx.fillRect(52,325,424,223);
+    ctx.fillStyle='#fff7e2';ctx.font=(large?26:23)+'px Georgia';
+    const words=wrapText(ctx,site.story,374);
+    words.forEach((line,i)=>ctx.fillText(line,75,500-(words.length-1-i)*31,374));
+    this.glow(264,549,72,site.color,.31+.06*glint);
+    this.drawMaskIcon(site.keyMask,264,549,37);
+    ctx.textAlign='center';ctx.fillStyle=site.color;ctx.font='bold 33px Georgia';
+    ctx.fillText(room?['I','II','III'][v.room]+'   ·   '+room.name:'La parole retrouvée',872,61,710);
+    if(room){
+      ctx.font=(large?29:25)+'px Georgia';ctx.fillStyle='#f8efd9';
+      const lines=wrapText(ctx,site.rule,720);
+      lines.forEach((l,i)=>ctx.fillText(l,872,107+i*32,715));
+      this.drawVaultPuzzle(site,room);
+      ctx.fillStyle=site.color;ctx.font='bold '+(large?26:22)+'px Georgia';ctx.fillText(this.vaultStatus(),872,390,711);
+    }else{
+      const progress=this.vaultProgress();
+      this.glow(872,169,121,site.color,.46+.13*glint);
+      if(!paint('relics',index,798,95,148,148))this.drawMaskIcon(site.keyMask,872,169,61);
+      ctx.fillStyle='#fff6e2';ctx.font='italic '+(large?35:30)+'px Georgia';
+      const lines=wrapText(ctx,'« '+site.reveal+' »',686);
+      lines.forEach((l,i)=>ctx.fillText(l,872,292+i*42,690));
+      ctx.fillStyle=site.color;ctx.font='bold 30px Georgia';
+      ctx.fillText('Caveaux '+progress.done+'/6'+(v.reward?'    ·    +2 éclats':''),872,495,697);
+    }
+    ctx.fillStyle=v.saveFailed||v.failed?'#ffb5a0':'#ead8be';ctx.font=(large?26:22)+'px Georgia';
+    ctx.fillText(this.vaultNote(),872,561,711);
+    this.vaultButtons().forEach((b,i)=>{
+      const selected=i===v.cursor;
+      ctx.fillStyle=selected?'#4b3546':'#211b2a';ctx.strokeStyle=selected?site.color:'#74604d';ctx.lineWidth=selected?3:1;
+      ctx.globalAlpha=v.failed&&b.action!==undefined?.52:1;
+      roundedRect(ctx,b.x,b.y,b.w,b.h,7);ctx.fill();ctx.stroke();
+      ctx.fillStyle=selected?'#fff5cf':'#f0e2d0';ctx.font='bold '+(large?30:26)+'px Georgia';
+      ctx.fillText(b.label,b.x+b.w/2,b.y+b.h/2+10,b.w-15);
+      if(selected){ctx.fillStyle=site.color;ctx.fillRect(b.x+b.w*.3,b.y+b.h-9,b.w*.4,3);}
+    });
+    ctx.restore();
+  }
   renderMapOverlay(){
     const regions=this.atlasRegions(),r=regions[this.mapIndex],stats=this.progress(),large=input.largeText;
     ctx.save();ctx.fillStyle='#0c0a13';ctx.fillRect(0,0,W,H);ctx.textAlign='left';
-    ctx.fillStyle='#f4e1c0';ctx.font='bold 34px Georgia';ctx.fillText('Atlas de Velmora',59,64);
+    ctx.fillStyle='#f4e1c0';ctx.font='bold 34px Georgia';ctx.fillText('Atlas de Velmora'+(this.state.cycle?' · '+CYCLES[this.state.cycle]:''),59,64,550);
+    ctx.fillStyle='#d3b88f';ctx.font=(large?27:23)+'px Georgia';
+    ctx.fillText('Caveaux '+this.vaultProgress().done+'/6',641,61,208);
     ctx.textAlign='right';ctx.fillStyle='#edcb8c';ctx.font='23px Georgia';
     ctx.fillText(`${stats.done} / ${stats.total} étapes    ◆    ${Math.floor(stats.done*100/stats.total)} %`,1218,61);
     ctx.fillStyle='#403445';ctx.fillRect(60,86,1160,4);ctx.fillStyle='#efc986';ctx.fillRect(60,86,1160*stats.done/stats.total,4);
@@ -4923,6 +6566,12 @@ class Game {
       return rect;
     });
     paint('world',this.mapIndex,553,110,665,374);
+    ctx.fillStyle='#0c0815df';ctx.fillRect(553,110,665,45);
+    ctx.fillStyle='#ffd598';ctx.font=(large?25:21)+'px Georgia';ctx.fillText('◇ '+this.vaultInfo(r.id),568,141,635);
+    if(this.state.cycle){
+      ctx.fillStyle='#120c20e8';ctx.fillRect(553,155,665,40);
+      ctx.fillStyle='#e3c9ff';ctx.fillText('◇ '+this.threadHint(r.id),568,183,635);
+    }
     const font=large?'29px Georgia':'21px Georgia',leading=large?36:28;
     ctx.font=font;
     const hints=wrapText(ctx,this.regionHint(r),663);
@@ -4999,7 +6648,7 @@ class Game {
     if(meta.sigil)paint('relics',frame,tx-47,105,94,94);
     else this.drawMaskIcon('anonyme',tx,152,45);
     ctx.fillStyle=color;ctx.font=(large?24:19)+'px Georgia';ctx.letterSpacing='3px';
-    ctx.fillText(meta.sigil?'SCEAU   ·   '+meta.sigil.toLocaleUpperCase('fr'):'LE DERNIER VISAGE',tx,229,550);
+    ctx.fillText(this.state.cycle?CYCLES[this.state.cycle].toUpperCase():meta.sigil?'SCEAU   ·   '+meta.sigil.toLocaleUpperCase('fr'):'LE DERNIER VISAGE',tx,229,550);
     ctx.letterSpacing='0px';ctx.fillStyle='#fff4e3';ctx.font='bold '+(large?48:42)+'px Georgia';
     const name=wrapText(ctx,e.name,590);
     name.forEach((line,i)=>ctx.fillText(line,tx,316+(i-(name.length-1)/2)*54,594));
@@ -5007,7 +6656,7 @@ class Game {
     ctx.fillStyle='#f6e5d4';ctx.font='italic '+(large?29:25)+'px Georgia';
     wrapText(ctx,meta.intro,570).forEach((line,i)=>ctx.fillText(line,tx,450+i*36,570));
     ctx.fillStyle=color;ctx.font='bold '+(large?24:20)+'px Georgia';
-    ctx.fillText(e.guardian.tells[0],tx,591,585);
+    ctx.fillText(this.state.cycle?e.guardian.tells[2]:e.guardian.tells[0],tx,591,585);
     ctx.textAlign='right';ctx.fillStyle='#f0e2d4';ctx.font=(large?22:17)+'px Georgia';
     ctx.fillText(input.touchCapable?'Touchez pour passer':input.label('interact')+' / A   Passer',W-44,H-18);
     ctx.restore();
@@ -5026,6 +6675,7 @@ class Game {
     this.filament(329,441,622);
     ctx.letterSpacing='0px';ctx.fillStyle=saved?'#f5eadd':'#ffb4a1';ctx.font='23px Georgia';
     ctx.fillText('+5 éclats    ·    Vie restaurée    ·    '+(saved?'Progression sauvegardée':'Échec de la sauvegarde'),640,504);
+    if(this.state.cycle){ctx.fillStyle='#ecd6ff';ctx.fillText('Fil de l’ombre · '+ECLIPSE[mapId].hint,640,552);}
     if(timer<=0){ctx.fillStyle='#ffdc96';ctx.fillText(input.touchCapable?'Touchez pour continuer':input.label('interact')+' / A pour continuer',640,608);}
     ctx.restore();
   }
@@ -5055,13 +6705,20 @@ class Game {
     const {kind,title,text}=this.ending;
     ctx.save();ctx.fillStyle='#0a0811';ctx.fillRect(0,0,W,H);
     paint('ends',['libre','sans_masque','gardien'].indexOf(kind),0,-62,W,640);
+    this.stageMotes(this.voice.elapsed,69,kind==='gardien'?'#ffac58':'#fff4be');
     const shade=ctx.createLinearGradient(0,225,0,478);
     shade.addColorStop(0,'#0a081100');shade.addColorStop(1,'#0a0811');ctx.fillStyle=shade;ctx.fillRect(0,225,W,355);
     ctx.textAlign='center';ctx.fillStyle='#ffdda5';ctx.font='bold 39px Georgia';ctx.fillText(title,W/2,427);
     ctx.fillStyle='#f2e7d8';ctx.font=input.largeText?'32px Georgia':'24px Georgia';
     wrapText(ctx,text,1130).forEach((line,i)=>ctx.fillText(line,W/2,477+i*(input.largeText?39:32)));
     ctx.fillStyle='#edc585';ctx.font=input.largeText?'26px Georgia':'20px Georgia';
-    ctx.fillText(`Sceaux ${this.player.sigils.length}/5    •    Souvenirs ${this.player.memories}/5    •    ${this.formatTime(this.state.playtime)}`,W/2,611);
+    ctx.fillText(`Sceaux ${this.player.sigils.length}/5    •    Souvenirs ${this.player.memories}/5    •    ${this.formatTime(this.state.playtime)}`,W/2,596);
+    if(this.ending.saved&&cycleComplete(this.state)&&this.state.cycle<CYCLES.length-1){
+      ctx.font=input.largeText?'25px Georgia':'20px Georgia';
+      ctx.fillText('Nouvelle partie +    ·    '+CYCLES[this.state.cycle+1]+' disponible au titre',640,630);
+    }else if(!this.ending.saved){
+      ctx.fillText('Fin non enregistrée. Réessayez depuis la pause après le retour.',640,630,1170);
+    }
     ctx.fillStyle='#e9ddd3';ctx.fillText(input.touchCapable?'Touchez pour retourner à l’Atelier':input.label('interact')+' / A pour retourner à l’Atelier',W/2,671);
     this.renderToasts();
     ctx.restore();
