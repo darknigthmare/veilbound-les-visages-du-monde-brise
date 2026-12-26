@@ -1,6 +1,6 @@
-# VEILBOUND · Suivi du développement 1.3.0
+# VEILBOUND · Suivi du développement 1.4.0
 
-**34 critères sur 40 sont couverts, soit 85 %.** Cinq sont partiels et un reste à faire. La 1.3.0 ajoute les sept ambiances régionales. La couverture reste prudente sur la lecture des combats sans son, les cycles de marche et la reconnaissance des dons à l’oreille.
+**36 critères sur 40 sont couverts, soit 90 %.** Quatre restent partiels. Depuis la 1.3.0, les cycles directionnels et les réglages de lecture et de clavier ajoutent deux critères livrés. Les transformations des six gardiens, l’évolution des sept régions et leurs climats enrichissent des lignes déjà comptées.
 
 Deux mesures coexistent. Ce document suit **le développement** au regard des neuf sections de la [bible du jeu](BIBLE_JEU.md). L’Atlas de Velmora suit **une sauvegarde** sur 37 étapes. Finir l’histoire, compléter sa collection et terminer le développement répondent à trois questions différentes.
 
@@ -18,10 +18,10 @@ La couverture stricte vaut **100 × critères livrés / critères du périmètre
 | 4 · Formes et règles | 4 | 0 | 0 | 4 | 100 % |
 | 5 · Monde, progression et récit | 5 | 0 | 0 | 5 | 100 % |
 | 6 · Combat et zones | 3 | 1 | 0 | 4 | 75 % |
-| 7 · Images, son et interface | 6 | 2 | 0 | 8 | 75 % |
-| 8 · Contrôles et persistance | 5 | 0 | 1 | 6 | 83,3 % |
+| 7 · Images, son et interface | 7 | 1 | 0 | 8 | 87,5 % |
+| 8 · Contrôles et persistance | 6 | 0 | 0 | 6 | 100 % |
 | 9 · Production et validation | 2 | 1 | 0 | 3 | 66,7 % |
-| **Ensemble** | **34** | **5** | **1** | **40** | **85 %** |
+| **Ensemble** | **36** | **4** | **0** | **40** | **90 %** |
 
 ## Grille des 40 critères
 
@@ -57,7 +57,7 @@ Les noms de fonctions renvoient à [game.js](../game.js). Les preuves **Campagne
 | 7.3 | Distinguer visuellement les lieux, les sols et les murs | Livré | [Panoramas](../assets/world.webp), [sols](../assets/floors.webp), [murs](../assets/walls.webp) et `THEMES`. |
 | 7.4 | Illustrer le titre, les quatre temps du prologue et les trois dénouements | Livré | [Titre](../assets/dusk.webp), [prologue](../assets/cinema.webp), [conclusions](../assets/ends.webp). |
 | 7.5 | Afficher vie, stabilité, objectif et état du son | Livré | `renderHUD`, `renderTitle`, `AudioEngine.toggle` et interface textuelle. |
-| 7.6 | Reconnaître la forme par sa gestuelle dans toutes les directions | Partiel | `drawPlayer` utilise 40 poses dont le dos et le profil réversible. L’arc de frappe est orienté. Les cycles de marche et d’attaque restent à compléter pour chaque angle. |
+| 7.6 | Reconnaître la forme par sa gestuelle dans toutes les directions | Livré | `Player.motionPose` dirige la marche, la frappe, la ruée et le changement de masque. [Tests des 64 combinaisons](../tests/animation.test.mjs), 216 poses effectivement parcourues. |
 | 7.7 | Identifier chacun des huit visages par le seul timbre de son don | Partiel | `spendPower` appelle `AudioEngine.gift` avec huit réglages distincts de synthèse. Vérifier leur reconnaissance à l’aveugle, seuls puis en combat. |
 | 7.8 | Donner une ambiance sonore propre aux sept lieux | Livré | `AudioEngine.updateAmbience` module souffle et accents selon le lieu. Le danger réduit le niveau à 22 %. [Tests audio](../tests/ambience.test.mjs) sur sept lieux, transitions, silence et reprises. |
 | 8.1 | Piloter déplacement, combat et changement de masque au clavier et à la manette | Livré | `axis`, `pollGamepad`, `actionPressed` et `handleMaskInput`. Validation physique distincte en 9.3. |
@@ -65,7 +65,7 @@ Les noms de fonctions renvoient à [game.js](../game.js). Les preuves **Campagne
 | 8.3 | Proposer une interface textuelle et atténuer secousses et flashes | Livré | `syncAccessibility`, `renderWorld`, `drawLighting` et préférence de mouvement réduit. La navigation spatiale au lecteur d’écran reste à éprouver. |
 | 8.4 | Migrer les sauvegardes et reprendre une copie si le JSON est illisible | Livré | `normalizeSave`, `readSave`, tests de migration, de copie et de stockage saturé. |
 | 8.5 | Reprendre au point de couture et préserver les récompenses après une défaite ou une victoire | Livré | `continueGame`, `restartArea`, tests du miroir, des morts et de la fermeture après gardien. |
-| 8.6 | Remapper les commandes et agrandir séparément le texte | À faire | Attribuer des touches, détecter les doublons, enregistrer les préférences et contrôler les textes longs à taille augmentée. |
+| 8.6 | Remapper les commandes et agrandir séparément le texte | Livré | Depuis Commandes, réglages indépendants de lecture et de mouvement, affectation clavier, conflits et réinitialisation. [Tests des préférences](../tests/accessibility.test.mjs). |
 | 9.1 | Relier les capacités, les gardiens, les accès et les fins à leurs conditions | Livré | Tables des sections 4 et 5 de la [bible](BIBLE_JEU.md), et inventaire par région ci-dessous. |
 | 9.2 | Rendre la validation locale reproductible | Livré | [Scripts npm](../package.json), [contrôles](../scripts/check-source.mjs), Campagne et Distribution. |
 | 9.3 | Confirmer l’apprentissage et la campagne sur les dispositifs réels | Partiel | Scénarios automatisés disponibles. Documenter pour chaque appareil le tutoriel, une séquence de combat, la reprise et un choix final sans raccourci de test. |
@@ -91,11 +91,13 @@ Les [cinq témoignages](BIBLE_JEU.md#les-cinq-témoignages-facultatifs) complèt
 
 ## Inventaire artistique
 
-Les [17 fichiers WebP](../assets/) contiennent **166 éléments graphiques** selon le découpage de production. Les icônes de l’application sont exclues. Une case d’une planche est une image, même si plusieurs écrans la réemploient. Les huit panoramas ne créent pas une huitième région.
+Les [23 fichiers WebP](../assets/) contiennent **362 éléments graphiques** selon le découpage de production. Les icônes de l’application sont exclues. Une case d’une planche est une image, même si plusieurs écrans la réemploient. Les huit panoramas ne créent pas une huitième région.
 
 | Fichiers | Éléments | Usage |
 |---|---:|---|
 | `actors`, `compass` et `masks` | 24 + 16 + 8 | Cinq poses par forme, plus les huit masques |
+| `bearings`, `stride` et `duel` | 16 + 80 + 80 | Diagonales, pas, esquives, préparation des attaques, impacts et rituel |
+| `ascended`, `crowned` et `rebirth` | 6 + 6 + 8 | Deux mutations par gardien et huit bâtiments |
 | `monuments` et `ornaments` | 16 + 16 | Architecture, végétation, matières, éclairages, pièges et carillon |
 | `foes` et `items` | 16 + 16 | Neuf familles d’ennemis, six gardiens et la Tisseuse sur la première planche. Objets et personnages sur la seconde |
 | `relics` | 8 | Reliques et symboles de progression |
@@ -112,12 +114,12 @@ Le contrôle de distribution vérifie l’intégrité des fichiers et la fidéli
 1. **P0 · Éprouver le parcours sans assistance** sur téléphone physique et manette. Consigner appareil, système, navigateur, réglages, dernière étape réussie et défaut reproductible. Vérifier en priorité la herse, le pont et la reprise avant le choix.
 2. **P1 · Vérifier l’apprentissage des sept gestes.** Observer si le joueur retrouve au Palais la ruée apprise dans la Cité. Pour les six autres seuils, relever l’endroit du premier essai, le coût d’une erreur et la possibilité de retenter le geste sans menace.
 3. **P1 · Rendre le combat lisible sans son.** Les captures de la Biche superposent la transformation à une charge ou une salve et à une zone d’impact. Faire jouer ces séquences sans son avec les six gardiens et ajuster les avertissements.
-4. **P1 · Faciliter la lecture et les commandes.** Prévoir deux tailles de texte, le remappage et un retour simple aux valeurs par défaut. Essayer les libellés les plus longs dans le Métier, le journal et l’Atlas.
-5. **P2 · Compléter les animations et éprouver les timbres.** Essayer un cycle directionnel complet avec la Corneille devant la herse. Comparer les huit sons de dons à l’aveugle avec et sans les ambiances des sept lieux. Contrôler que les alertes restent perceptibles.
+4. **P1 · Évaluer la navigation au lecteur d’écran.** Demander à une personne de trouver le prochain chantier, de revenir au refuge et de réattribuer une touche sans regarder la carte.
+5. **P2 · Éprouver les timbres.** Comparer les huit sons de dons à l’aveugle avec et sans les ambiances. Vérifier si une alerte est reconnue en même temps.
 
 ### Extensions hors décompte
 
-**La treizième maison** est jouable depuis la 1.3.0. Après le souvenir et le témoignage de la Cité, le Garde-Cloche et la Corneille proposent deux destins pour le nom d’Éloi. La décision persiste dans le journal et les trois fins donnent six variantes de retour à la maison. Les [tests de la quête](../tests/house.test.mjs) préservent les 37 étapes. Les lendemains jouables à l’échelle de toute la ville restent des propositions de [Velmora](VELMORA.md).
+**La treizième maison** est jouable depuis la 1.3.0. Après le souvenir et le témoignage de la Cité, le Garde-Cloche et la Corneille proposent deux destins pour le nom d’Éloi. La décision persiste dans le journal et les trois fins donnent six variantes de retour à la maison. Les [tests de la quête](../tests/house.test.mjs) préservent les 37 étapes. **Les Lendemains** ouvrent sept chantiers facultatifs après une conclusion, avec 21 gestes par partie. La Cité exige aussi le choix pour Éloi. Chaque refuge ajoute une halte, un éclat et un habitant à retrouver. Le compteur `aftermathProgress()` mesure ces chantiers de 0 à 7 indépendamment des 37 étapes. Au septième, revenir à la Tisseuse. Voir [le cahier de Velmora](VELMORA.md) et les [tests de reprise](../tests/aftermath.test.mjs).
 
 ### Mise à jour du suivi
 

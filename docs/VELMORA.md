@@ -1,6 +1,6 @@
 # Velmora, le jour où la cloche a menti
 
-*VEILBOUND — Les Visages du Monde Brisé · Cahier d’auteur de la [bible du jeu](BIBLE_JEU.md) · Édition 1.3.0*
+*VEILBOUND — Les Visages du Monde Brisé · Cahier d’auteur de la [bible du jeu](BIBLE_JEU.md) · Édition 1.4.0*
 
 > Une femme se présente à la porte de la Cité, un enfant endormi dans les bras. La Sentinelle lui demande son métier. Elle répond qu’elle en a changé ce matin. Derrière elle, le carillon sonne treize fois. Quand elle se retourne, il manque une maison à sa rue.
 
@@ -35,7 +35,7 @@ La Tisseuse a elle-même cousu les premières attaches qui ne s’ouvraient que 
 
 ### Repères du jeu et lecture proposée
 
-L’Anonyme est la forme de départ. Six sanctuaires confient un visage. La Corneille arrive après la défaite du Maréchal. La dernière colonne propose de prolonger les cinq poses existantes de chaque forme par un geste reconnaissable sans ouvrir le menu.
+L’Anonyme est la forme de départ. Six sanctuaires confient un visage. La Corneille arrive après la défaite du Maréchal. La dernière colonne propose de donner à chaque forme un geste reconnaissable sans ouvrir le menu.
 
 | Forme | Geste et don dans le jeu | Emploi en exploration | Pose distinctive proposée |
 |---|---|---|---|
@@ -56,7 +56,7 @@ Avant d’ajouter une neuvième silhouette, répondre à quatre questions. Quel 
 
 ## 3. Sept lieux, sept façons de reconnaître quelqu’un
 
-Les paragraphes **En jeu** décrivent les cartes et leurs rencontres. La Cité accueille la première quête à deux issues. **À mettre en scène** développe une situation supplémentaire pour chacun des autres lieux. Chaque scène emploie les actions déjà apprises et laisse le chemin principal ouvert.
+Les paragraphes **En jeu** décrivent les cartes et leurs rencontres. La Cité accueille la première quête à deux issues. Après le Palais, les **lendemains** donnent aux gestes appris pendant la campagne un usage dans les sept métiers de Velmora. Les passages **À mettre en scène** conservent les intentions de mise en scène qui restent à produire.
 
 **En jeu, au retour.** Les cinq souvenirs ont chacun un témoin. Après la victoire et la découverte du souvenir, l’Atlas indique [qui revoir et sous quel visage](BIBLE_JEU.md#les-cinq-témoignages-facultatifs). Le journal conserve les deux voix côte à côte. La première décrit un acte. La seconde vient de quelqu’un qui en a gardé une trace.
 
@@ -64,7 +64,9 @@ Les paragraphes **En jeu** décrivent les cartes et leurs rencontres. La Cité a
 
 **En jeu.** L’Anonyme arrive au sud. Le Miroir sans reflet, la Tisseuse et le Métier de couture se trouvent sur l’axe central. La Cité s’ouvre au nord-ouest. Les autres portails attendent les victoires successives. Après les Archives, un Cœur de mémoire apparaît au nord de l’Atelier.
 
-**À mettre en scène.** Au premier passage, un fil traîne entre le miroir et le métier. Le joueur le suit. La Tisseuse travaille de la main gauche. Après le premier Sceau, trois points défaits apparaissent sur la droite du métier. Porter le Garde fait apparaître un ordre de réparation. Reprendre le visage de l’Anonyme permet de demander qui a serré les attaches. Le fil reste libre à l’écran pendant sa réponse.
+**En jeu · La maison des attaches.** Lise, apprentie couturière, découd les boucles qui ne s’ouvrent que de l’extérieur. Le Garde lit l’ordre de couture à gauche du métier. L’Anonyme dénoue le fil à droite. Lise ouvre sa maison près du miroir. Chaque manteau pourra désormais être retiré par la personne qui le porte.
+
+**À mettre en scène.** Au premier passage, un fil traîne entre le miroir et le métier. Le joueur le suit. La Tisseuse travaille de la main gauche. Après le premier Sceau, trois points défaits apparaissent sur la droite du métier. L’Anonyme pourrait demander qui a serré les attaches. Le fil resterait libre à l’écran pendant sa réponse.
 
 > **La Tisseuse** — J’ai cousu cette boucle à l’envers.
 >
@@ -94,7 +96,9 @@ La Sentinelle compte même les silences. La Contrebandière répond aux question
 
 **En jeu.** L’Enfant-Racine oriente vers la Phalène Lunaire. Ses ailes permettent de passer le vide violet. La Biche Foudroyée lance des éclairs en éventail, des tirs en cercle et des charges. Elle garde le Sceau de la Racine. Un coffre reconnaît la Phalène, l’autre la Corneille. **L’Éclaireuse des racines** a guidé d’autres voyageurs avant de retrouver son propre nom. L’Enfant-Racine se rappelle qu’elle avait noué leurs lacets ensemble pour partager le risque de tomber vers le ciel.
 
-**À mettre en scène.** *Les rubans de retour.* Sur l’autre rive, l’enfant demande où attacher trois rubans tombés du ciel. Survoler le ravin révèle des bouts de fil noués à la face inférieure des branches. Pour fixer un ruban, il faut se poser sur une souche. Le joueur choisit de baliser le chemin court exposé aux éclairs ou celui des trois souches abritées. Sur le voyage suivant, des empreintes de bottes empruntent la route choisie.
+**En jeu · Les rubans de retour.** Sève accompagne les enfants à pied. Après le Palais, la Phalène atteint la rive est du ravin. Au repère, choisir le trajet direct ou le détour des trois souches, au sud. Reprendre l’Anonyme et nouer la corde à la souche indiquée. La passerelle porte des empreintes et reste praticable à pied. Sève rejoint l’abri des passeurs.
+
+**À mettre en scène.** Faire tomber les rubans du ciel, puis révéler les fils sous les branches pendant le survol. L’enfant pourrait montrer du doigt la trace qu’il a laissée sur la passerelle.
 
 > **L’Enfant-Racine** — Quand tu voles, tu vois où il faut aller. Moi, j’ai besoin de savoir où poser le pied.
 
@@ -104,7 +108,9 @@ La voix de l’enfant reste concrète. Il connaît les distances en pas, les sai
 
 **En jeu.** Le Crapaud des Profondeurs permet de gagner les îlots et le village noyé. Le Médecin des roseaux suggère de distinguer les voix du Chœur Noyé. Celui-ci appelle des renforts et projette des salves. Il garde le Sceau de la Marée. **La Nageuse aux mille reflets** choisit de conserver la voix qui sait demander pardon. Le Médecin lui doit son nom, rapporté dans une fiole. Depuis, ses malades écrivent eux-mêmes le leur.
 
-**À mettre en scène.** *Les trois souffles.* Des roseaux vibrent à des intervalles différents sur deux îlots et devant le dispensaire. Depuis l’eau, le Crapaud discerne trois bulles de formes distinctes. Sur la terre ferme, l’Anonyme peut montrer la forme choisie au Médecin. Celui-ci répète d’abord la phrase du Chœur, puis laisse une voix aller jusqu’au bout. Chaque voix révèle une version de la dernière traversée du bac. Le joueur peut écouter les trois, dans l’ordre qu’il souhaite.
+**En jeu · Les trois souffles.** Naël, passeur du bac, a entendu trois versions de la dernière traversée. Avec le Crapaud, écouter dans l’ordre voulu le cercle sur l’îlot nord, le trait sur l’îlot sud et le croissant sur la rive est. Amarre laissée libre, corde rompue ou coupée à la main ? L’Anonyme rapporte les trois témoignages près du Médecin. Naël rejoint le dispensaire sur pilotis. Une digue permet aux malades de traverser le lac à pied.
+
+**À mettre en scène.** Faire vibrer les roseaux à des intervalles différents. Le Médecin pourrait répéter la phrase du Chœur avant de laisser chaque voix aller jusqu’au bout.
 
 > **Le Médecin** — On m’a rapporté trois fois le même corps. Cette fois, je lui ai demandé de finir sa phrase.
 
@@ -114,7 +120,9 @@ Montrer les pulsations par des cercles, des traits et des croissants. Son coupé
 
 **En jeu.** Le Colosse de Cendre ouvre le mur fissuré. Derrière lui, l’Automate fendu, puis le sanctuaire de l’Horloger Fendu précèdent le pont temporel. Un Arrêt local à portée des dalles restaure la traversée. La Phalène ne peut pas survoler ce gouffre. La Mère des Fumées oppose ses zones de choc et ses tirs au joueur. Elle garde le Sceau de la Braise. **Le Fondeur patient** a laissé ses créatures décider de leur lien avec lui. L’Automate a reçu un ressort et la clé pour l’arrêter. Il a choisi de le remonter lui-même.
 
-**À mettre en scène.** *L’heure de sortie.* La cloche de fin de poste résonne au-delà du pont. L’Automate s’arrête au milieu de sa phrase chaque fois qu’elle tinte. Revenir avec l’Horloger et employer Arrêt local près du balancier lui laisse finir sa phrase. Il demande une heure de plus. Briser avec le Colosse la gaine qui coince son bras lui permet de sortir dès qu’il le veut. On le retrouve une fois à son établi et une fois près du pont, selon son propre choix.
+**En jeu · L’heure de sortie.** Sept, mécanicien de relève, veut entendre la fin de la phrase de son frère. Interagir avec le balancier en Horloger, puis avec la gaine en Colosse. Chaque interaction emploie le don du masque et demande sa disponibilité et sa dépense habituelle de stabilité. L’Automate réclame une heure de plus pour apprendre à applaudir. Sept ouvre l’atelier des heures libres. Une bande de scories refroidit au sud du chemin central.
+
+**À mettre en scène.** La cloche de fin de poste pourrait interrompre la phrase à chaque tintement. Après la réparation, retrouver l’Automate tantôt à son établi, tantôt près du pont, selon son propre choix.
 
 > **L’Automate** — On m’a donné deux mains. L’une tient la pièce. L’autre tendait la pièce à mon père.
 >
@@ -128,7 +136,9 @@ La Forge enseigne deux réponses opposées à un blocage. Casser ce qui retient,
 
 **En jeu.** L’Archiviste sans bouche indique le verrou à briser avec le Colosse. Le sanctuaire du Spectre des Archives se trouve derrière. La Phase obscure permet de traverser la cloison d’âme. Le Prince aux Cent Visages combine charge, tirs et perte de stabilité. Il porte le Sceau du Nom. **Le Premier nom du Prince** révèle la peur d’un enfant que l’on oublierait. L’Archiviste a retrouvé un dessin sous les cent fiches. Des deux silhouettes, la plus petite porte le mot « moi ».
 
-**À mettre en scène.** *Le livre prêté.* L’Archiviste glisse deux fiches sous la cloison. L’une porte une empreinte de petite main. L’autre porte cent signatures identiques. Une fois le souvenir trouvé, le joueur peut déposer la première fiche au rayon des auteurs ou au rayon des emprunteurs. L’Archiviste change la cote devant lui. En revenant, le joueur découvre la première page d’un livre d’enfant ou sa première date de retour.
+**En jeu · Le livre prêté.** Avec le Spectre, récupérer la fiche derrière la cloison d’âme. Avec l’Anonyme, la classer un peu plus à l’est. Au rayon des auteurs, Albe la relieuse conserve la première page écrite par l’enfant. Au rayon des emprunteurs, elle conserve sa première date de retour. La bibliothèque des prêts ouvre un passage au sud de la cloison.
+
+**À mettre en scène.** Faire glisser sous la cloison deux fiches portant l’empreinte d’une petite main et cent signatures identiques. Montrer l’Archiviste changeant la cote du livre sous les yeux du joueur.
 
 > **Sur la première fiche** — Rendu en bon état, sauf la dernière page.
 >
@@ -140,7 +150,9 @@ L’Archiviste communique par annotations, tampons et gestes. Le texte du dialog
 
 **En jeu.** Les cinq Sceaux et la défaite du Prince ouvrent la nef. L’ancien reflet attend avant les épreuves. De l’ouest à l’est, la porte du Garde, la herse de la Corneille, le vide de la Phalène, l’eau du Crapaud, la pierre du Colosse, le pont de l’Horloger et la cloison du Spectre font appel aux sept masques. Le Conservateur ferme la marche. Sa défaite ouvre le choix final.
 
-**À mettre en scène.** Chaque seuil porte au revers un détail du trajet. La corde de la Cité, un ruban, un roseau, un gant de forge, une fiche de prêt. Les détails dépendent des rencontres déjà faites. Le joueur qui a gardé le seul chemin principal rencontre des supports vides et peut rebrousser chemin. Le reflet reproduit la dernière posture du joueur avec un temps de retard. Au seuil du trône, il s’arrête enfin.
+**En jeu · La galerie des sept gestes.** Iria garde le miroir. Après chaque seuil, interagir avec le repère du masque correspondant. Le Garde salue, la Corneille dépose une plume, la Phalène déploie les ailes et le Crapaud reprend son souffle. Le Colosse ouvre la main. L’Horloger remonte le ressort. Le Spectre laisse passer son reflet. Iria rejoint la galerie au sud de la salle du trône. Un portail s’ouvre au nord pour regagner l’Atelier.
+
+**À mettre en scène.** Chaque seuil porterait au revers un détail des rencontres déjà faites. La corde de la Cité, un ruban, un roseau, un gant de forge, une fiche de prêt. Le joueur qui a gardé le seul chemin principal rencontrerait des supports vides et pourrait rebrousser chemin. Le reflet reproduirait la dernière posture du joueur avec un temps de retard. Au seuil du trône, il s’arrêterait enfin.
 
 > **L’ancien reflet** — Tu n’as jamais vu ton visage au moment de choisir. Moi, si.
 
@@ -160,15 +172,37 @@ Revenir à la maison éclairée et examiner la porte. Si l’Anonyme a sonné le
 - **Briser.** Elle s’y reprend à trois fois pour lever le loquet, puis prend la main d’un enfant. « Place ta paume ici. Surtout, n’attends pas la cloche. »
 - **Garder.** Le masque refuse le garde. La Sentinelle ouvre pour entendre son appel. La voyageuse passe devant lui. « Je vous ai attendu longtemps. Aujourd’hui, c’est à vous d’attendre. »
 
-### Proposition de chapitre jouable après la fin
+### En jeu · Les sept refuges
 
-Faire revenir l’Anonyme à la même porte, dans la même rue, à la même heure. La femme et l’enfant du prologue attendent la relève. Une traversée de quelques minutes suffit à montrer ce que le choix a changé. Le dialogue de la porte existe déjà. Les trois extensions suivantes confieraient au joueur les gestes racontés par la voyageuse et laisseraient leur trace dans le décor.
+Après le choix final, ouvrir l’Atlas et consulter l’indice d’une région. Son habitant et le chantier indiquent le prochain geste. On peut aller directement au repère doré, porter le masque indiqué et utiliser la commande d’interaction. L’Anonyme intervient lui aussi. Un habitant rejoint sa maison dès l’achèvement des travaux. Revenir lui parler révèle ce que sa profession doit au choix du Palais et à la discrétion du joueur dans la Cité.
 
-| Choix | Qui détient la clé ? | Action confiée au joueur | Conséquence visible à la visite suivante |
+Les **21 gestes** se répartissent entre les sept régions. Le joueur peut les visiter dans l’ordre voulu. La Cité demande au préalable de décider où inscrire le nom d’Éloi. Ailleurs, on peut commencer avant d’avoir pris cette décision. Elle se lit ensuite dans les sept lieux, sur une plaque au nom d’Éloi ou sur une enseigne marquée de treize points. Dans la Cité, la loge publique donne sur le chemin du poste. La loge discrète se niche derrière les murs de la place.
+
+| Chantier | Gestes | Ce qui reste accessible |
+|---|---:|---|
+| Atelier · Lise | 2 | La maison des attaches, à l’est du miroir |
+| Cité · La voyageuse | 2 | La loge de relève, près du poste ou dans la place |
+| Forêt · Sève | 2 | L’abri des passeurs et la passerelle sur le tracé choisi |
+| Marais · Naël | 4 | Le dispensaire et la digue centrale |
+| Forge · Sept | 2 | L’atelier des heures libres et le chemin refroidi |
+| Archives · Albe | 2 | La bibliothèque, la cote choisie et le passage dans la cloison |
+| Palais · Iria | 7 | La galerie et le portail de retour au nord du trône |
+
+L’ouverture de chaque refuge rapporte **un éclat une seule fois**. S’y reposer restaure la vie et la stabilité, dissipe le poison et fixe le point de réveil pour la zone. La prochaine traversée d’un portail fixe normalement un nouveau point de reprise. Après la septième ouverture, revoir la Tisseuse à l’Atelier pour défaire la dernière boucle. Le journal mentionne le refuge sur les pages des souvenirs retrouvés.
+
+Les sept refuges ont un compteur distinct dans l’Atlas. Les **37 étapes de campagne** et l’accès aux trois conclusions restent inchangés. La sauvegarde v2 enregistre chaque geste. Les parcours de la Forêt et les cotes des Archives offrent **Attendre** avant une décision définitive. Si la sauvegarde échoue, garder la partie ouverte et réessayer après avoir libéré de l’espace. Les [tests des lendemains](../tests/aftermath.test.mjs) couvrent les trois fins, la reprise des gestes, les raccourcis et les récompenses uniques.
+
+### En jeu · Les trois relèves de la Cité
+
+Se présenter au poste militaire, puis gagner le second repère. Les deux gestes dépendent du choix final. La position de la loge dépend de l’inscription d’Éloi. Le même emblème rappelle le sort des masques sur les sept refuges.
+
+| Choix | Qui détient la clé ? | Action confiée au joueur | Signe sur les refuges |
 |---|---|---|---|
-| **Libérer** · Le Monde des Visages Libres | Deux personnes souhaitent partager la garde. Le registre ne prévoit qu’un titulaire. | Présenter le Garde à la Sentinelle, retirer le masque devant la seconde volontaire, leur laisser écrire deux horaires. | Deux tabourets encadrent la porte. La garde alterne. Au premier changement de poste, la file attend un peu plus longtemps. |
-| **Briser** · Le Monde sans Masque | La porte ne reconnaît plus personne. Le mécanisme manuel tient encore. | Tirer le battant avec la Sentinelle. Faire répéter le geste à la voyageuse. Le trajet reste possible avec l’Anonyme seul. | Une poignée de bois remplace l’emblème. Le carillon reste muet. La voyageuse montre le geste à l’enfant. |
-| **Garder** · Le Visage Unique | Un décret du trône autorise chaque visage à refuser son porteur. Le premier refus vise le gardien lui-même. | Entendre le refus du Garde, remettre le masque sur son support, demander une invitation à la Sentinelle. | La Sentinelle ouvre depuis l’intérieur. Une pancarte porte un droit d’appel. Il faut encore quelqu’un sur place pour l’exercer. |
+| **Libérer** · Le Monde des Visages Libres | Deux personnes souhaitent partager la garde. Le registre ne prévoit qu’un titulaire. | Signer au poste avec le Garde. Retirer le masque et passer les clés à l’entrée de la place. | Deux fanions |
+| **Briser** · Le Monde sans Masque | La porte ne reconnaît plus personne. Le mécanisme manuel tient encore. | En Anonyme, lever le loquet avec la Sentinelle et guider la main de la voyageuse à l’entrée de la place. | Deux traverses en bois |
+| **Garder** · Le Visage Unique | Un décret du trône autorise chaque visage à refuser son porteur. Le premier refus vise le gardien lui-même. | Entendre le refus du Garde, reprendre l’Anonyme et faire appel au sud de la Sentinelle. | Un sceau de cire |
+
+**À mettre en scène.** Revenir à la même porte, dans la même rue, à la même heure. La femme et l’enfant du prologue attendraient la relève. Selon la décision, animer la file devant deux tabourets, la main de l’enfant sur une poignée de bois ou l’ouverture depuis l’intérieur sous la pancarte du droit d’appel.
 
 Les trois coûts doivent rester perceptibles. Le partage prend du temps. L’apprentissage perd une part de l’ancien savoir. Le droit de refuser dépend encore de la parole du trône. Ne classer aucune conclusion par couleur, score ou nombre d’objets.
 
@@ -216,7 +250,7 @@ Le monde est un théâtre vu d’en haut. Un plancher porte les règles, les act
 
 ### Les cinq peintures du journal
 
-**En jeu.** Les [cinq tableaux du journal](../assets/journal.webp) suivent les souvenirs de la Cité aux Archives. Ils font partie des [166 éléments répartis sur 17 fichiers WebP](PROGRESSION.md#inventaire-artistique). La caméra quitte la vue du combat et s’approche des mains. Le geste raconte le moment où le porteur aurait pu agir autrement.
+**En jeu.** Les [cinq tableaux du journal](../assets/journal.webp) suivent les souvenirs de la Cité aux Archives. Ils font partie des [362 éléments répartis sur 23 fichiers WebP](PROGRESSION.md#inventaire-artistique). La caméra quitte la vue du combat et s’approche des mains. Le geste raconte le moment où le porteur aurait pu agir autrement.
 
 1. **Le Guetteur sans cloche.** Le Guetteur s’agrippe à la corde. Les maisons de la rue effacée reparaissent dans la cloche.
 2. **L’Éclaireuse des racines.** Vue depuis la souche la plus basse. Une main noue un ruban à l’envers pour ceux qui ne volent pas.
@@ -226,9 +260,11 @@ Le monde est un théâtre vu d’en haut. Un plancher porte les règles, les act
 
 ### Animation et son
 
-**En jeu.** Les 40 poses montrent chaque visage de face, en marche, à l’attaque, de dos et de profil. Le profil se retourne par symétrie. La visée se lit sur une flèche. Des marques au sol annoncent les attaques dangereuses.
+**En jeu.** Les huit formes disposent de **216 poses**, soit 27 par forme. Les planches de [déplacement](../assets/stride.webp) et de [combat](../assets/duel.webp) prolongent le geste dans les différentes directions. Pendant une frappe, le bras se lève, l’arme touche et le corps retrouve son appui. Pendant la transformation, l’ancien visage se détache avant l’apparition du suivant. La visée se lit sur une flèche.
 
-**À animer.** Privilégier la marche dans quatre directions, l’anticipation, l’impact, la récupération et la rupture de chaque visage. Fixer le pivot au contact des pieds. Même sur un costume asymétrique, le côté de l’arme et la direction réelle du coup doivent s’accorder. Pour un gardien, dessiner l’anticipation avant les effets de particules. Une charge doit se lire sur une capture fixe prise juste avant le départ.
+**En jeu.** Chaque gardien change d’apparence en entrant dans sa [deuxième](../assets/ascended.webp) puis sa [troisième forme](../assets/crowned.webp). Les marques au sol annoncent les attaques dangereuses. Après le Palais, les [huit bâtiments des lendemains](../assets/rebirth.webp) réunissent la maison d’Éloi et les sept refuges.
+
+**À éprouver.** Vérifier les appuis pendant la marche, l’impact, la récupération et la rupture de chaque visage. Même sur un costume asymétrique, le côté de l’arme et la direction réelle du coup doivent s’accorder. Pour un gardien, l’anticipation doit se lire avant les effets de particules. Une charge doit rester reconnaissable sur une capture fixe prise juste avant le départ.
 
 **En jeu.** L’ambiance sonore évolue selon la région. Dans la Cité, la résonance du carillon et le froissement du billet accompagnent les deux gestes. Les huit dons ont une signature synthétisée. L’Horloger produit une impulsion très brève qui descend. La Phalène s’élève dans l’aigu. Le Colosse descend dans le grave. Ces écarts de durée et de hauteur donnent une première piste pour distinguer les visages à l’oreille.
 
@@ -236,9 +272,11 @@ Le monde est un théâtre vu d’en haut. Un plancher porte les règles, les act
 
 ## 7. Quand considérer une extension comme livrée
 
+Dans l’édition 1.4.0, le [registre de progression](PROGRESSION.md) compte **36 critères de production livrés sur 40**. Les compteurs de la partie suivent séparément les 37 étapes de campagne et les sept refuges des lendemains.
+
 Pour chaque scène proposée, conserver une preuve jouable de l’entrée, du choix et du retour. Une illustration livrée valide l’image, une réplique dans ce cahier valide l’écriture. Il reste à démontrer l’effet dans le monde, sa persistance, la réaction après la fin et le fonctionnement avec les commandes du jeu.
 
-La Cité relie désormais la fenêtre éteinte, la corde, les deux témoins et les trois retours racontés à la porte. Pour la suite, observer ce que comprennent les joueurs des deux inscriptions. Leur confier ensuite les gestes de la relève, du loquet ou de l’appel. Étendre aux autres régions les gestes qui ont été compris sans explication extérieure.
+La Cité relie désormais la fenêtre éteinte, la corde, les deux témoins et les trois relèves jouables. Pour la suite, observer ce que comprennent les joueurs des deux inscriptions en découvrant une enseigne ailleurs dans le monde. Vérifier si le premier trajet à pied sur la passerelle de Sève leur donne envie de chercher ce qui a changé dans les autres régions.
 
 ### Références de continuité
 

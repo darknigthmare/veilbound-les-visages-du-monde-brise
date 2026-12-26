@@ -1,7 +1,7 @@
 VEILBOUND — Les Visages du Monde Brisé
 ======================================
 
-VERSION 1.3.0 — CAMPAGNE COMPLÈTE, MOBILE ET HORS LIGNE
+VERSION 1.4.0 — CAMPAGNE COMPLÈTE, MOBILE ET HORS LIGNE
 
 VERSION EN LIGNE
 https://veilbound-les-visages-du-monde-bris.vercel.app
@@ -28,13 +28,20 @@ CONTENU
 - Atlas illustré de 37 étapes, objectifs, tutoriels, pause, game over et sauvegarde automatique.
 - 3 conclusions différentes après le combat final.
 - 5 témoignages facultatifs à retrouver avec les masques et les souvenirs associés.
-- 166 images sur 17 planches intégrées, dont 40 poses pour les huit formes.
+- 362 images sur 23 planches intégrées, dont 216 poses pour les huit formes.
 - Sept ambiances et des marques au sol pour anticiper les salves et les charges.
 - La treizième maison à découvrir après le témoignage de la Sentinelle dans la Cité.
 - Suivi du développement dans docs/PROGRESSION.md et bible dans docs/BIBLE_JEU.md.
 - Clavier, manette et commandes tactiles.
 
-COMMANDES CLAVIER
+LES LENDEMAINS
+Après la fin, revenez auprès de Lise dans l’Atelier. Suivez les indices de
+l’Atlas pour rétablir les sept refuges en 21 gestes. Revenez à la Tisseuse
+une fois les sept chantiers achevés. Les 37 étapes restent indépendantes.
+
+COMMANDES CLAVIER PAR DÉFAUT
+Depuis le titre ou la pause, ouvrez COMMANDES pour agrandir les textes,
+réduire le mouvement ou réattribuer les touches d’action et les visages.
 - Déplacement : ZQSD / WASD / flèches
 - Attaque : Espace ou J
 - Pouvoir du masque : Maj ou K

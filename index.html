@@ -36,6 +36,50 @@
       <span>VEILBOUND se joue en paysage pour garder le monde et ses textes lisibles.</span>
     </aside>
   </main>
+  <dialog id="settings" aria-labelledby="settings-title">
+    <header>
+      <h2 id="settings-title">Commandes</h2>
+      <button type="button" id="settings-back">‹ Retour</button>
+    </header>
+    <nav aria-label="Réglages">
+      <button type="button" data-page="reading" aria-pressed="true">Lecture</button>
+      <button type="button" data-page="keys" aria-pressed="false">Touches</button>
+      <button type="button" data-page="masks" aria-pressed="false">Visages</button>
+    </nav>
+    <div id="settings-scroll">
+      <section id="settings-reading" aria-label="Lecture et mouvement">
+        <div class="setting-grid">
+          <button type="button" id="large-text" aria-pressed="false">Grands caractères</button>
+          <button type="button" id="reduce-motion" aria-pressed="false">Mouvement réduit</button>
+        </div>
+        <p>Les grands caractères agrandissent les récits, les choix et les aides. Le mouvement réduit atténue les secousses et affiche les répliques d’un seul coup.</p>
+        <h3>Explorer Velmora</h3>
+        <p>Déplacez-vous avec les flèches, le stick ou le joystick tactile. Utilisez AGIR pour parler ou franchir un portail. Ouvrez CARTE pour retrouver votre objectif et PAUSE puis SOUVENIRS pour relire le journal.</p>
+        <p>Sur manette, A / Croix attaque, X / Carré lance le don, B / Rond esquive et Y / Triangle interagit. Start ouvre la pause, Select ouvre l’atlas. Sur écran tactile, utilisez ATQ, DON, ESQ et AGIR.</p>
+        <p>Une esquive juste avant l’impact rend 12 points de stabilité et réduit de moitié le délai de la prochaine esquive.</p>
+      </section>
+      <section id="settings-keys" aria-label="Touches de jeu" hidden>
+        <p>Choisissez une action pour changer ses touches. Les flèches, Entrée et Échap restent disponibles pour naviguer, valider et revenir.</p>
+        <div class="setting-grid" id="key-list"></div>
+      </section>
+      <section id="settings-masks" aria-label="Raccourcis des visages" hidden>
+        <p>Maintenez la touche de la roue pour voir les raccourcis. Parcourez les visages acquis avec la molette, LB / RB ou les boutons VISAGE.</p>
+        <div class="setting-grid" id="mask-list"></div>
+      </section>
+      <section id="settings-capture" aria-labelledby="capture-title" hidden>
+        <h3 id="capture-title" tabindex="-1"></h3>
+        <p>Appuyez sur la nouvelle touche, ou choisissez-la dans la liste. Échap annule la modification.</p>
+        <label for="key-picker">Nouvelle touche</label>
+        <select id="key-picker"></select>
+        <button type="button" id="key-apply">Attribuer</button>
+        <button type="button" id="key-cancel">Annuler</button>
+      </section>
+    </div>
+    <footer>
+      <p role="status" id="settings-status" aria-live="polite"></p>
+      <button type="button" id="settings-reset">Rétablir les touches</button>
+    </footer>
+  </dialog>
   <section id="accessible-interface" class="sr-only" aria-label="Interface textuelle de VEILBOUND">
     <h1 id="screen-title">VEILBOUND</h1>
     <p id="game-help">Utilisez les boutons ci-dessous ou le clavier. Le statut décrit l’objectif, le visage porté et la progression.</p>

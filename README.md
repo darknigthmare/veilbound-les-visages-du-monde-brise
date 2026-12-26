@@ -4,7 +4,7 @@
 
 ![L’Anonyme et le fil doré](assets/dusk.webp)
 
-**Édition 1.3.0 · Sauvegarde v2 avec migration v1**
+**Édition 1.4.0 · Sauvegarde v2 avec migration v1**
 
 La Cité ne laisse entrer que ses gardes. Les morts des Archives ne parlent qu’à leurs semblables. Votre visage a disparu, et c’est précisément ce qui vous permet d’en porter plusieurs. Recousez les cinq Sceaux de Velmora et décidez qui aura le droit de choisir son rôle.
 
@@ -22,12 +22,21 @@ Les huit portraits accompagnent les conversations. En pause, le panorama rappell
 
 Les traits fléchés marquent la direction des tirs et des charges. Dans une zone d’impact, le cercle clair rejoint le bord au moment du coup. Le son d’ambiance s’efface pendant la menace. Lancez une esquive dans les 120 millisecondes qui précèdent un coup pour regagner jusqu’à 12 de stabilité et diviser par deux le délai restant. Une pression d’attaque jusqu’à 140 millisecondes avant la fin d’une récupération est retenue.
 
-## Deux mesures de progression
+Au début du combat, retenez la consigne du gardien. L’adversaire change de forme aux deux tiers puis au tiers de sa vie. La seconde volée du Maréchal vous suit, la Biche change d’axe et le Prince peut charger depuis son reflet. Vous gardez la main pendant chaque métamorphose.
+
+## Après le Palais
+
+Retrouvez Lise dans l’Atelier et lisez l’ordre à gauche du métier en Garde-Cloche. Une fois redevenu Anonyme, défaites le nœud à droite. Votre premier refuge ouvre ses portes. Dans la Cité, la relève attend votre décision pour Éloi. À chaque halte, reposez-vous pour y fixer votre prochain réveil. Une fois les sept maisons allumées, revenez voir la Tisseuse.
+
+## Lire la progression
 
 - **Votre partie** se consulte dans l’Atlas avec M ou CARTE. Les 37 étapes comprennent sept masques, sept éveils, six gardiens, cinq souvenirs, onze coffres et une décision finale. Une seule des trois fins suffit. Les cinq témoignages restent facultatifs.
-- **Le développement** se mesure avec les [40 critères de la bible](docs/PROGRESSION.md). La version 1.3.0 en remplit 34 sur 40 (85 %). Cinq sont partiels, un reste à faire. Les 166 images des 17 fichiers WebP comprennent 40 poses. Les cycles complets à quatre orientations restent au programme.
+- **Les Lendemains** ajoutent 21 gestes et sept refuges comptés à part. Les sept habitants, les itinéraires et les enseignes évoluent avec vos choix.
+- **Le développement** se mesure avec les [40 critères de la bible](docs/PROGRESSION.md). La version 1.4.0 en remplit 36 sur 40 (90 %). Quatre restent partiels. Les 362 images des 23 fichiers WebP comprennent 216 poses pour les huit formes.
 
 ## Commandes
+
+Depuis le titre ou la pause, choisissez **Commandes**. L’onglet Lecture propose les grands caractères et le mouvement réduit. Dans Touches ou Visages, sélectionnez une action puis appuyez sur la nouvelle touche ou choisissez-la dans la liste. Une touche déjà prise est signalée. Le tableau indique les valeurs initiales.
 
 | Action | Clavier | Manette | Tactile paysage |
 |---|---|---|---|
@@ -46,7 +55,7 @@ Utilisez les flèches pour sélectionner une région de l’Atlas. Les régions 
 
 ## Sauvegarde et hors connexion
 
-Le jeu enregistre les jalons, les objets, les transformations du terrain, les choix et les points de couture dans le stockage local du navigateur. La reprise replace le personnage au dernier seuil ou miroir valide. Le jeu conserve une copie précédente et lit les anciennes parties v1. Une alerte signale les échecs d’écriture. Le son est mémorisé séparément.
+Le jeu enregistre les jalons, les objets, les transformations du terrain, les choix et les points de couture dans le stockage local du navigateur. La reprise replace le personnage au dernier seuil, miroir ou refuge valide. Le jeu conserve une copie précédente et lit les anciennes parties v1. Une alerte signale les échecs d’écriture. Le son est mémorisé séparément.
 
 Gardez le même profil et la même adresse. L’application Web et le fichier autonome utilisent des espaces de stockage différents. Le stockage des fichiers locaux dépend du navigateur. La suppression des données du site efface aussi les parties.
 

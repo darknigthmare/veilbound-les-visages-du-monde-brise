@@ -1,6 +1,6 @@
 # VEILBOUND — Les Visages du Monde Brisé · Bible du jeu
 
-Édition 1.3.0 · Texte initial du 13 décembre 2026, révisé à partir du moteur de jeu.
+Édition 1.4.0 · Texte initial du 13 décembre 2026, révisé à partir du moteur de jeu.
 
 [Avancement du développement et critères de validation](PROGRESSION.md) · [Velmora, le jour où la cloche a menti](VELMORA.md) · [Commandes et installation](../README.md)
 
@@ -105,6 +105,14 @@ Les trois décisions sont proposées après la défaite du Conservateur, quels q
 
 Une fois l’inscription choisie, examiner à nouveau la porte de la treizième maison après le Palais. Dans **Libérer**, deux volontaires se relaient. Dans **Briser**, la voyageuse apprend à lever le loquet et montre le geste à un enfant. Dans **Garder**, le masque refuse le garde et la Sentinelle ouvre pour entendre son appel. Chacune de ces scènes tient compte de ce que la voyageuse sait d’Éloi. Changer la conclusion au Palais conserve le lieu de l’inscription.
 
+### Les Lendemains
+
+Après avoir choisi un dénouement, retournez à l’Atelier. Lise a trouvé un ordre près du métier. Pourquoi attacher les masques de sorte que seule une autre main puisse les retirer ? Il faut le lire en Garde, puis défaire le nœud en Anonyme. L’apprentie crée une attache dont chacun peut se libérer. Le premier refuge est né.
+
+Chaque région a son chantier, son habitant et son bâtiment. Sur une partie, 21 gestes ouvrent sept refuges. Leur compteur dans l’Atlas reste indépendant des 37 étapes de campagne. La Cité attend la décision pour Éloi. Cette décision détermine l’adresse de la loge et le signe des sept maisons. La fin détermine les gestes de la relève, les histoires des habitants et les emblèmes des refuges. En Forêt, le choix du passage fixe le tracé du pont. Aux Archives, on décide du sort du premier livre. Chaque habitant change de place une fois son métier retrouvé.
+
+Les actions sauvegardées ne se règlent qu’une fois. Chaque bâtiment rend un éclat à l’ouverture. S’y reposer restaure vie et stabilité, guérit le poison et fixe le point de réveil. Quatre passages restent ouverts et la galerie du Palais donne accès à un portail de retour. La Tisseuse attend alors le joueur pour refermer l’histoire. Le [cahier de Velmora](VELMORA.md) donne le parcours détaillé et les choix locaux.
+
 ## 6. Combat et conception des zones
 
 Les ennemis combinent projectiles et effets d’état. Les six boss constituent les jalons majeurs. Une attaque dangereuse doit être annoncée et posséder une réponse disponible au moment de la rencontre. Un boss ne doit pas exiger une forme que le parcours n’a pas encore donnée.
@@ -117,21 +125,40 @@ Les neuf familles d’ennemis ordinaires ont des portées et cadences distinctes
 
 La visée se verrouille avant le départ du coup. Les projectiles simples laissent 360 ms, les salves 420 ms. Le premier coup évité dans les 120 premières millisecondes d’une esquive rapporte jusqu’à 12 de stabilité et réduit de moitié le délai d’esquive restant. Un sol dangereux ou une invulnérabilité préexistante ne rapporte rien. La frappe suivante peut être préparée 140 ms avant la fin d’une récupération. L’ouverture d’un menu efface cette intention.
 
+### Ce que perd un gardien
+
+À l’entrée, chaque gardien présente une première pose et un indice tactique pendant 2,9 secondes. On peut passer cette introduction. Aux deux tiers puis au tiers de vie, la nouvelle silhouette remplace la précédente en 1,28 seconde. Le joueur reste libre de bouger et de frapper. Les nouvelles attaques reviennent après trois motifs ordinaires. Les marques au sol et le bandeau donnent la direction à prendre.
+
+| Gardien | Forme II | Forme III | Réponse |
+|---|---|---|---|
+| Maréchal | Le carillon lance six puis sept tirs décalés | La treizième cloche réoriente la seconde volée | Traverser un intervalle, puis se déplacer encore |
+| Biche | Les bois d’orage posent une ligne de foudre | La foudre croisée reprend la dernière position sur l’autre axe | Changer d’axe après le premier éclair |
+| Chœur | Le duo des noyés frappe deux fois | Les trois souffles suivent trois positions successives | Avancer sans repasser sur ses traces |
+| Mère | Les marteaux frappent de part et d’autre | Le cœur du four vise ensuite le centre | Quitter le milieu après l’impact des flancs |
+| Prince | Le double échange sa place avec le Prince | Le nom usurpé lance le reflet à la charge | Regarder d’où part la seconde attaque |
+| Conservateur | La sentence dresse une rangée de lames | Le visage unique referme le passage | Traverser puis changer de côté. Les lames et éclats de dernière phase retirent huit points de stabilité sur impact |
+
+La défaite ou une reprise avant la victoire renvoie au dernier point de couture ou au seuil. Le gardien recommence sous sa première forme. Une victoire enregistrée reste acquise. Les [tests des gardiens](../tests/guardian-phases.test.mjs) couvrent les transitions et des trajectoires d’évitement en conditions contrôlées.
+
 ## 7. Direction visuelle, son et interface
 
 La direction historique proposée reprend les codes d’un théâtre gothique où les masques sont expressifs, les costumes identifiables et les lieux marqués par leur fonction. Le rendu actuel reste celui d’un jeu 2D. Une future version 3D serait un chantier distinct.
 
 **Critères artistiques proposés.** Chaque forme doit se distinguer par sa silhouette et sa gestuelle. La stabilité doit rester lisible et les portes identitaires reconnaissables. Un effet de transformation doit laisser voir les projectiles.
 
-Les huit formes ont chacune cinq poses dessinées, de face, en marche, à l’attaque, de dos et de profil. Le profil s’inverse pour les deux directions latérales. Une flèche indique la visée et des marques au sol annoncent les attaques dangereuses. Les cycles complets dans quatre directions restent à dessiner.
+Les huit formes ont chacune 27 poses dessinées. Le moteur distingue huit directions avec cinq angles peints et trois directions en miroir. Les pas dépendent de la distance parcourue. La frappe garde la direction choisie au départ. L’esquive marque le départ et la réception. Le changement de visage conserve un temps l’ancien masque puis le fil se resserre autour du nouveau. Une flèche indique la visée et les marques au sol restent prioritaires.
 
-Le journal associe à chaque souvenir une des [cinq peintures](../assets/journal.webp), de la corde du Guetteur au livre du Prince. Chaque tableau montre un geste. Le texte en donne le contexte et le témoignage facultatif en révèle une conséquence. Les [166 éléments répartis sur 17 fichiers WebP](PROGRESSION.md#inventaire-artistique) comprennent ces cinq scènes et les 40 poses.
+Le climat suit le temps de jeu. Des filaments traversent l’Atelier, la pluie tombe sur la Cité, les feuilles quittent la Forêt, la brume couvre les Marais. La Forge rejette des braises, les Archives perdent des feuillets et des pétales tombent au Palais. Les roseaux et les branches suivent le vent. Le terrain mouillé reflète les silhouettes, les pas troublent l’eau. Les projectiles éclairent le sol. Les effets atmosphériques s’atténuent pendant les dangers et le temps s’apaise après chaque reconstruction.
 
-Le moteur Web Audio synthétise les pas, attaques, impacts, dons et signaux d’interface. L’ambiance sonore évolue selon la région. Dans la Cité, le carillon résonne quand le Garde sonne et le billet de la Corneille produit un froissement. Le dialogue décrit les deux gestes même si le son est coupé. Chaque don possède un timbre propre, obtenu en combinant une onde et un bruit filtré. La reconnaissance des huit sons à l’aveugle reste à tester. Le choix de couper le son est local et persistant. Le [cahier d’auteur](VELMORA.md) propose des animations de marche et de combat directionnelles. Le [suivi du développement](PROGRESSION.md) distingue les illustrations, les poses et les animations restant à produire.
+Le journal associe à chaque souvenir une des [cinq peintures](../assets/journal.webp), de la corde du Guetteur au livre du Prince. Chaque tableau montre un geste. Le texte en donne le contexte et le témoignage facultatif en révèle une conséquence. Les [362 éléments répartis sur 23 fichiers WebP](PROGRESSION.md#inventaire-artistique) comprennent ces cinq scènes et les 216 poses.
+
+Le moteur Web Audio synthétise les pas, attaques, impacts, dons et signaux d’interface. L’ambiance sonore évolue selon la région. Dans la Cité, le carillon résonne quand le Garde sonne et le billet de la Corneille produit un froissement. Le dialogue décrit les deux gestes même si le son est coupé. Chaque don possède un timbre propre, obtenu en combinant une onde et un bruit filtré. La reconnaissance des huit sons à l’aveugle reste à tester. Le choix de couper le son est local et persistant. L’[inventaire](ILLUSTRATIONS.md) précise comment les poses forment les animations.
 
 ## 8. Contrôles et persistance
 
-Les touches 1 à 8 donnent un accès direct aux formes acquises. La molette, les boutons d’épaule de la manette et les commandes tactiles de visage permettent de les parcourir. Sur téléphone, le jeu privilégie le paysage. Une interface textuelle expose les actions des menus et le statut du joueur. La navigation spatiale et les performances sur appareils physiques demandent des essais dédiés.
+Par défaut, les touches 1 à 8 donnent un accès direct aux formes acquises. La molette, les boutons d’épaule de la manette et les commandes tactiles de visage permettent de les parcourir. Sur téléphone, le jeu privilégie le paysage. Une interface textuelle expose les actions des menus et le statut du joueur. La navigation spatiale et les performances sur appareils physiques demandent des essais dédiés.
+
+Depuis le titre ou la pause, **Commandes** permet d’agrandir le texte, de réduire les mouvements et de réattribuer séparément les touches d’action et les huit visages. Le sélecteur tactile permet aussi de définir les touches. Un conflit laisse le réglage précédent en place. Le retour aux affectations par défaut demande une confirmation. Les préférences sont conservées dans `veilbound_controls_v1`, indépendamment de la campagne et du son.
 
 La sauvegarde automatique intervient après changements de zone, masques, améliorations, objets importants et boss. Le schéma 2 utilise `veilbound_save_v2` et sa copie `veilbound_save_v2_backup`. Le jeu peut migrer une partie `veilbound_save_v1`. Il restaure le point de couture valide de la zone ou son entrée, les formes acquises, les modifications de terrain et les récompenses obtenues. Une introduction interrompue reprend sur la diapositive enregistrée. La progression reste liée au navigateur, au profil et à l’origine du jeu.
 
@@ -141,7 +168,7 @@ La quête de la Cité utilise le même schéma. Les conditions sont `flags.boss_
 
 La documentation relie chaque forme à ses obstacles et cartographie les sept zones et les retours. Toute modification d’un gardien, d’un Sceau ou d’une fin doit aussi préciser ses effets à la reprise d’une sauvegarde.
 
-Les [tests de campagne](../tests/campaign-runtime.test.mjs) sollicitent le moteur avec des entrées contrôlées. Ils couvrent notamment les transitions entre régions, la réparation du pont, la rupture près des obstacles, la reprise après victoire et les trois conclusions. Le jeu prend en compte la préférence de mouvement réduit pour limiter les secousses et le voile rouge de dégâts. Le remappage et la taille de texte réglable restent des pistes distinctes.
+Les [tests de campagne](../tests/campaign-runtime.test.mjs) sollicitent le moteur avec des entrées contrôlées. Ils couvrent notamment les transitions entre régions, la réparation du pont, la rupture près des obstacles, la reprise après victoire et les trois conclusions. Le jeu prend en compte la préférence de mouvement réduit pour limiter les secousses et le voile rouge de dégâts. Les [tests d’accessibilité](../tests/accessibility.test.mjs) vérifient les commandes et les préférences. Les [tests de reconstruction](../tests/aftermath.test.mjs) suivent les décisions et la reprise aux refuges.
 
 Les [tests de la treizième maison](../tests/house.test.mjs) couvrent les deux ordres de découverte, l’attente, une sauvegarde pendant le choix, la reprise après confirmation et les six combinaisons entre inscription et conclusion. Ils vérifient aussi que la faveur de la Contrebandière reste unique et que l’Atlas garde ses 37 étapes.
 

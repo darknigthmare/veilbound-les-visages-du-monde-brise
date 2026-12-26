@@ -1,10 +1,10 @@
-# Inventaire des images de Velmora · 1.3.0
+# Inventaire des images de Velmora · 1.4.0
 
-Le [catalogue de l’édition 1.3.0](PROGRESSION.md) compte **166 éléments dans 17 fichiers WebP**, dont **40 poses** des huit formes jouables. Aux 109 images de la 1.2.0 s’ajoutent le nouveau tableau d’accueil, 16 vues de dos et de profil, 16 monuments, 16 ornements et 8 portraits de dialogue. Chaque case compte une fois, même si le moteur la retourne ou la réemploie. Les deux icônes PNG de l’application reprennent le masque de l’Anonyme et sont exclues de ce décompte.
+Le [catalogue de l’édition 1.4.0](PROGRESSION.md) compte **362 éléments dans 23 fichiers WebP**, dont **216 poses** des huit formes jouables. Aux 166 cases de la 1.3.0 s’ajoutent 176 poses, douze métamorphoses de gardiens et huit bâtiments. Chaque case compte une fois, même si le moteur la retourne ou la réemploie. Les deux icônes PNG de l’application reprennent le masque de l’Anonyme et sont exclues de ce décompte.
 
 Les illustrations originales ont été générées avec ImageGen, puis assemblées et conditionnées en WebP. La grille de chaque fichier reprend `ART_GRID` dans [game.js](../game.js). Les colonnes précèdent les rangées. L’indice zéro désigne la case supérieure gauche. On avance vers la droite puis à la ligne suivante.
 
-## Les 17 planches
+## Les 23 planches
 
 | Fichier | Grille | Cases | Taille d’une case en pixels | Contenu et usage |
 |---|---|---:|---|---|
@@ -25,10 +25,16 @@ Les illustrations originales ont été générées avec ImageGen, puis assemblé
 | [cinema](../assets/cinema.webp) | 1 × 4 | 4 | 1 086 × 362 | Prologue. Effacement, Conservateur, Anonyme et Tisseuse |
 | [journal](../assets/journal.webp) | 1 × 5 | 5 | 800 × 240 | Souvenirs du Guetteur, de l’Éclaireuse, de la Nageuse, du Fondeur et du Prince |
 | [ends](../assets/ends.webp) | 1 × 3 | 3 | 1 024 × 512 | Épilogues des choix Libérer, Briser et Garder |
+| [bearings](../assets/bearings.webp) | 4 × 4 | 16 | 176 × 176 | Appuis diagonaux sud-est et nord-est |
+| [stride](../assets/stride.webp) | 8 × 10 | 80 | 160 × 160 | Pas et impulsion par angle |
+| [duel](../assets/duel.webp) | 8 × 10 | 80 | 160 × 160 | Arme levée, impact ou suspension du rituel |
+| [ascended](../assets/ascended.webp) | 3 × 2 | 6 | 320 × 320 | Formes intermédiaires des gardiens dans l’ordre des régions |
+| [crowned](../assets/crowned.webp) | 3 × 2 | 6 | 320 × 320 | Formes finales dans le même ordre |
+| [rebirth](../assets/rebirth.webp) | 4 × 2 | 8 | 256 × 256 | Sept refuges et la maison d’Éloi éclairée |
 
 ## Orienter les huit formes
 
-La constante `MASK_ORDER` donne le même indice de forme de 0 à 7 pour les deux planches du personnage et les huit portraits. La première rangée de chaque groupe contient l’Anonyme, le Garde-Cloche, la Corneille Voleuse et la Phalène Lunaire. La seconde contient le Crapaud des Profondeurs, le Colosse de Cendre, l’Horloger Fendu et le Spectre des Archives.
+La constante `MASK_ORDER` donne le même indice de forme de 0 à 7 sur les planches du personnage. Quand la grille compte quatre colonnes, la première rangée de chaque groupe contient l’Anonyme, le Garde-Cloche, la Corneille Voleuse et la Phalène Lunaire. La seconde contient le Crapaud des Profondeurs, le Colosse de Cendre, l’Horloger Fendu et le Spectre des Archives.
 
 | Vue | Planche | Indices | Exemple pour la Corneille |
 |---|---|---|---|
@@ -39,9 +45,13 @@ La constante `MASK_ORDER` donne le même indice de forme de 0 à 7 pour les deux
 | Profil droit | `compass` | 8 à 15 | 10 |
 | Profil gauche | `compass` retournée horizontalement | 8 à 15 | 10 en miroir |
 
-Dans `drawPlayer`, l’angle de frappe prime sur la direction de la ruée, puis sur l’orientation du personnage. Les diagonales à 45° utilisent le profil. La pointe claire conserve l’angle exact. Au repos dans l’Atelier, le personnage revient de face sans changer la direction de la prochaine attaque. Vers le bas, la course alterne avec le repos. Vers le haut, le moteur retourne périodiquement la vue de dos pendant la marche. Le mouvement réduit désactive ce balancement et la traînée de ruée.
+Dans `Player.motionPose`, la ruée conserve son cap et l’attaque conserve la visée de la frappe. Le choix de la pose suit l’octant le plus proche. La portée du coup et la pointe claire utilisent l’angle exact. Au repos dans l’Atelier, l’Anonyme regarde le joueur.
 
-Les vues de dos et de côté disposent chacune d’une seule pose dessinée par forme. La frappe dans ces directions conserve cette pose et ajoute l’effet d’attaque orienté. Les cycles complets de marche et de frappe dans les quatre directions restent à produire.
+Pour `stride` et `duel`, la colonne correspond à la forme. Les cinq paires de rangées couvrent le sud, le sud-est, l’est, le nord-est et le nord. Un miroir fournit les trois autres angles. Dans chaque paire, le pas et l’impulsion alternent sur `stride`. Les appuis de `actors`, `compass` et `bearings` les séparent. Le cycle suit la distance réellement parcourue, y compris au contact d’un mur.
+
+La première rangée de chaque paire de `duel` arme le coup. La deuxième montre son impact, sauf au sud où `actors` contient déjà cette pose. Les cases 8 à 15 de `duel` servent donc à la suspension du changement de masque. L’ancien visage se soulève, le nouveau apparaît de face au centre du fil et repart dans la direction choisie. La ruée comporte une impulsion, un vol et une réception. En mouvement réduit, le coup, le cap et la forme restent lisibles sans la traînée, le soulèvement ni les battements de marche.
+
+La végétation de bordure suit le vent de la région. Les reflets des décors et du héros utilisent le même dessin que l’objet sur la rive, limité au contour des cases d’eau. Les ombres s’orientent en fonction du porteur et les projectiles éclairent le sol. Les animations du climat reposent sur le temps de jeu. Le mouvement réduit les fige.
 
 ## Repères du décor
 

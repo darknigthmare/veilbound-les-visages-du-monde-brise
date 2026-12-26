@@ -146,3 +146,81 @@ canvas:focus-visible { outline: 3px solid var(--gold); outline-offset: -3px; }
   .loading { transition: none; }
   #touch-controls button:active { transform: none; }
 }
+
+body[data-reduce-motion="true"] .loading { transition: none; }
+body[data-reduce-motion="true"] #touch-controls button:active { transform: none; }
+body[data-large-text="true"] #accessible-interface { font-size: 1.3rem; }
+#settings {
+  --gutter: clamp(14px, 3vw, 36px);
+  width: min(940px, calc(100vw - 32px));
+  height: min(710px, calc(100dvh - 44px));
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: 1px solid #ae8350;
+  border-radius: 12px;
+  background: linear-gradient(115deg, #211c2c, #100e19 64%);
+  color: #f5e8d5;
+  box-shadow: 0 16px 70px #000b, inset 0 0 50px #100b19;
+  font: clamp(16px, 1.5vw, 19px)/1.44 Georgia, serif;
+  overflow: hidden;
+}
+#settings::backdrop { background: #070610b8; }
+#settings[open] { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; }
+body[data-large-text="true"] #settings { font-size: clamp(20px, 1.9vw, 24px); }
+#settings header, #settings footer, #settings nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px var(--gutter);
+}
+#settings h2, #settings h3, #settings p { margin: 0; }
+#settings h2 { font-size: 1.5em; letter-spacing: .04em; font-weight: normal; color: #ffda99; }
+#settings h3 { margin-top: .8em; color: #ffdb9a; font-size: 1.15em; }
+#settings nav { padding-top: 0; border-bottom: 1px solid #91714d75; }
+#settings nav button { flex: 1; }
+#settings button, #settings select {
+  min-height: 44px;
+  padding: .36em .74em;
+  border-radius: 7px;
+  border: 1px solid #8a7266;
+  font: inherit;
+  color: #fff3da;
+  background: #2a2435;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+#settings button:hover { border-color: var(--gold); }
+#settings button[aria-pressed="true"] { color: #ffebbc; border-color: #eec877; background: #50383c; box-shadow: inset 0 -3px #ffd486; }
+#settings-reading button[aria-pressed="true"]::before { content: "✓ "; }
+#settings :focus-visible { outline: 3px solid #ffe6aa; outline-offset: 2px; }
+#settings-scroll { padding: 16px var(--gutter); overflow: auto; overscroll-behavior: contain; scroll-padding: 12px; }
+#settings-scroll p { margin: .6em 0; max-width: 70ch; }
+#settings-scroll p:first-child { margin-top: 0; }
+#settings .setting-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px 14px; }
+#settings [data-bind] { display: flex; align-items: center; justify-content: space-between; gap: .6em; text-align: left; }
+#settings kbd { font: 600 .86em/1.35 system-ui, sans-serif; color: #ffda8b; text-align: right; }
+#settings footer { border-top: 1px solid #91714d75; background: #14111c; }
+#settings-status { font: .88em/1.32 system-ui, sans-serif; color: #ffe0a2; }
+#settings footer button { flex-shrink: 0; }
+#settings-capture label { display: block; margin: .6em 0; }
+#settings-capture button { margin: .2em; }
+@media (max-height: 550px) {
+  #settings {
+    height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 6px);
+    width: calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 12px);
+    top: calc(env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
+  #settings header, #settings nav, #settings footer { padding-block: 4px; }
+  #settings-scroll { padding-block: 8px; }
+  #settings h2 { font-size: 1.16em; }
+  #settings button, #settings select { padding: .16em .5em; }
+  #settings-capture h3 { margin-top: 0; }
+  #settings-capture label { display: inline-block; }
+}
+@media (max-width: 740px) {
+  #settings .setting-grid { grid-template-columns: minmax(0, 1fr); }
+  #settings footer button { max-width: 42%; }
+  #settings nav button { padding-inline: 3px; }
+}

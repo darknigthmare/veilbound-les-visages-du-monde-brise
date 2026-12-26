@@ -11,19 +11,21 @@ const W = canvas.width;
 const H = canvas.height;
 const TILE = 40;
 const TAU = Math.PI * 2;
-const GAME_VERSION = '1.3.0';
+const GAME_VERSION = '1.4.0';
 const SAVE_VERSION = 2;
 const SAVE_KEY = 'veilbound_save_v2';
 const SAVE_BACKUP_KEY = 'veilbound_save_v2_backup';
 const LEGACY_SAVE_KEYS = ['veilbound_save_v1'];
 const PREFERENCES_KEY = 'veilbound_preferences_v1';
+const CONTROLS_KEY = 'veilbound_controls_v1';
 const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ?? false;
 
 // Grilles fixes. Un échec de décodage conserve les dessins de secours du moteur.
 const ART_GRID = {
   title:[1,1], cinema:[1,4], ends:[1,3], world:[2,4], journal:[1,5],
   actors:[4,6], foes:[4,4], items:[4,4], masks:[4,2], relics:[4,2],
-  floors:[4,2], walls:[4,2], dusk:[1,1], compass:[4,4], monuments:[4,4], ornaments:[4,4], voices:[4,2]
+  floors:[4,2], walls:[4,2], dusk:[1,1], compass:[4,4], monuments:[4,4], ornaments:[4,4], voices:[4,2],
+  bearings:[4,4], stride:[8,10], duel:[8,10], ascended:[3,2], crowned:[3,2], rebirth:[4,2]
 };
 const art = {};
 if (typeof Image !== 'undefined') {
@@ -361,8 +363,39 @@ class AudioEngine {
 }
 const audio = new AudioEngine();
 
+// Les codes physiques conservent les déplacements AZERTY et QWERTY.
+// Les flèches, Entrée et Échap restent utilisables même après une réaffectation.
+const CONTROL_KEYS = {
+  up:['Haut','KeyW','KeyZ'], down:['Bas','KeyS'], left:['Gauche','KeyA','KeyQ'], right:['Droite','KeyD'],
+  attack:['Attaque','Space','KeyJ'], power:['Don du masque','ShiftLeft','ShiftRight','KeyK'],
+  dash:['Esquive','KeyE','KeyL'], interact:['Interaction','KeyF'], map:['Atlas','KeyM'],
+  mute:['Son','KeyO'], pause:['Pause'], wheel:['Roue des masques','KeyR'],
+  'mask-prev':['Visage précédent','BracketLeft'], 'mask-next':['Visage suivant','BracketRight'],
+  ...Object.fromEntries(['Anonyme','Garde-Cloche','Corneille','Phalène','Crapaud','Colosse','Horloger','Spectre']
+    .map((label,i)=>['face'+i,[label,'Digit'+(i+1),'Numpad'+(i+1)]]))
+};
+const ALWAYS_KEYS = { up:'ArrowUp', down:'ArrowDown', left:'ArrowLeft', right:'ArrowRight', pause:'Escape', interact:'Enter' };
+const KEY_NAMES = {
+  Space:'Espace', ShiftLeft:'Maj G', ShiftRight:'Maj D', Escape:'Échap', Enter:'Entrée',
+  ArrowUp:'↑', ArrowDown:'↓', ArrowLeft:'←', ArrowRight:'→',
+  BracketLeft:'[', BracketRight:']', Comma:',', Period:'.', Slash:'/', Semicolon:';', Quote:"'", Backslash:'\\',
+  ...Object.fromEntries([...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(c=>['Key'+c,c])),
+  ...Object.fromEntries([...'1234567890'].flatMap(c=>[['Digit'+c,c],['Numpad'+c,'Pavé '+c]]))
+};
 class InputManager {
   constructor() {
+    this.largeText = false;
+    this.reducedMotion = prefersReducedMotion;
+    this.bindings = {};
+    try {
+      const saved = JSON.parse(localStorage.getItem(CONTROLS_KEY));
+      if (saved?.version === 1) {
+        this.largeText = saved.largeText === true;
+        if (typeof saved.reducedMotion === 'boolean') this.reducedMotion = saved.reducedMotion;
+        if (this.validBindings(saved.bindings)) this.bindings = saved.bindings;
+      }
+    } catch { /* Stockage privé ou illisible. Garder les réglages par défaut. */ }
+    this.refreshKeys();
     this.down = new Set();
     this.pressed = new Set();
     this.released = new Set();
@@ -377,6 +410,7 @@ class InputManager {
     const prevent = new Set(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' ']);
     window.addEventListener('keydown', e => {
       if(e.target!==document.body&&e.target!==canvas)return;
+      if(e.altKey||e.ctrlKey||e.metaKey||e.isComposing||e.repeat)return;
       audio.ensure();
       if (prevent.has(e.key)) e.preventDefault();
       if (!this.down.has(e.code)) this.pressed.add(e.code);
@@ -397,11 +431,70 @@ class InputManager {
     canvas.addEventListener('wheel', e => { e.preventDefault(); this.wheel += Math.sign(e.deltaY); }, { passive: false });
     window.addEventListener('blur', () => {
       this.down.clear();
+      this.endFrame();
       this.touchActions.clear();
       this.touchPressed.clear();
       this.touchMove.x = this.touchMove.y = 0;
     });
     this.setupTouch();
+  }
+  keysFor(action, bindings) {
+    const keys = bindings[action] ? [bindings[action]] : CONTROL_KEYS[action].slice(1);
+    // Garder le raccourci historique et reconnaître aussi la lettre M d’un clavier AZERTY.
+    if(action==='map'&&!bindings.map&&KEY_NAMES.Semicolon==='M'&&!Object.values(bindings).includes('Semicolon'))keys.unshift('Semicolon');
+    if (ALWAYS_KEYS[action]) keys.push(ALWAYS_KEYS[action]);
+    return keys;
+  }
+  validBindings(bindings) {
+    if (!bindings || typeof bindings !== 'object' || Array.isArray(bindings)) return false;
+    for (const [action, code] of Object.entries(bindings)) {
+      if (!Object.hasOwn(CONTROL_KEYS, action) || typeof code !== 'string' || !Object.hasOwn(KEY_NAMES, code)) return false;
+    }
+    const keys = Object.keys(CONTROL_KEYS).flatMap(name => this.keysFor(name, bindings));
+    return keys.length === new Set(keys).size;
+  }
+  refreshKeys() {
+    this.keys = Object.fromEntries(Object.keys(CONTROL_KEYS).map(name=>[name,this.keysFor(name,this.bindings)]));
+    document.body.dataset.largeText = String(this.largeText);
+    document.body.dataset.reduceMotion = String(this.reducedMotion);
+  }
+  label(action, all=false) {
+    const keys = this.keys[action];
+    return all ? keys.map(k=>KEY_NAMES[k]).join(' / ') : KEY_NAMES[keys[0]];
+  }
+  async localizeKeys() {
+    // Les codes physiques restent stables. Sur AZERTY, KeyM désigne par exemple la virgule.
+    try {
+      const layout = await navigator.keyboard?.getLayoutMap?.();
+      if (!layout) return;
+      for (const code of Object.keys(KEY_NAMES)) {
+        if (!code.startsWith('Key') && !['BracketLeft','BracketRight','Comma','Period','Slash','Semicolon','Quote','Backslash'].includes(code)) continue;
+        const label = layout.get(code);
+        if (label?.length === 1 && label.trim()) KEY_NAMES[code] = label===','?'Virgule':label.toLocaleUpperCase('fr');
+      }
+      this.refreshKeys();
+    } catch { /* Le navigateur peut interdire la lecture de la disposition clavier. */ }
+  }
+  assign(action, code) {
+    if (!Object.hasOwn(CONTROL_KEYS,action) || !Object.hasOwn(KEY_NAMES,code)) return 'Choisissez une lettre, un chiffre ou une touche de la liste.';
+    const fixed = Object.values(ALWAYS_KEYS).includes(code);
+    if (fixed) return 'Les flèches, Entrée et Échap sont réservées à la navigation.';
+    const taken = Object.keys(this.keys).find(other=>other!==action && this.keys[other].includes(code));
+    if (taken) return KEY_NAMES[code]+' est déjà utilisé pour « '+CONTROL_KEYS[taken][0]+' ». Choisissez une autre touche.';
+    this.bindings[action] = code;
+    this.refreshKeys();
+    return '';
+  }
+  saveControls() {
+    this.refreshKeys();
+    const { largeText, reducedMotion, bindings } = this;
+    try {
+      localStorage.setItem(CONTROLS_KEY, JSON.stringify({ version:1, largeText, reducedMotion, bindings }));
+      return true;
+    } catch { return false; }
+  }
+  directionPressed(...actions) {
+    return actions.some(name=>this.wasPressed(...this.keys[name]));
   }
   setPointer(e) {
     this.pointer.moved=e.pointerType==='mouse';
@@ -454,10 +547,10 @@ class InputManager {
   }
   axis() {
     let x = 0, y = 0;
-    if (this.down.has('KeyA') || this.down.has('KeyQ') || this.down.has('ArrowLeft')) x--;
-    if (this.down.has('KeyD') || this.down.has('ArrowRight')) x++;
-    if (this.down.has('KeyW') || this.down.has('KeyZ') || this.down.has('ArrowUp')) y--;
-    if (this.down.has('KeyS') || this.down.has('ArrowDown')) y++;
+    if (this.isDown(...this.keys.left)) x--;
+    if (this.isDown(...this.keys.right)) x++;
+    if (this.isDown(...this.keys.up)) y--;
+    if (this.isDown(...this.keys.down)) y++;
     if (this.gp) {
       const gx = Math.abs(this.gp.axes[0]) > .18 ? this.gp.axes[0] : 0;
       const gy = Math.abs(this.gp.axes[1]) > .18 ? this.gp.axes[1] : 0;
@@ -474,10 +567,6 @@ class InputManager {
   isDown(...codes) { return codes.some(c => this.down.has(c)); }
   wasPressed(...codes) { return codes.some(c => this.pressed.has(c)); }
   actionPressed(name) {
-    const map = {
-      attack: ['Space','KeyJ'], power: ['ShiftLeft','ShiftRight','KeyK'], dash: ['KeyE','KeyL'],
-      interact: ['KeyF','Enter'], pause: ['Escape'], map: ['KeyM'], mute: ['KeyO']
-    };
     if (this.touchPressed.delete(name)) {
       this[`touchLatch_${name}`] = this.touchActions.has(name);
       return true;
@@ -486,7 +575,7 @@ class InputManager {
       if (!this[`touchLatch_${name}`]) { this[`touchLatch_${name}`] = true; return true; }
     } else this[`touchLatch_${name}`] = false;
     const gpMap = { attack: 0, power: 2, dash: 1, interact: 3, pause: 9, map: 8 };
-    return this.wasPressed(...(map[name] || [])) || (gpMap[name] !== undefined && this.gpPressed.has(gpMap[name]));
+    return this.wasPressed(...(this.keys[name] || [])) || (gpMap[name] !== undefined && this.gpPressed.has(gpMap[name]));
   }
   endFrame() {
     this.pressed.clear(); this.released.clear(); this.touchPressed.clear(); this.pointer.clicked = this.pointer.moved = false; this.wheel = 0;
@@ -629,6 +718,154 @@ function addEnemy(m, kind, tx, ty, data = {}) { addEntity(m, 'enemy', tx, ty, { 
 function addPickup(m, id, tx, ty, kind = 'shard', amount = 1, data = {}) { addEntity(m, 'pickup', tx, ty, { id, kind, amount, ...data }); }
 function addChest(m, id, tx, ty, amount = 3, requires = null) { addEntity(m, 'chest', tx, ty, { id, amount, requires }); }
 
+// Les lendemains. Les habitants indiquent le travail sans imposer une conversation préalable.
+// Une adresse par bâtiment, une case par geste. Les chemins ouverts restent franchissables à pied.
+const DAWN = {
+  hub:{
+    name:'La maison des attaches',person:'Lise, apprentie couturière',look:'weaver',from:[14,17],home:[24,16],
+    intro:'Je découds les attaches que seule une autre main pouvait ouvrir. Le premier ordre est resté à gauche du métier.',
+    libre:'Je couds deux boucles à chaque manteau. La deuxième attend celui qui prendra le relais.',
+    sans_masque:'Je rapièce des tabliers. Les anciens métiers se reconnaissent encore à l’usure des manches.',
+    gardien:'Le trône exige une attache par visage. Alors je laisse dépasser le fil, juste assez pour le défaire.',
+    result:'Une boucle intérieure. Désormais, celui qui porte le masque peut aussi le retirer.',
+    steps:[
+      {key:'ordre',at:[17,11],mask:'garde',verb:'LIRE L’ORDRE',hint:'Garde · Lire à gauche du métier',line:'« Coudre la boucle à l’envers. » La Tisseuse a laissé son aiguille à droite du métier.'},
+      {key:'fil',at:[21,12],mask:'anonyme',verb:'DÉCOUDRE',hint:'Anonyme · Découdre à droite du métier',line:'Un nœud glisse entre vos doigts. Lise passe le fil à l’intérieur de la manche.'}
+    ]
+  },
+  city:{
+    name:'La loge de relève',person:'La voyageuse',look:'player',from:[26,10],home:[31,13],
+    intro:'Il manque une ligne dans le registre du poste. Où écrire celui qui vient après le garde ?',
+    libre:'Deux noms sur une ligne. Pour la première fois nous partageons le poste. La file attend que nous comptions les clés.',
+    sans_masque:'Je n’ai toujours pas le coup de main. Mais chaque enfant qui sait ouvrir cette porte peut l’apprendre au suivant.',
+    gardien:'Aujourd’hui je recueille les appels. Si je rentre trop tôt, qui entendra les derniers arrivés ?',
+    result:'Sous l’auvent de la loge, une place attend les voyageurs de la rue effacée.',
+    branches:{
+      libre:[
+        {key:'registre',at:[14,11],mask:'garde',verb:'SIGNER',hint:'Garde · Signer au poste militaire',line:'La Sentinelle tend son registre. Une seule ligne pour deux postes. Vous la partagez d’un trait.'},
+        {key:'releve',at:[26,12],mask:'anonyme',verb:'PASSER LES CLÉS',hint:'Anonyme · Relève à l’entrée de la place',line:'Vous ôtez le masque et passez les clés à la voyageuse. Elle choisit la garde du matin.'}
+      ],
+      sans_masque:[
+        {key:'loquet',at:[14,11],mask:'anonyme',verb:'LEVER LE LOQUET',hint:'Anonyme · Loquet du poste militaire',line:'La poignée résiste. La Sentinelle tire avec vous. Retenez la pression de votre paume.'},
+        {key:'lecon',at:[26,12],mask:'anonyme',verb:'GUIDER LA MAIN',hint:'Anonyme · Leçon à l’entrée de la place',line:'La voyageuse répète le geste. L’enfant l’essaie à son tour. La porte s’ouvre sans un son.'}
+      ],
+      gardien:[
+        {key:'refus',at:[14,11],mask:'garde',verb:'ÉCOUTER LE REFUS',hint:'Garde · Écouter au poste militaire',line:'Le Garde refuse la prochaine ronde. Vous posez son support au pied du mur.'},
+        {key:'appel',at:[12,12],mask:'anonyme',verb:'FAIRE APPEL',hint:'Anonyme · Appel au sud de la Sentinelle',line:'Les mains vides, vous frappez deux fois. La Sentinelle ouvre de l’intérieur. Une voix réclame le même droit.'}
+      ]
+    }
+  },
+  forest:{
+    name:'L’abri des passeurs',person:'Sève, guide des racines',look:'moth',from:[12,12],home:[24,14],
+    intro:'Les rubans de l’Éclaireuse pendent sous la rive opposée. De là-haut, dis-moi où je peux poser le pied.',
+    libre:'Les enfants tracent le chemin du matin. Le soir, les passeurs changent de place avec eux.',
+    sans_masque:'Un premier pas, puis un autre. Mes élèves marchent en tenant le fil qui retenait jadis les ailes.',
+    gardien:'Mon masque refuse de voler par temps d’orage. J’accompagne désormais les voyageurs à pied.',
+    result:'Des empreintes vont et viennent sur la passerelle. Même sans ailes, on peut traverser.',
+    steps:[
+      {key:'route',at:[22,12],mask:'phalene',verb:'SUIVRE LES RUBANS',hint:'Phalène · Rubans sur la rive est',line:'Sur les racines, trois rubans indiquent deux points d’ancrage. Choisissez où tendre la passerelle. Cette route restera en place.',
+        choice:[{title:'TRAJET DIRECT',text:'Droit vers le couchant, sous les éclairs.'},{title:'TROIS SOUCHES',text:'Au sud, à l’abri des branches.'}]},
+      {key:'noeud',at:[23,12],mask:'anonyme',verb:'NOUER',hint:'Anonyme · Nouer à la souche de l’est',line:'Vos pieds touchent terre. Sève reprend la corde à deux mains et tend la passerelle.'}
+    ]
+  },
+  marsh:{
+    name:'Le dispensaire sur pilotis',person:'Naël, passeur du bac',look:'frog',from:[12,12],home:[25,14],
+    intro:'Le Chœur a couvert les derniers mots de trois passagers. Les roseaux des deux îlots et de la rive est vibrent encore.',
+    libre:'Chaque voyageur écrit son nom sur le billet. La traversée prend plus de temps. Personne ne reste un numéro.',
+    sans_masque:'Sans les branchies du Crapaud, j’ai dû apprendre à ramer. Une digue nous permet de ramener les malades à pied.',
+    gardien:'Le Chœur a refusé la liste des noyés. Le Médecin laisse chaque rescapé corriger la sienne.',
+    result:'Trois voix distinctes. Les malades traversent la digue sans devoir retenir leur souffle.',
+    steps:[
+      {key:'cercle',at:[19,7],mask:'crapaud',verb:'ÉCOUTER LE CERCLE',hint:'Crapaud · Roseau de l’îlot nord',line:'Un cercle. « J’ai laissé les amarres libres. Il fallait que le bac revienne pour eux. »'},
+      {key:'trait',at:[19,17],mask:'crapaud',verb:'ÉCOUTER LE TRAIT',hint:'Crapaud · Roseau de l’îlot sud',line:'Un trait. « La corde a cassé avant que je puisse la saisir. »'},
+      {key:'lune',at:[25,11],mask:'crapaud',verb:'ÉCOUTER LA LUNE',hint:'Crapaud · Roseau sur la rive est',line:'Un croissant. « C’est moi qui ai coupé la corde. Le bac prenait l’eau. »'},
+      {key:'aveu',at:[27,13],mask:'anonyme',verb:'RAPPORTER LES VOIX',hint:'Anonyme · Près du Médecin, à l’est',line:'Sur le registre du Médecin vous dessinez les trois signes. Chacun termine enfin sa phrase.'}
+    ]
+  },
+  forge:{
+    name:'L’atelier des heures libres',person:'Sept, mécanicien de relève',look:'clock',from:[18,12],home:[27,14],
+    intro:'La cloche coupe la parole à mon frère. Arrête le balancier. Il te dira ce qui retient encore son bras.',
+    libre:'À chacun son heure de sortie. Nous échangeons les ressorts quand le travail le demande.',
+    sans_masque:'J’apprends les rouages par le toucher. Un apprenti me prête sa main pour les petites vis.',
+    gardien:'La Mère exigeait une dernière coulée. Le marteau a refusé. J’ai suspendu sa réponse près de l’établi.',
+    result:'L’Automate choisit son heure de sortie. Le vieux chemin des scories reste froid.',
+    steps:[
+      {key:'pendule',at:[24,11],mask:'horloger',power:true,verb:'ARRÊTER',hint:'Horloger · Balancier à droite de l’Automate',line:'Dans le silence, une voix de métal achève sa phrase. « Une heure de plus, pour apprendre à applaudir. »'},
+      {key:'gaine',at:[25,13],mask:'colosse',power:true,verb:'BRISER LA GAINE',hint:'Colosse · Gaine au sud du balancier',line:'La gaine se fend. Deux mains de métal se rejoignent. Le premier applaudissement couvre la cloche.'}
+    ]
+  },
+  archives:{
+    name:'La bibliothèque des prêts',person:'Albe, relieuse',look:'specter',from:[11,13],home:[33,13],
+    intro:'Une fiche, cent signatures et l’empreinte d’un enfant. Cherchez son livre derrière la cloison d’âme.',
+    libre:'Nous laissons une ligne libre sur chaque fiche. On peut être auteur aujourd’hui, emprunteur demain.',
+    sans_masque:'À force de copier les noms à la main, je reconnais les lecteurs à leur écriture.',
+    gardien:'Un livre a refusé le sceau du palais. Nous attendons son auteur pour entendre son appel.',
+    result:'Les lecteurs font circuler les livres par un nouveau passage au sud de la cloison.',
+    steps:[
+      {key:'fiche',at:[31,12],mask:'spectre',verb:'RETROUVER LA FICHE',hint:'Spectre · Fiche derrière la cloison',line:'Une petite main se dessine sur la fiche. Dans la marge, ces mots. « Je l’ai gardée pour qu’on me demande de revenir. »'},
+      {key:'livre',at:[35,12],mask:'anonyme',verb:'CLASSER',hint:'Anonyme · Classer à l’est de la fiche',line:'L’Archiviste attend votre geste. À quel rayon laisser le livre de l’enfant ? La cote restera inscrite.',
+        choice:[{title:'AUTEURS',text:'Garder la première page écrite par l’enfant.'},{title:'EMPRUNTEURS',text:'Garder la date à laquelle il doit revenir.'}]}
+    ]
+  },
+  palace:{
+    name:'La galerie des sept gestes',person:'Iria, gardienne du miroir',look:'crow',from:[6,11],home:[69,17],
+    intro:'Votre reflet s’arrête à chaque seuil. Laissez-lui un geste de chaque visage, puis rejoignez-moi dans la salle du trône.',
+    libre:'Chaque visiteur choisit le geste qu’il veut transmettre. Chaque matin le reflet apprend un métier différent.',
+    sans_masque:'Les silhouettes du verre imitent nos mains. Les visages brisés nous servent encore de modèles.',
+    gardien:'Le reflet refuse de me suivre dès que je lui tourne le dos. Je lui ai laissé la dernière salle.',
+    result:'Sept gestes sur le verre. Votre reflet, enfin immobile, vous laisse sortir par la galerie.',
+    steps:[
+      {key:'grade',at:[15,13],mask:'garde',verb:'SALUER',hint:'Garde · Après la première grille',line:'Votre reflet salue un poste vide. Une corde se balance dans le verre.'},
+      {key:'plume',at:[20,13],mask:'corneille',verb:'DÉPOSER UNE PLUME',hint:'Corneille · Après la herse',line:'Le reflet ramasse la plume. Au lieu de votre nom, il dessine une fenêtre.'},
+      {key:'aile',at:[27,13],mask:'phalene',verb:'DÉPLOYER LES AILES',hint:'Phalène · Après le gouffre',line:'L’ombre des ailes rejoint les racines sous la rive.'},
+      {key:'souffle',at:[39,13],mask:'crapaud',verb:'RESPIRER',hint:'Crapaud · Après le bassin',line:'Un cercle se forme sur le verre. Une autre voix reprend son souffle.'},
+      {key:'poing',at:[47,13],mask:'colosse',verb:'OUVRIR LA MAIN',hint:'Colosse · Derrière la pierre brisée',line:'Le poing s’ouvre. Dans la paume, un ressort minuscule.'},
+      {key:'rouage',at:[59,13],mask:'horloger',verb:'REMONTER',hint:'Horloger · Après le pont',line:'Le ressort tourne. Votre reflet s’arrête une seconde avant vous.'},
+      {key:'ombre',at:[68,13],mask:'spectre',verb:'LAISSER PASSER',hint:'Spectre · Devant le trône',line:'Vous traversez le reflet. De l’autre côté du verre, il reste debout.'}
+    ]
+  }
+};
+
+function dawnAvailable(state,id){
+  return !!(state.ending&&state.flags.finalDefeated&&
+    (id!=='city'||state.flags.house13_public||state.flags.house13_private));
+}
+function dawnTasks(state,id){
+  if(!dawnAvailable(state,id)||state.flags['dawn_'+id])return [];
+  const job=DAWN[id],flags=state.flags;
+  const steps=job.branches?.[state.ending]||job.steps;
+  // Le dernier geste et l’ouverture du refuge sont enregistrés ensemble.
+  const pending=steps.filter((step,index)=>index===steps.length-1||!flags['dawn_'+id+'_'+step.key]);
+  if(id==='marsh'&&pending.length>1)return pending.filter(step=>step.key!=='aveu');
+  const step=pending[0];
+  if(id==='forest'&&step?.key==='noeud'&&flags.dawn_forest_south){
+    return [{...step,at:[22,16],hint:'Anonyme · Souche sous la rive est'}];
+  }
+  return pending.slice(0,1);
+}
+
+function buildAftermath(m,state){
+  const id=m.id,job=DAWN[id],flags=state.flags;
+  if(!dawnAvailable(state,id))return m;
+  const built=!!flags['dawn_'+id];
+  const home=id==='city'&&flags.house13_public?[23,13]:job.home;
+  // Ces raccourcis ne ferment jamais une case, même après une reprise sur le passage.
+  if(built){
+    if(id==='forest')carve(m,16,flags.dawn_forest_south?16:12,5,1,'d');
+    if(id==='marsh')carve(m,15,12,8,1,'d');
+    if(id==='forge')carve(m,29,14,3,2,'d');
+    if(id==='archives')carve(m,29,14,1,1,'d');
+    if(id==='palace')addEntity(m,'portal',69,9,{id:'dawn_return',runtime:true,target:'hub',name:'Galerie vers l’Atelier',color:'#f9ce97'});
+  }
+  addEntity(m,'refuge',...home,{id:'refuge_'+id,name:job.name,built});
+  const [x,y]=built?[home[0]-2,home[1]]:job.from;
+  addEntity(m,'neighbor',x,y,{id:'neighbor_'+id,name:job.person,look:job.look,built});
+  for(const step of dawnTasks(state,id)){
+    addEntity(m,'dawn',...step.at,{id:'dawn_'+id+'_'+step.key,name:job.name,step});
+  }
+  return m;
+}
+
 function buildHub(state) {
   const m = makeMap('hub', 'L’Atelier des Visages', 'Entre deux identités', 38, 25, 'hub');
   m.spawn = pos(19, 20);
@@ -669,7 +906,7 @@ function buildHub(state) {
   addEntity(m, 'portal', 14, 6, { target:'archives', name:'Archives des Noms Morts', requires:'boss_forge', color:'#8278bd' });
   addEntity(m, 'portal', 24, 6, { target:'palace', name:'Palais du Visage Unique', requires:'all_sigils', color:'#d1b778' });
   if (state.flags.boss_archives && !state.flags.gift_health) addEntity(m, 'pickup', 19, 6, { id:'gift_health', kind:'heart', amount:1, label:'Cœur de mémoire' });
-  return m;
+  return buildAftermath(m,state);
 }
 
 function buildCity(state) {
@@ -714,7 +951,7 @@ function buildCity(state) {
     addEnemy(m, 'guard', 28, 10); addEnemy(m, 'archer', 31, 7); addEnemy(m, 'guard', 35, 12);
     addEnemy(m, 'boss', 44, 11, { bossKind:'marshal', name:BOSS_INFO.city.name, hp:38, r:32 });
   } else addEntity(m, 'sigilPedestal', 44, 11, { sigil:'Cloche' });
-  return m;
+  return buildAftermath(m,state);
 }
 
 function buildForest(state) {
@@ -746,7 +983,7 @@ function buildForest(state) {
     addEnemy(m, 'wisp', 39, 9);
     addEnemy(m, 'boss', 48, 12, { bossKind:'doe', name:BOSS_INFO.forest.name, hp:44, r:30 });
   } else addEntity(m, 'sigilPedestal', 48, 12, { sigil:'Racine' });
-  return m;
+  return buildAftermath(m,state);
 }
 
 function buildMarsh(state) {
@@ -777,7 +1014,7 @@ function buildMarsh(state) {
     addEnemy(m, 'slime', 27, 12); addEnemy(m, 'archer', 32, 12); addEnemy(m, 'leech', 38, 12);
     addEnemy(m, 'boss', 49, 12, { bossKind:'choir', name:BOSS_INFO.marsh.name, hp:50, r:34 });
   } else addEntity(m, 'sigilPedestal', 49, 12, { sigil:'Marée' });
-  return m;
+  return buildAftermath(m,state);
 }
 
 function buildForge(state) {
@@ -815,7 +1052,7 @@ function buildForge(state) {
     addEnemy(m, 'wisp', 31, 8); addEnemy(m, 'automaton', 43, 12); addEnemy(m, 'archer', 48, 10);
     addEnemy(m, 'boss', 56, 12, { bossKind:'mother', name:BOSS_INFO.forge.name, hp:58, r:38 });
   } else addEntity(m, 'sigilPedestal', 56, 12, { sigil:'Braise' });
-  return m;
+  return buildAftermath(m,state);
 }
 
 function buildArchives(state) {
@@ -846,7 +1083,7 @@ function buildArchives(state) {
     addEnemy(m, 'maskhunter', 34, 12); addEnemy(m, 'librarian', 40, 10); addEnemy(m, 'maskhunter', 45, 14);
     addEnemy(m, 'boss', 53, 12, { bossKind:'prince', name:BOSS_INFO.archives.name, hp:66, r:34 });
   } else addEntity(m, 'sigilPedestal', 53, 12, { sigil:'Nom' });
-  return m;
+  return buildAftermath(m,state);
 }
 
 function buildPalace(state) {
@@ -878,7 +1115,7 @@ function buildPalace(state) {
     addEnemy(m, 'boss', 70, 13, { bossKind:'conservator', name:BOSS_INFO.palace.name, hp:92, r:38 });
   } else if (!state.ending) addEntity(m, 'endingPedestal', 70, 13, { name:'Trône vide' });
   else addEntity(m, 'npc', 70, 13, { id:'trone_muet', name:'Le Trône muet', look:'specter', lines:ENDING_EPILOGUES[state.ending] });
-  return m;
+  return buildAftermath(m,state);
 }
 
 const MAP_BUILDERS = { hub:buildHub, city:buildCity, forest:buildForest, marsh:buildMarsh, forge:buildForge, archives:buildArchives, palace:buildPalace };
@@ -1009,7 +1246,8 @@ class Player {
     this.invuln = 0; this.block = 0; this.phase = 0; this.stun = 0;
     this.lastDamage = 99; this.lastPower = 99; this.maskLock = 0;
     this.poison = 0; this.poisonTick = 0;
-    this.stepTimer = 0; this.transformFlash = 0;
+    this.transformFlash=0;this.ritualLength=.45;this.previousMask=this.mask;
+    this.gait=0;this.trail=[];this.dashLength=.18;this.strikeLength=.2;
   }
   serialize() {
     return {
@@ -1033,6 +1271,10 @@ class Player {
   update(dt) {
     this.attackCD -= dt; this.powerCD -= dt; this.dashCD -= dt;
     this.strikeTime-=dt;this.running=false;
+    if(this.trail.length){
+      for(const point of this.trail)point.life-=dt;
+      while(this.trail.length&&this.trail[0].life<=0)this.trail.shift();
+    }
     this.dodgeWindow-=dt;this.strikeBuffer-=dt;
     this.invuln -= dt; this.block -= dt; this.phase -= dt; this.stun -= dt; this.maskLock -= dt;
     this.transformFlash -= dt; this.lastDamage += dt; this.lastPower += dt;
@@ -1058,6 +1300,9 @@ class Player {
 
     if (this.dashTimer > 0) {
       this.dashTimer -= dt;
+      if(!this.game.reducedMotion&&(!this.trail.length||dist(this,this.trail.at(-1))>=12)){
+        this.trail.push({x:this.x,y:this.y,life:.115});
+      }
       const dashSpeed = this.mask === 'corneille' ? 720 : 590;
       this.game.moveActor(this, this.dashDir.x * dashSpeed * dt, this.dashDir.y * dashSpeed * dt, true);
       if (this.mask === 'corneille') {
@@ -1068,12 +1313,17 @@ class Player {
         }
       }
     } else {
-      const speed = this.speed();
-      this.game.moveActor(this, axis.x * speed * dt, axis.y * speed * dt, false);
-      if (Math.hypot(axis.x, axis.y) > .2) {
-        this.stepTimer -= dt;
-        this.running=true;
-        if (this.stepTimer <= 0) { this.stepTimer = this.mask === 'colosse' ? .42 : .28; audio.cue('move'); this.game.spawnDust(this.x, this.y + 13, 2); }
+      const speed=this.speed(),x=this.x,y=this.y;
+      this.game.moveActor(this,axis.x*speed*dt,axis.y*speed*dt,false);
+      const traveled=Math.hypot(this.x-x,this.y-y);
+      this.running=traveled>.05;
+      if(this.running){
+        const next=this.gait+traveled/(this.mask==='colosse'?99:84);
+        if(Math.floor(next*2)!==Math.floor(this.gait*2)){
+          audio.cue('move');
+          if(!this.game.reducedMotion)this.game.spawnDust(this.x,this.y+13,2);
+        }
+        this.gait=next%1;
       }
       if (input.actionPressed('dash')) this.startDash();
     }
@@ -1090,6 +1340,7 @@ class Player {
     if ((!force && this.dashCD > 0) || this.stun > 0) return;
     this.dashCD = this.mask === 'corneille' ? .55 : .85;
     this.dashTimer = this.mask === 'corneille' ? .28 : .18;
+    this.dashLength=this.dashTimer;this.trail.length=0;this.strikeTime=0;
     this.dodgeWindow=this.invuln<=0 ? .12 : 0;
     this.invuln = Math.max(this.invuln, this.dashTimer + .05);
     this.dashDir = { ...this.facing };
@@ -1097,9 +1348,59 @@ class Player {
     audio.cue('dash');
     this.game.spawnBurst(this.x, this.y, MASKS[this.mask].accent, 7, 120);
   }
+  // Cinq angles peints. Les trois autres conservent le même appui au sol par symétrie.
+  motionPose(){
+    const dash=this.dashTimer>0,strike=this.strikeTime>0&&!dash;
+    const aim=dash?this.dashDir:this.facing;
+    const angle=strike?this.strikeAngle:Math.atan2(aim.y,aim.x);
+    const octant=(Math.round(angle*4/Math.PI)+8)%8;
+    const row=[2,1,0,1,2,3,4,3][octant],flip=octant>=3&&octant<=5;
+    const moving=this.running&&!this.game.reducedMotion;
+    const beat=moving?Math.floor(this.gait*4):0;
+    const face=this.mask;
+    const idx=MASK_ORDER.indexOf(face);
+    const pose=(action,sheet,frame,lift=0,reach=0,mirror=flip)=>({
+      action,sheet,frame,angle,octant,row,flip:mirror,lift,reach
+    });
+    const pass=row*16+idx,flight=pass+8;
+    const contact=()=>pose('contact',['actors','bearings','compass','bearings','compass'][row],
+      [8,0,8,8,0][row]+idx,0,0,(row===0||row===4)?beat===3:flip);
+    if(dash){
+      const q=clamp(1-this.dashTimer/this.dashLength,0,1);
+      if(!this.game.reducedMotion&&q>.84)return pose('land','stride',pass);
+      if(!this.game.reducedMotion&&q<.13)return contact();
+      return pose('dash','stride',flight,this.game.reducedMotion?0:5*Math.sin(Math.PI*q));
+    }
+    if(strike){
+      const q=1-this.strikeTime/this.strikeLength;
+      if(!this.game.reducedMotion&&q<.21)return pose('raise','duel',pass,0,-2);
+      if(!this.game.reducedMotion&&q>.8)return pose('recover','stride',pass);
+      const reach=this.game.reducedMotion?0:Math.sin(Math.PI*q)*(face==='colosse'?9:5);
+      return row===0?pose('hit','actors',16+idx,0,reach):pose('hit','duel',flight,0,reach);
+    }
+    if(this.transformFlash>0&&!this.game.reducedMotion){
+      const q=1-this.transformFlash/this.ritualLength;
+      if(q<.18)return pose('release','stride',row*16+MASK_ORDER.indexOf(this.previousMask),q*20);
+      if(q<.4)return pose('weave','duel',8+idx,Math.sin(q*Math.PI)*9,0,false);
+      if(q<.82)return pose('appear','stride',flight,(1-q)*12);
+    }
+    if(moving){
+      if(beat===1||beat===3)return contact();
+      return pose('pass','stride',beat===0?pass:flight,Math.abs(Math.cos(this.gait*TAU))*2);
+    }
+    if(row===0||this.game.map?.id==='hub')return pose('idle','actors',idx,0,0,false);
+    return pose('idle','stride',pass);
+  }
+  beginTransformation(previous,duration){
+    this.previousMask=previous;
+    this.ritualLength=duration;this.transformFlash=duration;
+    this.strikeTime=0;this.strikeBuffer=0;
+    this.gait=0;
+  }
   attack() {
     if (this.attackCD > 0 || this.dashTimer > 0) return;
-    this.strikeTime=.16;
+    this.strikeLength=this.mask==='colosse'?.34:this.mask==='garde'?.27:this.mask==='corneille'?.19:.22;
+    this.strikeTime=this.strikeLength;
     this.strikeBuffer=0;this.strikeAngle=Math.atan2(this.facing.y,this.facing.x);
     const mult = this.damageMultiplier();
     const fx = this.x + this.facing.x * 30;
@@ -1144,7 +1445,7 @@ class Player {
         this.game.spawnRing(this.x, this.y, MASKS.garde.accent, 72); break;
       case 'corneille':
         if (!this.spendPower(14)) return;
-        this.powerCD = .8; this.dashCD = 0; this.startDash(true); this.dashTimer = this.upgraded() ? .46 : .36; break;
+        this.powerCD = .8; this.dashCD = 0; this.startDash(true); this.dashLength = this.dashTimer = this.upgraded() ? .46 : .36; break;
       case 'phalene':
         if (!this.spendPower(22)) return;
         this.powerCD = 1.7; this.game.areaEffect(this.x, this.y, this.upgraded()?145:120, 1.0*mult, { stun:this.upgraded()?4:3, color:MASKS.phalene.accent });
@@ -1221,6 +1522,34 @@ const ENEMY_STATS = {
   maskhunter: { hp:6, speed:110, r:16, damage:1, range:35, cooldown:1.0, color:'#6e5b79', xp:2 },
 };
 
+// Le nom de la forme et son indice tactique sont partagés par le HUD et le lecteur d'écran.
+const GUARDIANS = {
+  marshal: {
+    frame:0, color:'#ffce77', forms:['Le guet','Le carillon','La treizième cloche'],
+    tells:['Contournez sa charge','Deux volées de six puis sept coups','La seconde volée vous vise']
+  },
+  doe: {
+    frame:1, color:'#9ce9ff', forms:['La clairière','Les bois d’orage','La foudre croisée'],
+    tells:['Écartez-vous des éclairs','Quittez la ligne des éclairs','Changez d’axe après le premier éclair']
+  },
+  choir: {
+    frame:2, color:'#84e7cf', forms:['La plainte','Le duo des noyés','Les trois souffles'],
+    tells:['Passez entre les voix','Deux voix suivent vos pas','Trois voix suivent vos pas']
+  },
+  mother: {
+    frame:3, color:'#ff9c60', forms:['Le soufflet','Les marteaux','Le cœur du four'],
+    tells:['Éloignez-vous du brasier','Restez entre les marteaux','Quittez le centre après le choc']
+  },
+  prince: {
+    frame:4, color:'#d3b4ff', forms:['Le premier nom','Le double','Le nom usurpé'],
+    tells:['Évitez le cercle des âmes','Son reflet prend sa place','Son reflet charge à son tour']
+  },
+  conservator: {
+    frame:5, color:'#ffe29e', forms:['Le décret','La sentence','Le visage unique'],
+    tells:['Quittez le cercle écarlate','Évitez la rangée de lames','Changez de côté après les lames']
+  }
+};
+
 class Enemy {
   constructor(game, data) {
     this.game = game;
@@ -1241,7 +1570,14 @@ class Enemy {
     this.vx = 0; this.vy = 0; this.target = null;
     this.charge = 0; this.chargeDir = {x:0,y:0}; this.telegraph = 0;
     this.windup = null;
-    this.summonStage = 0;
+    if (this.bossKind) {
+      this.guardian = GUARDIANS[this.bossKind];
+      this.form = 1;
+      this.formChange = null;
+      this.rite = null;
+      this.patternsLeft = 3;
+      this.motionTime = 0;
+    }
     this.controlLock = 0;
   }
   update(dt) {
@@ -1256,7 +1592,7 @@ class Enemy {
     if (this.stun > 0) return;
     if (this.bossKind) {
       if (this.game.playerInsideBossArena()) this.updateBoss(dt);
-      else if (this.windup || this.charge > 0 || this.game.warnings.length) this.cancelAttack();
+      else if (this.formChange || this.rite || this.windup || this.charge > 0 || this.game.warnings.length) this.cancelAttack();
       return;
     }
     const p = this.game.player;
@@ -1316,6 +1652,11 @@ class Enemy {
     w.release();
   }
   cancelAttack() {
+    if (this.bossKind) {
+      this.rite = this.formChange = null;
+      this.stateTimer = Math.max(.65,this.stateTimer);
+      this.attackTimer = Math.max(.45,this.attackTimer);
+    }
     this.windup = null;
     this.telegraph = this.charge = 0;
     if (this.game.warnings.length) this.game.warnings = this.game.warnings.filter(w => w.source !== this);
@@ -1337,12 +1678,20 @@ class Enemy {
     const p = this.game.player;
     const d = dist(this,p);
     this.phase = 1 - this.hp/this.maxHp;
-    if (!this.alert && d < 360) {
+    if (!this.alert && (d < 360 || this.hp < this.maxHp)) {
       this.alert = true;
       this.game.startBoss(this);
       return;
     }
     if (!this.alert) return;
+    this.motionTime += dt;
+    if (this.formChange) {
+      this.formChange.remaining -= dt;
+      if (this.formChange.remaining > 1e-8) return;
+      this.formChange = null;
+      this.beginRite();
+      return;
+    }
     if (this.windup) { this.advanceWindup(dt); return; }
     if (this.charge > 0) {
       const step = Math.min(dt, this.charge);
@@ -1352,6 +1701,15 @@ class Enemy {
       if (circleHit(this,p,4)) p.takeDamage(this.damage*1.25, this);
       return;
     }
+    if (this.rite) {
+      this.rite.wait -= dt;
+      if (this.rite.wait <= 1e-8) this.advanceRite();
+      return;
+    }
+    if (this.form > 1 && this.stateTimer <= 0) {
+      if (!this.patternsLeft) { this.beginRite(); return; }
+      this.patternsLeft--;
+    }
     switch (this.bossKind) {
       case 'marshal': this.bossMarshal(dt,d); break;
       case 'doe': this.bossDoe(dt,d); break;
@@ -1359,6 +1717,113 @@ class Enemy {
       case 'mother': this.bossMother(dt,d); break;
       case 'prince': this.bossPrince(dt,d); break;
       case 'conservator': this.bossConservator(dt,d); break;
+    }
+  }
+  changeForm(form) {
+    // Une blessure peut traverser deux seuils. Ni invincibilité ni contrôle du joueur.
+    const from = this.form;
+    this.cancelAttack();
+    this.form = form;
+    this.patternsLeft = 3;
+    const duration = 1.28;
+    this.formChange = {from, duration, remaining:duration};
+    for (const shot of this.game.projectiles) {
+      if (shot.source === this && shot.owner === 'enemy') shot.remove = true;
+    }
+    const {forms,tells,color} = this.guardian;
+    this.game.announce(this.name+'. '+forms[form-1]+'. '+tells[form-1]+'.');
+    if (!this.game.reducedMotion) this.game.spawnRing(this.x,this.y,color,this.r*2.35);
+    audio.cue('boss');
+  }
+  beginRite() {
+    this.patternsLeft = 3;
+    this.rite = {step:0, wait:0};
+    this.advanceRite();
+  }
+  advanceRite() {
+    // Les temps de repos ne commencent qu'après un tir ou une charge.
+    // Les zones, elles, suivent l'horloge de Game.updateWarnings.
+    const rite = this.rite;
+    if (rite.done) {
+      this.rite = null;
+      this.stateTimer = .48;
+      this.attackTimer = Math.max(this.attackTimer,.38);
+      return;
+    }
+    const step = rite.step++;
+    const p = this.game.player, a = this.game.map.bossArena;
+    const final = this.form === 3;
+    const color = this.guardian.color;
+    switch (this.bossKind) {
+      case 'marshal': {
+        // La première couronne laisse des intervalles. La seconde sonne à contretemps.
+        if (!step) rite.angle = angleTo(this,p);
+        const start = step ? (final ? angleTo(this,p) : rite.angle+Math.PI/6) : rite.angle;
+        const count = step ? 7 : 6;
+        this.volley(Array.from({length:count},(_,i)=>start+i*TAU/count),step?265:210,1,color,'boss');
+        rite.wait = step ? .42 : .22;
+        rite.done = step === 1;
+        break;
+      }
+      case 'doe': {
+        // La Biche précise chaque axe à sa propre annonce.
+        for (let i=-2; i<=2; i++) {
+          const x = p.x + (step ? i*60 : 0), y = p.y + (step ? 0 : i*60);
+          if (x >= a.x-16 && x <= a.x+a.w+16 && y >= a.y-16 && y <= a.y+a.h+16)
+            this.warnArea({x,y},32,.68,1.15,color);
+        }
+        rite.wait = .84;
+        rite.done = !final || step === 1;
+        break;
+      }
+      case 'choir':
+        this.warnArea(p,46,.65,.9,color);
+        rite.wait = .74;
+        rite.done = step === (final ? 2 : 1);
+        break;
+      case 'mother': {
+        if (!step) {
+          rite.center = {x:a.x+a.w/2, y:p.y};
+          for (const side of [-1,1]) {
+            this.warnArea({x:rite.center.x+side*105,y:p.y},63,.85,1.5,color);
+          }
+        } else this.warnArea(rite.center,72,.72,1.5,color);
+        rite.wait = step ? .88 : 1;
+        rite.done = !final || step === 1;
+        break;
+      }
+      case 'prince': {
+        if (!step) {
+          // L'autre extrémité de l'arène reçoit l'image du Prince. Le double
+          // ne devient solide qu'au terme de la marque, sans toucher au joueur.
+          const x = this.x < a.x+a.w/2 ? a.x+a.w-this.r-15 : a.x+this.r+15;
+          const y = clamp(p.y,a.y+this.r,a.y+a.h-this.r);
+          rite.mirror = {x,y};
+          this.game.areaWarning(x,y,58,.8,()=>{
+            if (this.rite !== rite || this.dead) return;
+            rite.mirror = null;
+            if (!this.game.collides(this,x,y)) {
+              if (!this.game.reducedMotion) this.game.spawnRing(this.x,this.y,color,54);
+              this.x=x;this.y=y;
+            }
+            this.game.enemyAreaAt(this,x,y,58,1,color,10);
+          },color,this);
+        } else this.beginCharge(.5);
+        rite.wait = step ? .36 : 1.04;
+        rite.done = !final || step === 1;
+        break;
+      }
+      case 'conservator': {
+        // Trois lames, une issue. La seconde rangée inverse le passage.
+        if (!step) rite.gap = p.x < a.x+a.w/2 ? 3 : 0;
+        else rite.gap = 3-rite.gap;
+        for (let i=0;i<4;i++) if (i !== rite.gap) {
+          this.warnArea({x:a.x+(i+.5)*a.w/4,y:p.y},32,.78,1.25,color,8);
+        }
+        rite.wait = .94;
+        rite.done = !final || step === 1;
+        break;
+      }
     }
   }
   bossMarshal(dt,d) {
@@ -1429,10 +1894,6 @@ class Enemy {
       if(this.pattern===4&&this.phase>.3&&this.game.enemies.filter(e=>!e.dead&&!e.bossKind).length<5){
         this.game.spawnEnemy('maskhunter',this.x+70,this.y+30); this.game.spawnEnemy('librarian',this.x-70,this.y-30);
       }
-      if(fast&&chance(.35)){
-        this.game.player.stability=Math.max(0,this.game.player.stability-8);
-        this.game.toast('Le Conservateur fissure votre masque', '#e7c77f');
-      }
     }
   }
   warnArea({x,y}, r, duration, damage, color, drain=0) {
@@ -1469,7 +1930,8 @@ class Enemy {
     });
   }
   shootAngle(a,speed,damage,color,kind='boss') {
-    this.game.projectile(this,this.x+Math.cos(a)*this.r,this.y+Math.sin(a)*this.r,Math.cos(a)*speed,Math.sin(a)*speed,8,damage,3,{owner:'enemy',color,kind});
+    const drain = this.bossKind === 'conservator' && this.form === 3 && kind === 'shard' ? 8 : 0;
+    this.game.projectile(this,this.x+Math.cos(a)*this.r,this.y+Math.sin(a)*this.r,Math.cos(a)*speed,Math.sin(a)*speed,8,damage,3,{owner:'enemy',color,kind,drain});
   }
   applyControl(kind, duration) {
     if (!['stun','frozen'].includes(kind) || duration <= 0) return false;
@@ -1484,8 +1946,12 @@ class Enemy {
   }
   takeDamage(amount,kx=0,ky=0,effect={}) {
     if(this.dead||this.invuln>0)return;
-    if(this.bossKind&&!this.game.playerInsideBossArena())return;
+    if(this.bossKind && (this.game.mode!=='playing' || !this.game.playerInsideBossArena()))return;
     this.hp-=amount; if(!this.bossKind)this.alert=true; this.hitFlash=.12;
+    if (this.bossKind && this.hp > 0) {
+      const form = this.hp <= this.maxHp/3 ? 3 : this.hp <= 2*this.maxHp/3 ? 2 : 1;
+      if (form > this.form) this.changeForm(form);
+    }
     if(effect.stun)this.applyControl('stun',effect.stun);
     if(effect.slow)this.slow=Math.max(this.slow,effect.slow);
     if(effect.poison)this.poison=Math.max(this.poison,effect.poison===true?2:effect.poison);
@@ -1529,7 +1995,8 @@ class Game {
     ];
     this.menuRects = []; this.pauseRects = []; this.choiceRects = []; this.upgradeRects = []; this.journalRects = [];
     this.autosaveElapsed = 0; this.lastAccessibilitySignature = '';
-    this.reducedMotion = prefersReducedMotion;
+    this.reducedMotion = input.reducedMotion;
+    this.setupControls();
     // Les coordonnées d’entrée restent en 1280 × 720, même sur une dalle haute densité.
     const resize=()=>{
       const width=canvas.getBoundingClientRect?.().width||W;
@@ -1682,6 +2149,7 @@ class Game {
     this.player.dashTimer=0; this.player.poison=0; this.player.maskLock=0;
     this.player.strikeTime=0;this.player.running=false;
     this.player.lastDamage=99;
+    this.player.trail.length=0;this.player.gait=0;this.player.transformFlash=0;
     this.player.strikeBuffer=0;this.player.dodgeWindow=0;this.scene=null;
     this.safeGround={...this.map.spawn}; this.checkFooting();
     this.lastInteract=null; this.interactPrompt=''; this.maskWheel=false;
@@ -1710,7 +2178,7 @@ class Game {
     }
   }
   update(dt) {
-    if (input.actionPressed('mute')) {
+    if (this.mode!=='controls' && input.actionPressed('mute')) {
       audio.toggle();
       const message=audio.muted?'Son coupé':'Son activé';
       this.toast(message, '#e8c77c'); this.announce(message); audio.cue('select');
@@ -1746,8 +2214,8 @@ class Game {
       const hovered=this.menuRects.findIndex(r=>pointInRect(input.pointer.x,input.pointer.y,r));
       if(hovered>=0)this.titleIndex=hovered;
     }
-    if (input.wasPressed('ArrowUp','KeyW','KeyZ') || input.gpPressed.has(12)) { this.titleIndex=(this.titleIndex-1+options.length)%options.length; audio.cue('select'); }
-    if (input.wasPressed('ArrowDown','KeyS') || input.gpPressed.has(13)) { this.titleIndex=(this.titleIndex+1)%options.length; audio.cue('select'); }
+    if (input.directionPressed('up') || input.gpPressed.has(12)) { this.titleIndex=(this.titleIndex-1+options.length)%options.length; audio.cue('select'); }
+    if (input.directionPressed('down') || input.gpPressed.has(13)) { this.titleIndex=(this.titleIndex+1)%options.length; audio.cue('select'); }
     if (input.pointer.clicked) {
       if(pointInRect(input.pointer.x,input.pointer.y,SOUND_RECT)){
         audio.toggle();this.announce(audio.muted?'Son coupé.':'Son activé.');audio.cue('select');return;
@@ -1755,7 +2223,7 @@ class Game {
       const hit=this.menuRects.findIndex(r=>pointInRect(input.pointer.x,input.pointer.y,r));
       if(hit>=0){this.titleIndex=hit;this.activateTitle(options[hit]);return;}
     }
-    if (input.wasPressed('Enter','Space') || input.gpPressed.has(0)) this.activateTitle(options[this.titleIndex]);
+    if (input.actionPressed('interact') || input.actionPressed('attack')) this.activateTitle(options[this.titleIndex]);
   }
   activateTitle(option) {
     audio.ensure();
@@ -1789,7 +2257,7 @@ class Game {
     this.startDialogue('La Tisseuse', [
       'Réveillez-vous, Anonyme. La Cité des Cloches détient le premier Sceau.',
       'Trouvez le Garde-Cloche. Son visage vous ouvrira ce que la force seule ne pourrait franchir.',
-      input.touchCapable?'Poussez le joystick vers le portail en haut à gauche. Touchez AGIR pour le traverser. CARTE ouvre votre atlas.':'Prenez le portail en haut à gauche. Déplacez-vous avec les flèches ou le stick, puis appuyez sur F ou Y. M ouvre votre atlas.'
+      input.touchCapable?'Poussez le joystick vers le portail en haut à gauche. Touchez AGIR pour le traverser. CARTE ouvre votre atlas.':`Prenez le portail en haut à gauche. Déplacez-vous avec les flèches ou le stick, puis appuyez sur ${input.label('interact')} ou Y. ${input.label('map')} ouvre votre atlas.`
     ]);
   }
   updatePlaying(dt) {
@@ -1798,7 +2266,7 @@ class Game {
     if(this.autosaveElapsed>=30){this.autosaveElapsed=0;this.saveGame(false);}
     if(input.actionPressed('pause')){this.pauseIndex=0;this.mode='pause';audio.cue('select');return;}
     if(input.actionPressed('map')){this.openAtlas();return;}
-    this.maskWheel = input.isDown('KeyR');
+    this.maskWheel = input.isDown(...input.keys.wheel);
     this.handleMaskInput();
     this.player.update(dt);
     if(this.mode!=='playing')return;
@@ -1818,7 +2286,7 @@ class Game {
     this.updateCamera(dt);
   }
   handleMaskInput() {
-    for(let i=0;i<MASK_ORDER.length;i++)if(input.wasPressed(`Digit${i+1}`,`Numpad${i+1}`))this.switchMask(MASK_ORDER[i]);
+    for(let i=0;i<MASK_ORDER.length;i++)if(input.actionPressed('face'+i))this.switchMask(MASK_ORDER[i]);
     if(input.wheel!==0)this.cycleMask(input.wheel>0?1:-1);
     if(input.gpPressed.has(5))this.cycleMask(1);
     if(input.gpPressed.has(4))this.cycleMask(-1);
@@ -1843,13 +2311,13 @@ class Game {
       this.player.mask=previous; this.toast('Franchissez complètement le seuil avant de changer de visage.'); return;
     }
     this.player.phase=0; this.player.block=0; this.player.dashTimer=0;
-    this.player.transformFlash=.45;this.player.attackCD=.18;
+    this.player.beginTransformation(previous,.45);this.player.attackCD=.18;
     this.spawnBurst(this.player.x,this.player.y,MASKS[mask].accent,22,190);this.spawnRing(this.player.x,this.player.y,MASKS[mask].accent,64);
     audio.cue('mask');
   }
   forceMaskBreak() {
     const old=this.player.mask;
-    this.player.mask='anonyme';this.player.maskLock=3.5;this.player.transformFlash=.6;
+    this.player.mask='anonyme';this.player.maskLock=3.5;this.player.beginTransformation(old,.6);
     this.player.phase=0; this.player.dashTimer=0; this.checkFooting();
     this.spawnBurst(this.player.x,this.player.y,MASKS[old].accent,28,230);
     this.toast(`${MASKS[old].name} s’est fissuré`, '#ef9b9b');audio.cue('hurt');
@@ -1889,6 +2357,7 @@ class Game {
   }
   unlockMask(mask,onComplete=null) {
     if(!this.player.unlocked.includes(mask))this.player.unlocked.push(mask);
+    this.player.beginTransformation(this.player.mask,.45);
     this.player.mask=mask;this.player.stability=this.player.maxStability;
     this.state.flags[`mask_${mask}`]=true;
     this.maskUnlock={mask,onComplete};this.mode='maskUnlock';
@@ -1900,8 +2369,8 @@ class Game {
       const hovered=this.pauseRects.findIndex(r=>pointInRect(input.pointer.x,input.pointer.y,r));
       if(hovered>=0)this.pauseIndex=hovered;
     }
-    if(input.wasPressed('ArrowUp','KeyW','KeyZ')||input.gpPressed.has(12)){this.pauseIndex=(this.pauseIndex-1+opts.length)%opts.length;audio.cue('select');}
-    if(input.wasPressed('ArrowDown','KeyS')||input.gpPressed.has(13)){this.pauseIndex=(this.pauseIndex+1)%opts.length;audio.cue('select');}
+    if(input.directionPressed('up')||input.gpPressed.has(12)){this.pauseIndex=(this.pauseIndex-1+opts.length)%opts.length;audio.cue('select');}
+    if(input.directionPressed('down')||input.gpPressed.has(13)){this.pauseIndex=(this.pauseIndex+1)%opts.length;audio.cue('select');}
     if(input.actionPressed('pause')){this.mode='playing';return;}
     if(input.pointer.clicked){
       const hit=this.pauseRects.findIndex(r=>pointInRect(input.pointer.x,input.pointer.y,r));
@@ -1920,13 +2389,135 @@ class Game {
       if(this.saveGame(false)){this.titleIndex=0;this.mode='title';this.map=null;this.hasSave=this.readSave(false)!==null;}
     }
   }
-  updateControls() { if(input.wasPressed('Escape','Enter','Space')||input.pointer.clicked||input.gpPressed.has(1)){this.mode=this.returnMode;audio.cue('select');} }
+  setupControls() {
+    const get = id=>document.getElementById(id);
+    const dialog = this.settings = get('settings');
+    const pages = ['reading','keys','masks'];
+    const tabs = [...document.querySelectorAll('#settings [data-page]')];
+    const status = get('settings-status'), picker = get('key-picker'), reset = get('settings-reset');
+    const buttons = new Map();
+    const refresh = () => {
+      get('large-text').setAttribute('aria-pressed',String(input.largeText));
+      get('reduce-motion').setAttribute('aria-pressed',String(input.reducedMotion));
+      for (const [action,{key}] of buttons) key.textContent=input.label(action,true);
+    };
+    const save = message => {
+      this.reducedMotion=input.reducedMotion;
+      status.textContent=input.saveControls()?message:'Réglage temporaire. Stockage indisponible.';
+      refresh();
+    };
+    const show = (page, message='') => {
+      this.controlPage=page;
+      this.resetPending=false;
+      reset.textContent='Rétablir les touches';
+      reset.hidden=page==='capture'||page==='reading';
+      for(const name of [...pages,'capture'])get('settings-'+name).hidden=name!==page;
+      for(const tab of tabs)tab.setAttribute('aria-pressed',String(tab.dataset.page===page));
+      get('settings-scroll').scrollTop=0;
+      status.textContent=message;
+      this.captureAction=null;
+      refresh();
+    };
+    const finish = code => {
+      const action=this.captureAction;
+      if(!action)return;
+      if(code){
+        const conflict=input.assign(action,code);
+        if(conflict){status.textContent=conflict;return;}
+      }
+      show(action.startsWith('face')?'masks':'keys');
+      if(code)save('Touche '+input.label(action)+' pour « '+CONTROL_KEYS[action][0]+' ».');
+      else status.textContent='Modification annulée.';
+      buttons.get(action).button.focus();
+    };
+    this.openSettings = () => {
+      if(dialog.open)return;
+      input.down.clear();
+      show('reading');
+      dialog.showModal?.();
+      get('large-text').focus();
+    };
+    this.closeSettings = () => {
+      if(this.captureAction){finish(null);return;}
+      if(this.resetPending){show(this.controlPage,'Restauration annulée.');reset.focus();return;}
+      input.down.clear();input.endFrame();
+      dialog.close?.();
+      this.mode=this.returnMode;
+      canvas.focus();
+      audio.cue('select');
+    };
+    for (const tab of tabs)tab.addEventListener('click',()=>show(tab.dataset.page));
+    for (const [code,label] of Object.entries(KEY_NAMES)){
+      if(Object.values(ALWAYS_KEYS).includes(code))continue;
+      const option=document.createElement('option');
+      option.value=code;option.textContent=label;
+      picker.append(option);
+    }
+    input.localizeKeys().then(()=>{
+      for(const option of picker.children)option.textContent=KEY_NAMES[option.value];
+      this.lastAccessibilitySignature='';
+      refresh();
+    });
+    for (const [action,[name]] of Object.entries(CONTROL_KEYS)){
+      const button=document.createElement('button'),key=document.createElement('kbd');
+      button.type='button';button.dataset.bind=action;button.textContent=name+' ';button.append(key);
+      buttons.set(action,{button,key});
+      get(action.startsWith('face')?'mask-list':'key-list').append(button);
+      button.addEventListener('click',()=>{
+        show('capture');
+        this.captureAction=action;
+        const heading=get('capture-title');
+        heading.textContent=name+' · '+input.label(action,true);
+        picker.value=action==='pause'&&!input.bindings.pause?'KeyP':input.keys[action][0];
+        heading.focus();
+      });
+    }
+    get('large-text').addEventListener('click',()=>{
+      input.largeText=!input.largeText;
+      save(input.largeText?'Grands caractères activés.':'Taille standard rétablie.');
+    });
+    get('reduce-motion').addEventListener('click',()=>{
+      input.reducedMotion=!input.reducedMotion;
+      save(input.reducedMotion?'Mouvement réduit.':'Mouvement standard.');
+    });
+    get('key-apply').addEventListener('click',()=>finish(picker.value));
+    get('key-cancel').addEventListener('click',()=>finish(null));
+    reset.addEventListener('click',()=>{
+      if(!this.resetPending){
+        this.resetPending=true;
+        reset.textContent='Confirmer';
+        status.textContent='Rétablir toutes les touches ? Échap ou Retour pour annuler.';
+        return;
+      }
+      input.bindings={};show(this.controlPage);save('Touches d’origine rétablies.');
+    });
+    get('settings-back').addEventListener('click',this.closeSettings);
+    dialog.addEventListener('cancel',e=>{e.preventDefault();this.closeSettings();});
+    dialog.addEventListener('keydown',e=>{
+      if(e.key==='Escape'){e.preventDefault();if(!e.repeat)this.closeSettings();return;}
+      if(!this.captureAction||e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return;
+      if(e.key==='Tab'||e.target===picker)return;
+      if(e.key==='Enter'&&e.target!==get('capture-title'))return;
+      if(e.target!==get('capture-title')&&e.code==='Space')return;
+      e.preventDefault();
+      if(!e.repeat)finish(e.code||'Unidentified');
+    });
+  }
+  updateControls() {
+    if(input.gpPressed.has(1)||input.wasPressed('Escape')){this.closeSettings();return;}
+    if(!input.gpPressed.size)return;
+    const list=[...this.settings.querySelectorAll('button,select')].filter(el=>el.getClientRects().length);
+    const i=list.indexOf(document.activeElement);
+    if(input.gpPressed.has(0)){list[i]?.click();return;}
+    const step=input.gpPressed.has(12)||input.gpPressed.has(14)?-1:input.gpPressed.has(13)||input.gpPressed.has(15)?1:0;
+    if(step&&list.length)list[(i+step+list.length)%list.length].focus();
+  }
   updateCredits() { if(input.wasPressed('Escape','Enter','Space')||input.pointer.clicked||input.gpPressed.has(1)){this.mode=this.returnMode;audio.cue('select');} }
   updateUpgrade() {
     const list=this.player.unlocked.filter(m=>m!=='anonyme');
     if(!list.length){this.mode='playing';return;}
-    if(input.wasPressed('ArrowUp','KeyW','KeyZ')||input.gpPressed.has(12)){this.upgradeIndex=(this.upgradeIndex-1+list.length)%list.length;audio.cue('select');}
-    if(input.wasPressed('ArrowDown','KeyS')||input.gpPressed.has(13)){this.upgradeIndex=(this.upgradeIndex+1)%list.length;audio.cue('select');}
+    if(input.directionPressed('up')||input.gpPressed.has(12)){this.upgradeIndex=(this.upgradeIndex-1+list.length)%list.length;audio.cue('select');}
+    if(input.directionPressed('down')||input.gpPressed.has(13)){this.upgradeIndex=(this.upgradeIndex+1)%list.length;audio.cue('select');}
     if(input.wasPressed('Escape')||input.gpPressed.has(1)){this.mode='playing';return;}
     if(input.pointer.clicked){
       const hit=this.upgradeRects.findIndex(r=>pointInRect(input.pointer.x,input.pointer.y,r));
@@ -1945,8 +2536,8 @@ class Game {
   updateJournal(){
     const entries=Object.keys(MEMORY_LORE).filter(id=>this.state.collected[id]);
     if(!entries.length){if(input.wasPressed('Escape','Enter','Space')||input.pointer.clicked||input.gpPressed.has(1))this.mode='pause';return;}
-    if(input.wasPressed('ArrowUp','ArrowLeft','KeyW','KeyZ','KeyA','KeyQ')||input.gpPressed.has(12)||input.gpPressed.has(14)){this.journalIndex=(this.journalIndex-1+entries.length)%entries.length;audio.cue('select');}
-    if(input.wasPressed('ArrowDown','ArrowRight','KeyS','KeyD')||input.gpPressed.has(13)||input.gpPressed.has(15)){this.journalIndex=(this.journalIndex+1)%entries.length;audio.cue('select');}
+    if(input.directionPressed('up','left')||input.gpPressed.has(12)||input.gpPressed.has(14)){this.journalIndex=(this.journalIndex-1+entries.length)%entries.length;audio.cue('select');}
+    if(input.directionPressed('down','right')||input.gpPressed.has(13)||input.gpPressed.has(15)){this.journalIndex=(this.journalIndex+1)%entries.length;audio.cue('select');}
     if(input.wasPressed('Escape')||input.gpPressed.has(1)){this.mode='pause';return;}
     if(input.pointer.clicked){
       const hit=this.journalRects.findIndex(r=>pointInRect(input.pointer.x,input.pointer.y,r));
@@ -1988,8 +2579,8 @@ class Game {
     audio.cue('select');
   }
   updateMapOverlay(){
-    if(input.wasPressed('ArrowUp','ArrowLeft','KeyW','KeyZ')||input.gpPressed.has(12)||input.gpPressed.has(14))this.selectRegion(this.mapIndex-1);
-    if(input.wasPressed('ArrowDown','ArrowRight','KeyS')||input.gpPressed.has(13)||input.gpPressed.has(15))this.selectRegion(this.mapIndex+1);
+    if(input.directionPressed('up','left')||input.gpPressed.has(12)||input.gpPressed.has(14))this.selectRegion(this.mapIndex-1);
+    if(input.directionPressed('down','right')||input.gpPressed.has(13)||input.gpPressed.has(15))this.selectRegion(this.mapIndex+1);
     if(input.pointer.clicked){
       const i=this.regionRects?.findIndex(r=>pointInRect(input.pointer.x,input.pointer.y,r));
       if(i>=0){this.selectRegion(i);return;}
@@ -2000,9 +2591,24 @@ class Game {
   }
   startBoss(enemy) {
     if(this.mode!=='playing'||this.bossActive===enemy)return;
-    this.bossActive=enemy;this.bossIntro={enemy,timer:2.35};this.mode='bossIntro';audio.cue('boss');
+    const duration=2.9;
+    this.bossActive=enemy;this.bossIntro={enemy,timer:duration,duration};
+    this.mode='bossIntro';audio.cue('boss');
+    this.announce(enemy.guardian.tells[0]+'.');
   }
-  updateBossIntro(dt){this.bossIntro.timer-=dt;if(this.bossIntro.timer<=0){this.mode='playing';this.bossIntro=null;}}
+  updateBossIntro(dt){
+    if(this.mode!=='bossIntro'||!this.bossIntro)return;
+    const intro=this.bossIntro;
+    intro.timer-=dt;
+    const skip=intro.duration-intro.timer>.22 && (input.actionPressed('interact')||input.actionPressed('attack')||input.pointer.clicked);
+    const pause=input.actionPressed('pause');
+    if (intro.timer<=0 || skip || pause) {
+      this.mode=pause?'pause':'playing';
+      this.pauseIndex=0;
+      this.bossIntro=null;
+      intro.enemy.stateTimer=Math.max(.6,intro.enemy.stateTimer);
+    }
+  }
   updateVictory(dt) {
     this.victory.timer-=dt;
     if(this.victory.timer<=0&&(input.actionPressed('interact')||input.actionPressed('attack')||input.pointer.clicked)){
@@ -2025,8 +2631,8 @@ class Game {
       const hovered=this.choiceRects.findIndex(r=>pointInRect(input.pointer.x,input.pointer.y,r));
       if(hovered>=0)this.choiceIndex=hovered;
     }
-    if(input.wasPressed('ArrowLeft','KeyA','KeyQ','ArrowUp')||input.gpPressed.has(14)){this.choiceIndex=(this.choiceIndex-1+n)%n;audio.cue('select');}
-    if(input.wasPressed('ArrowRight','KeyD','ArrowDown')||input.gpPressed.has(15)){this.choiceIndex=(this.choiceIndex+1)%n;audio.cue('select');}
+    if(input.directionPressed('left','up')||input.gpPressed.has(14)){this.choiceIndex=(this.choiceIndex-1+n)%n;audio.cue('select');}
+    if(input.directionPressed('right','down')||input.gpPressed.has(15)){this.choiceIndex=(this.choiceIndex+1)%n;audio.cue('select');}
     if(input.pointer.clicked){
       const hit=this.choiceRects.findIndex(r=>pointInRect(input.pointer.x,input.pointer.y,r));
       if(hit>=0){this.selectChoice(hit);return;}
@@ -2064,7 +2670,11 @@ class Game {
   playerDied(){this.mode='gameover';this.state.deaths=(this.state.deaths||0)+1;this.saveGame(false);}
   updateCamera(dt,snap=false){
     const w=W/this.zoom,h=H/this.zoom;
-    const tx=clamp(this.player.x-w/2,0,Math.max(0,this.map.w*TILE-w));
+    const arena=this.map.bossArena,right=this.map.w*TILE-w;
+    // À l'approche du combat, dégager la vue à droite de la dernière muraille.
+    const focus=arena ? clamp((this.player.x-arena.x+200)/205,0,1) : 0;
+    const maxX=arena ? lerp(right,arena.x+arena.w/2-w*.58,focus) : right;
+    const tx=clamp(this.player.x-w/2,0,Math.max(0,maxX));
     const ty=clamp(this.player.y-h/2,0,Math.max(0,this.map.h*TILE-h));
     const blend=snap||this.reducedMotion?1:1-Math.pow(.00005,dt);
     this.camera.x=lerp(this.camera.x,tx,blend);this.camera.y=lerp(this.camera.y,ty,blend);
@@ -2321,15 +2931,226 @@ class Game {
     this.lastInteract=null;this.interactPrompt='';let best=999;
     for(const e of this.map.entities){
       if(e.collected||this.state.collected[e.id]&&(e.type==='chest'||e.type==='pickup'))continue;
-      if(!['npc','portal','shrine','chest','loom','savepoint','sigilPedestal','endingPedestal','cord','house'].includes(e.type))continue;
+      if(e.type==='neighbor'&&!this.reducedMotion&&dist(e,this.player)>110){
+        // À portée du joueur, l’habitant s’arrête pour faciliter le dialogue au tactile.
+        e.x=(e.tx+.5)*TILE+Math.sin(this.state.playtime*.85+e.tx)*19;
+      }
+      if(!['npc','portal','shrine','chest','loom','savepoint','sigilPedestal','endingPedestal','cord','house','dawn','neighbor','refuge'].includes(e.type))continue;
       const d=distXY(e.x,e.y,this.player.x,this.player.y);if(d<72&&d<best){best=d;this.lastInteract=e;}
     }
     if(this.lastInteract){
-      const verbs={npc:'PARLER',portal:'TRAVERSER',shrine:'REVÊTIR',chest:'OUVRIR',loom:'ÉVEILLER',savepoint:'SE RECUEILLIR',sigilPedestal:'EXAMINER',endingPedestal:'CHOISIR',cord:'EXAMINER LA CORDE',house:'EXAMINER LA PORTE'};
-      const key=input.touchCapable?'AGIR':'F / Y';
+      const verbs={npc:'PARLER',portal:'TRAVERSER',shrine:'REVÊTIR',chest:'OUVRIR',loom:'ÉVEILLER',savepoint:'SE RECUEILLIR',sigilPedestal:'EXAMINER',endingPedestal:'CHOISIR',cord:'EXAMINER LA CORDE',house:'EXAMINER LA PORTE',
+        dawn:this.lastInteract.step?.verb,neighbor:'PARLER',refuge:this.lastInteract.built?'SE REPOSER':'VOIR LE CHANTIER'};
+      const key=input.touchCapable?'AGIR':input.label('interact')+' / Y';
       this.interactPrompt=`${key}  ${verbs[this.lastInteract.type]||'INTERAGIR'}`;
     }
   }
+  aftermathProgress(){
+    const done=REGIONS.filter(id=>dawnAvailable(this.state,id)&&this.state.flags['dawn_'+id]).length;
+    return {done,total:REGIONS.length};
+  }
+  aftermathHint(id=this.map?.id){
+    if(!DAWN[id]||!dawnAvailable(this.state,id))return '';
+    if(this.state.flags['dawn_'+id])return DAWN[id].name+' · Repos';
+    const tasks=dawnTasks(this.state,id);
+    if(id==='marsh'&&tasks.length>1)return 'Crapaud · Roseaux '+(3-tasks.length)+'/3 · '+tasks[0].hint.split(' · ')[1];
+    return tasks[0].hint;
+  }
+  // Rafraîchir les seuls objets du chantier préserve le portail, le joueur et le terrain déjà réparé.
+  refreshAftermath(){
+    this.map.entities=this.map.entities.filter(e=>e.id!=='dawn_return'&&!['refuge','neighbor','dawn'].includes(e.type));
+    buildAftermath(this.map,this.state);
+    this.lastInteract=null;this.interactPrompt='';
+    if(this.state.flags['dawn_'+this.map.id])this.scene=null;
+  }
+  aftermathStory(id){
+    const flags=this.state.flags,decision=this.houseDecision(),job=DAWN[id];
+    const lines=[job[this.state.ending]];
+    if(id==='forest'&&flags.dawn_forest_route)lines.push(flags.dawn_forest_south?
+      'À la troisième souche les racines font un toit. Les plus petits y attendent la fin de l’orage.':
+      'Suivez les traces au milieu de la clairière. Quand la foudre tombe, j’y cours avec les derniers voyageurs.');
+    if(id==='archives'&&flags.dawn_archives)lines.push(flags.dawn_archives_loan?
+      'Rayon des emprunteurs. La fiche du Prince porte enfin une date de retour. Il reste une place pour son empreinte.':
+      'Rayon des auteurs. Sur la première page, un enfant a dessiné sa main et écrit « moi ».');
+    if(decision){
+      const named=decision==='public';
+      const trail={
+        hub:named?'Sur chaque doublure je brode Éloi, le nom du Guetteur.':'Treize petits points dans la doublure. Les gens de la rue sauront les lire.',
+        city:named?'La loge donne sur le chemin du poste. Tout le monde y lit Éloi, même ceux qui portent l’uniforme.':'La loge est à l’abri des murs de la place. Dehors, nous ignorons toujours le nom du Guetteur.',
+        forest:named?'Nous avons donné le nom d’Éloi à la traversée.':'Treize nœuds, aucun nom. Les gens du carillon m’ont appris ce signe.',
+        marsh:named?'J’ai noté Éloi au bas de la liste des sauveteurs.':'Quelqu’un de la Cité nous envoie des bandes de tissu sans signature.',
+        forge:named?'Le nom d’Éloi figure sur le bronze des nouvelles cloches.':'La dernière cloche n’a pas de marque. Le fondeur a tenu parole.',
+        archives:named?'Éloi, guetteur. Pour une fois, la cote du livre me suffit pour retrouver un homme.':'La fiche de la rue effacée restera sous pli. Même moi, je ne peux pas la consulter.',
+        palace:named?'Sous le premier miroir, un nom demeure. Éloi.':'Au pied du premier miroir une fenêtre éclaire une rue qui n’a pas de nom.'
+      };
+      lines.push(trail[id]);
+    }
+    return lines;
+  }
+  interactAftermath(e){
+    const id=this.map.id,job=DAWN[id];
+    if(!dawnAvailable(this.state,id)||!this.map.entities.includes(e))return;
+    if(e.type==='refuge'&&e.built){
+      // Le refuge est utilisable autant de fois que souhaité, sans repayer le chantier.
+      this.player.hp=this.player.maxHp;this.player.stability=this.player.maxStability;
+      this.player.poison=0;
+      this.state.checkpoint={mapId:id,x:e.x,y:e.y};
+      const saved=this.saveGame(false);
+      this.spawnRing(e.x,e.y,'#ffdb85',100);
+      this.startDialogue(e.name,[job.result,saved?
+        'Vie et stabilité restaurées. Votre prochain réveil aura lieu ici.':
+        'Vie et stabilité restaurées. Le navigateur n’a pas pu enregistrer ce refuge.']);
+      return;
+    }
+    if(e.type==='neighbor'||e.type==='refuge'){
+      const lines=e.built?this.aftermathStory(id):[job.intro,this.aftermathHint(id)+'.'];
+      if(e.built)lines.push(job.result,'La maison vous est ouverte. Vous pouvez vous y reposer et y reprendre votre voyage.');
+      this.startDialogue(e.name,lines);
+      return;
+    }
+
+    const {step}=e,p=this.player;
+    if(step.mask!==p.mask){
+      this.startDialogue(job.person,[job.intro,`Ici, il faut revêtir le visage « ${MASKS[step.mask].name} ». Puis revenez à ce repère.`]);
+      return;
+    }
+    if(step.power){
+      if(!p.canAct()||p.dashTimer>0||p.powerCD>0){this.toast('Attendez que le don soit prêt.');return;}
+      p.power();
+      if(p.powerCD<=0)return;
+    }
+    const finish=(choice=0)=>{
+      // Ne jamais capturer l’ancien objet flags, remplacé par la sauvegarde de mise en veille.
+      if(this.map.id!==id||!this.map.entities.includes(e)||this.state.flags['dawn_'+id])return;
+      const flags=this.state.flags;
+      if(step.choice&&id==='forest'&&choice===2)flags.dawn_forest_south=true;
+      if(step.choice&&id==='archives'&&choice===2)flags.dawn_archives_loan=true;
+      const steps=job.branches?.[this.state.ending]||job.steps;
+      const built=step.key===steps[steps.length-1].key;
+      if(built){
+        flags['dawn_'+id]=true;
+        this.player.shards++;
+      }else flags[e.id]=true;
+      this.refreshAftermath();
+      const saved=this.saveGame(false);
+      const lines=[];
+      if(!step.choice)lines.push(step.line);
+      if(built){
+        const house=this.map.entities.find(item=>item.type==='refuge');
+        const {done,total}=this.aftermathProgress();
+        this.spawnRing(house.x,house.y,'#ffda80',110);audio.cue('victory');
+        lines.push(job.result,`${job.name} · +1 éclat. Refuges ouverts ${done}/${total}. Reposez-vous au bâtiment pour y fixer votre réveil.`);
+        if(id==='palace')lines.push('Le portail au nord du trône vous ramènera à l’Atelier.');
+        if(done===total)lines.push('Les sept refuges brillent ensemble. La Tisseuse a laissé une bobine pour vous.');
+      }else{
+        this.spawnRing(e.x,e.y,'#c4f8e6',60);audio.cue('pickup');
+        lines.push(this.aftermathHint(id)+'.');
+      }
+      if(!saved)lines.push('Sauvegarde impossible. Gardez cette partie ouverte pour réessayer.');
+      this.startDialogue(job.person,lines);
+    };
+    if(step.choice){
+      this.startChoice(job.name.toUpperCase(),step.line,[
+        {title:'ATTENDRE',text:'Laisser la décision ouverte et revenir plus tard.'},...step.choice
+      ],index=>{this.mode='playing';if(index>0)finish(index);});
+    }else finish();
+  }
+  drawAftermath(){
+    if(!dawnAvailable(this.state,this.map.id))return;
+    const id=this.map.id,flags=this.state.flags;
+    ctx.save();
+    // Planches posées au niveau du sol sur les nouveaux passages, avec traverses et rivets.
+    const span=id==='forest'?[16,flags.dawn_forest_south?16:12,5]:
+      id==='marsh'?[15,12,8]:id==='forge'?[29,14,3]:id==='archives'?[29,14,1]:null;
+    if(span&&flags['dawn_'+id]){
+      const [tx,ty,length]=span;
+      for(let i=0;i<length*3;i++){
+        const x=tx*TILE+i*TILE/3,y=ty*TILE;
+        ctx.fillStyle=i%2?'#845b3c':'#70523b';ctx.fillRect(x,y,TILE/3-1,TILE);
+        ctx.fillStyle='#ffdc8d';ctx.fillRect(x+5,y+4,2,2);ctx.fillRect(x+5,y+34,2,2);
+        if(id==='forest'&&i%2===0){
+          ctx.fillStyle='#d9c7aa';ctx.beginPath();ctx.ellipse(x+6,y+16+(i%4)*4,2,4,1.3,0,TAU);ctx.fill();
+        }
+      }
+      ctx.fillStyle='#d8a85f';
+      for(const dy of [1,37])ctx.fillRect(tx*TILE,ty*TILE+dy,length*TILE,2);
+    }
+    for(const e of this.map.entities){
+      if(e.type==='dawn')this.glow(e.x,e.y,66,'#ffca65',this.reducedMotion?.33:.33+.07*Math.sin(this.time*2));
+      if(e.type==='refuge'&&e.built)this.glow(e.x,e.y-16,123,'#ffc06c',.44);
+    }
+    ctx.restore();
+  }
+  drawAftermathEntity(e){
+    const id=this.map.id;
+    if(e.type==='house'&&this.houseDecision()&&art.rebirth?.naturalWidth){
+      ctx.save();
+      if(this.player.y<e.y+2&&Math.abs(this.player.x-e.x)<51&&e.y-this.player.y<115)ctx.globalAlpha=.35;
+      this.glow(e.x,e.y-16,86,'#ffb438',.43);
+      paint('rebirth',7,e.x-70,e.y-117,140,140);ctx.restore();
+      return true;
+    }
+    if(e.type!=='neighbor'&&e.type!=='refuge'&&e.type!=='dawn')return false;
+    const i=REGIONS.indexOf(id);
+    ctx.save();ctx.translate(e.x,e.y);
+    ctx.fillStyle='#09071499';ctx.beginPath();ctx.ellipse(0,14,e.type==='refuge'?55:20,9,0,0,TAU);ctx.fill();
+    if(e.type==='refuge'){
+      if(this.player.y<e.y+3&&Math.abs(this.player.x-e.x)<63&&e.y-this.player.y<130)ctx.globalAlpha=.38;
+      if(e.built){
+        if(!paint('rebirth',i,-78,-132,156,156)&&!paint('monuments',i*2,-66,-110,132,132)){
+          ctx.fillStyle='#594336';ctx.fillRect(-42,-53,84,66);
+          ctx.fillStyle=THEMES[id].accent;
+          ctx.beginPath();ctx.moveTo(-54,-53);ctx.lineTo(0,-98);ctx.lineTo(54,-53);ctx.fill();
+          for(const x of [-32,18])ctx.fillRect(x,-39,14,20);
+          ctx.fillStyle='#201824';ctx.fillRect(-11,-31,22,44);
+        }
+        // Les doubles fanions, le montant de bois et le sceau identifient les trois mondes.
+        ctx.fillStyle='#7c583c';ctx.fillRect(46,-62,3,78);
+        if(this.state.ending==='libre'){
+          for(const [dy,color] of [[0,'#e3ac6f'],[16,'#a8e1de']]){
+            ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(48,-62+dy);ctx.lineTo(73,-56+dy);ctx.lineTo(48,-51+dy);ctx.fill();
+          }
+        }else if(this.state.ending==='sans_masque'){
+          ctx.fillStyle='#e2b374';ctx.fillRect(37,-54,22,6);ctx.fillRect(37,-41,22,6);
+        }else{
+          ctx.fillStyle='#eac78b';ctx.beginPath();ctx.arc(48,-54,10,0,TAU);ctx.fill();
+          ctx.fillStyle='#74324a';ctx.beginPath();ctx.arc(48,-54,6,0,TAU);ctx.fill();
+        }
+        // La place partage une plaque gravée, la porte laisse sur chaque enseigne treize points discrets.
+        const decision=this.houseDecision();
+        if(decision){
+          ctx.fillStyle='#251829';ctx.fillRect(-33,-23,66,21);
+          ctx.strokeStyle='#e7c68c';ctx.lineWidth=1;ctx.strokeRect(-33,-23,66,21);
+          ctx.fillStyle='#ffdea2';ctx.textAlign='center';ctx.font='bold 14px Georgia';
+          if(decision==='public')ctx.fillText('ÉLOI',0,-8);
+          else for(let j=0;j<13;j++)ctx.fillRect(-25+j*4,-16+(j%2)*3,2,6);
+        }
+        ctx.fillStyle='#fff0c1';ctx.font='bold 17px Georgia';ctx.textAlign='center';ctx.fillText('✦',0,16);
+      }else{
+        paint('ornaments',i*2,-31,-42,62,62);
+        ctx.strokeStyle='#c39862';ctx.lineWidth=4;
+        ctx.beginPath();ctx.moveTo(-36,13);ctx.lineTo(-36,-20);ctx.lineTo(0,-46);ctx.lineTo(36,-20);ctx.lineTo(36,13);ctx.stroke();
+        ctx.beginPath();ctx.moveTo(-42,-15);ctx.lineTo(42,-15);ctx.stroke();
+      }
+    }else if(e.type==='neighbor'){
+      const lift=this.reducedMotion?0:Math.sin(this.time*2.7+e.tx)*1.5;
+      const weaver=e.look==='weaver';
+      if(!paint(weaver?'foes':'items',weaver?15:NPC_FRAMES.indexOf(e.look),-32,-45+lift,64,64))this.drawNPC({...e,x:0,y:0});
+      ctx.font='bold 17px Georgia';ctx.fillStyle='#a5efed';ctx.textAlign='center';ctx.fillText('◆',0,-48);
+    }else{
+      const y=this.reducedMotion?0:Math.sin(this.time*2.7)*3;
+      ctx.translate(0,y);ctx.lineWidth=2;ctx.strokeStyle='#ffdc87';ctx.fillStyle='#181529e8';
+      ctx.beginPath();ctx.arc(0,-9,21,0,TAU);ctx.fill();ctx.stroke();
+      this.drawMaskIcon(e.step.mask,0,-9,16);
+      if(id==='marsh'&&e.step.key!=='aveu'){
+        ctx.fillStyle='#fff0c2';ctx.textAlign='center';ctx.font='bold 20px Georgia';
+        ctx.fillText({cercle:'○',trait:'│',lune:'☾'}[e.step.key],0,-36);
+      }
+    }
+    ctx.restore();
+    return true;
+  }
+
   houseDecision(){
     const flags=this.state.flags;
     return flags.house13_public?'public':flags.house13_private?'private':null;
@@ -2390,6 +3211,7 @@ class Game {
       // Une sauvegarde de mise en veille peut avoir remplacé l’état depuis l’ouverture du choix.
       this.state.flags[ring?'house13_public':'house13_private']=true;
       this.saveGame(false);
+      if(dawnAvailable(this.state,'city'))this.refreshAftermath();
       if(ring){
         audio.tone(486,1.3,'sine',.14,-3);
         audio.tone(1126,.53,'sine',.055,-6);
@@ -2404,6 +3226,7 @@ class Game {
   }
   interact(e){
     audio.cue('talk');
+    if(e.type==='dawn'||e.type==='neighbor'||e.type==='refuge'){this.interactAftermath(e);return;}
     if(e.type==='npc'){this.interactNPC(e);return;}
     if(e.type==='cord'||e.type==='house'){this.interactHouse(e);return;}
     if(e.type==='portal'){
@@ -2443,9 +3266,24 @@ class Game {
       const decision=this.houseDecision();
       note=decision==='public'?'Éloi a retrouvé son nom sur la place.':decision==='private'?'Seule la treizième maison connaît le nom d’Éloi.':'Une corde attend au centre de la place.';
     }
-    return [MEMORY_LORE[memoryId].text,echo,note].filter(Boolean).join('   ◆   ');
+    const restored=this.state.flags['dawn_'+id]&&DAWN[id]?.name;
+    return [MEMORY_LORE[memoryId].text,echo,note,restored].filter(Boolean).join('   ◆   ');
   }
   interactNPC(e){
+    if(e.id==='tisseuse'&&dawnAvailable(this.state,'hub')){
+      const {done,total}=this.aftermathProgress();
+      const lines=[...e.lines,`Refuges ouverts · ${done}/${total}. Les habitants ont marqué leurs chantiers dans l’Atlas. Reposez-vous dans leur maison pour y fixer votre réveil.`];
+      if(done===total){
+        lines.push('Sur le métier, une bobine relie les sept refuges. « Cette dernière boucle, c’est à vous de la défaire. »');
+        if(this.state.flags.dawn_thread)lines.push('Au bout du fil libre, une place pour votre nom. Vous pouvez aussi la laisser vide.');
+      }
+      this.startDialogue(e.name,lines,()=>{
+        if(done===total&&!this.state.flags.dawn_thread){
+          this.state.flags.dawn_thread=true;this.saveGame(false);this.toast('Le fil reste libre.','#ffdb85');
+        }
+      });
+      return;
+    }
     const m=this.player.mask;
     const id=this.map.id,witness=WITNESSES[id],memory=id+'_mem_1';
     if(witness&&e.id===witness[0]&&this.state.flags['boss_'+id]){
@@ -2504,6 +3342,7 @@ class Game {
     this.lastAccessibilitySignature='';
   }
   syncAccessibility() {
+    if(this.mode==='controls'){this.lastAccessibilitySignature='';this.openSettings();return;}
     if(!screenTitle||!gameStatus||!accessibleActions)return;
     const memories=Object.keys(MEMORY_LORE).filter(id=>this.state.collected[id]);
     const objective=this.map?this.getObjective():'';
@@ -2559,9 +3398,6 @@ class Game {
     }else if(this.mode==='pause'){
       title='Pause';status=`Temps de jeu : ${this.formatTime(this.state.playtime)}. Défaites : ${this.state.deaths||0}.`;
       this.pauseOptions().forEach(option=>add(option,()=>this.activatePauseOption(option)));
-    }else if(this.mode==='controls'){
-      title='Commandes';status='Déplacement, attaque, pouvoir, esquive, interaction, changement de masque, carte, pause et son sont disponibles au clavier, à la manette et au tactile.';
-      add('Revenir',()=>{this.mode=this.returnMode;audio.cue('select');});
     }else if(this.mode==='credits'){
       title='Crédits';status=`VEILBOUND version ${GAME_VERSION}. Jeu navigateur autonome sans dépendance d’exécution.`;
       add('Revenir',()=>{this.mode=this.returnMode;audio.cue('select');});
@@ -2603,6 +3439,8 @@ class Game {
     }
 
     if(noticeActive)status=`${status} ${this.accessibilityNotice}`.trim();
+    const help=document.getElementById('game-help');
+    if(help)help.textContent=`Flèches pour naviguer, Entrée pour confirmer, Échap pour revenir. Attaque ${input.label('attack')}, don ${input.label('power')}, esquive ${input.label('dash')}, interaction ${input.label('interact')}. Atlas ${input.label('map')}, pause ${input.label('pause')}, son ${input.label('mute')}.`;
     screenTitle.textContent=title;
     gameStatus.textContent=status||'Jeu prêt.';
     canvas.setAttribute('aria-label',`Zone de jeu VEILBOUND — ${title}`);
@@ -2622,6 +3460,12 @@ class Game {
   getObjective(){
     if(!this.map)return'';
     const id=this.map.id;
+    if(dawnAvailable(this.state,id)){
+      const restored=this.aftermathProgress();
+      if(restored.done===restored.total)return this.state.flags.dawn_thread?'Sept refuges ouverts · Revoir les habitants.':'Sept refuges · Revoir la Tisseuse à l’Atelier.';
+      if(this.state.flags['dawn_'+id])return `Refuges ${restored.done}/7 · Voir les chantiers dans l’Atlas.`;
+      return this.aftermathHint(id);
+    }
     if(id==='hub'){
       if(!this.state.flags.boss_city)return'Traverser le portail de la Cité des Cloches.';
       if(!this.state.flags.boss_forest)return'Rejoindre la Forêt Renversée.';
@@ -2648,7 +3492,7 @@ class Game {
     ctx.setTransform(this.resolution,0,0,this.resolution,0,0);ctx.globalAlpha=1;ctx.clearRect(0,0,W,H);
     if(this.mode==='title'){this.renderTitle();return;}
     if(this.mode==='intro'){this.renderIntro();this.renderToasts();return;}
-    if(this.mode==='controls'&&this.returnMode==='title'){this.renderTitleBackground();this.renderControls();return;}
+    if(this.mode==='controls'){this.renderTitleBackground();this.renderControls();return;}
     if(this.mode==='credits'&&this.returnMode==='title'){this.renderTitleBackground();this.renderCredits();return;}
     if(this.mode==='map'){this.renderMapOverlay();return;}
     if(this.mode==='pause'){this.renderPause();this.renderToasts();return;}
@@ -2657,7 +3501,6 @@ class Game {
     if(this.map)this.renderWorld();else this.renderTitleBackground();
     if(this.mode==='dialogue')this.renderDialogue();
     if(this.mode==='maskUnlock')this.renderMaskUnlock();
-    if(this.mode==='controls')this.renderControls();
     if(this.mode==='credits')this.renderCredits();
     if(this.mode==='upgrade')this.renderUpgrade();
     if(this.mode==='bossIntro')this.renderBossIntro();
@@ -2705,7 +3548,7 @@ class Game {
     });
     ctx.fillStyle='#edd19b';ctx.font='18px Georgia';ctx.letterSpacing='1px';
     ctx.fillText(audio.muted?'Son coupé':'Son activé',112,652);
-    if(!input.touchCapable){ctx.fillStyle='#dbccb7';ctx.font='16px Georgia';ctx.fillText('[ O ]',235,651);}
+    if(!input.touchCapable){ctx.fillStyle='#dbccb7';ctx.font='16px Georgia';ctx.fillText('[ '+input.label('mute')+' ]',235,651);}
     for(let i=0;i<5;i++){
       const t=this.reducedMotion?0:this.time;
       const h=audio.muted?2:5+Math.abs(Math.sin(t*2+i*2))*13;
@@ -2755,10 +3598,10 @@ class Game {
     if(!paint('cinema',this.introIndex,0,0,W,426))this.drawIntroIcon(slide.icon,W/2,220,95);
     ctx.fillStyle='#cca369';ctx.fillRect(0,425,W,2);ctx.textAlign='center';
     ctx.fillStyle='#f4cf90';ctx.font='bold 34px Georgia';ctx.fillText(slide.title,W/2,486);
-    ctx.fillStyle='#f3e8d8';ctx.font='26px Georgia';
-    wrapText(ctx,slide.text,1010).forEach((line,i)=>ctx.fillText(line,W/2,542+i*35));
-    ctx.fillStyle='#d3c3b9';ctx.font='20px Georgia';
-    const prompt=input.touchCapable?'Touchez pour continuer':'Entrée / A pour continuer   •   Échap pour passer';
+    ctx.fillStyle='#f3e8d8';ctx.font=input.largeText?'34px Georgia':'26px Georgia';
+    wrapText(ctx,slide.text,input.largeText?1150:1010).forEach((line,i)=>ctx.fillText(line,W/2,542+i*(input.largeText?41:35)));
+    ctx.fillStyle='#d3c3b9';ctx.font=input.largeText?'27px Georgia':'20px Georgia';
+    const prompt=input.touchCapable?'Touchez pour continuer':input.label('interact')+' / A pour continuer   •   Échap pour passer';
     ctx.fillText(`${this.introIndex+1} / ${this.introSlides.length}    ◆    ${prompt}`,W/2,668);
     ctx.restore();
   }
@@ -2871,12 +3714,40 @@ class Game {
         b.fillStyle=side<0?'#ead9af46':'#0e071ea8';b.fillRect(px+(side<0?0:36),py,4,TILE);
       }
     }
+    // Le sceau de l'arène est gravé dans le sol et mis en cache avec les dalles.
+    if(this.map.bossArena){
+      const a=this.map.bossArena,r=a.w*.41;
+      b.save();b.translate(a.x+a.w/2,a.y+a.h/2);
+      b.strokeStyle=THEMES[id].accent;b.globalAlpha=.36;b.lineWidth=1.5;
+      for(const radius of [r*.37,r*.44,r*.87,r*.94,r]){
+        b.beginPath();b.arc(0,0,radius,0,TAU);b.stroke();
+      }
+      const points=region===1?13:region+5;
+      for(let j=0;j<points;j++){
+        b.beginPath();b.moveTo(0,-r*.44);
+        b.bezierCurveTo(-r*.21,-r*.58,-r*.12,-r*.75,0,-r*.87);
+        b.bezierCurveTo(r*.12,-r*.75,r*.21,-r*.58,0,-r*.44);b.stroke();
+        b.fillStyle='#ffde9a';b.fillRect(-2,-r,4,.065*r);b.rotate(TAU/points);
+      }
+      b.restore();
+    }
     for(const {x,y,r,color} of lights)pool(x,y,r*1.5,color+'4b');
     for(const p of props){
       b.save();b.translate(p.x+6,p.y-4);b.scale(1,.27);
       pool(0,0,p.size*.65,'#040312ed');b.restore();
     }
-    this.scene={base,props,lights};
+    const growth=[],water=[];
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      const tile=this.tileAt(x,y);
+      if(tile==='~')water.push({x:x*TILE,y:y*TILE,width:TILE});
+      if((region!==2&&region!==3)||tile!=='.')continue;
+      const seed=hash2(x,y,region+17);
+      if(seed<.63)continue;
+      if([this.tileAt(x-1,y),this.tileAt(x+1,y),this.tileAt(x,y-1),this.tileAt(x,y+1)].some(t=>t==='#'||t==='~')){
+        growth.push({x:x*TILE+6,y:y*TILE+TILE*.72,seed:seed*125});
+      }
+    }
+    this.scene={base,props,lights,growth,water};
   }
   glow(x,y,r,color,alpha){
     const cache=this.lightTextures??=new Map();
@@ -2894,7 +3765,8 @@ class Game {
   drawThread(){
     // Les points intermédiaires suivent les ouvertures de l’Atelier.
     const dest=REGIONS.slice(1).find(id=>!this.state.flags[id==='palace'?'finalDefeated':'boss_'+id]);
-    const portal=this.map.entities.find(e=>e.target===dest);
+    if(!dest)return;
+    const portal=this.map.entities.find(e=>e.type==='portal'&&e.target===dest);
     if(!portal)return;
     const {tx,ty}=portal,lane=tx<19?13:25;
     const path=[[19,20],[19,18],[lane,18],[lane,12]];
@@ -2914,6 +3786,186 @@ class Game {
     ctx.lineDashOffset=this.reducedMotion?0:-this.time*20;
     ctx.stroke();ctx.restore();
   }
+  // Horloge de la partie. Les pauses figent la pluie et les vaguelettes.
+  climate(){
+    const region=REGIONS.indexOf(this.map.id),t=this.reducedMotion?0:this.state.playtime;
+    const weather=['filaments','pluie','feuilles','brume','braises','feuillets','pétales'][region];
+    const front=.5-.5*Math.cos(t*TAU/49+region*.68);
+    const gust=Math.sin(t*.72+region)+.35*Math.sin(t*2.5);
+    const calm=!!this.state.flags['dawn_'+this.map.id];
+    const intensity=(.35+.65*front)*(calm?.57:1);
+    const wind=this.reducedMotion?0:((region===1||region===3?-1:1)*.52+gust*.48)*intensity;
+    return {t,region,weather,wind,intensity,calm};
+  }
+  drawSprig(x,y,length,seed,reed){
+    const {wind,t}=this.sky;
+    const sway=wind*length*.53+length*.09*Math.sin(t*2.5+seed);
+    const tip=x+sway,top=y-length;
+    ctx.strokeStyle=reed?'#b7b06e':'#758747';ctx.lineWidth=1.35;
+    ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x,y-length*.66,tip,top);ctx.stroke();
+    if(reed){
+      ctx.strokeStyle='#ce8752';ctx.lineWidth=2.8;
+      ctx.beginPath();ctx.moveTo(tip,top);ctx.lineTo(tip+sway*.22,top-6);ctx.stroke();
+    }
+    for(let i=1;i<=3;i++){
+      const a=i/4,side=i%2?-1:1;
+      const bx=x+sway*a*a,by=y-length*a;
+      ctx.fillStyle=i===3?'#a7b656':reed?'#5c9258':'#4e8a47';
+      ctx.beginPath();ctx.moveTo(bx,by);
+      ctx.quadraticCurveTo(bx+side*7,by-8,bx+side*10+sway*.55,by-8);
+      ctx.quadraticCurveTo(bx+side*5,by,bx,by);ctx.fill();
+    }
+  }
+  drawFoliage(visible){
+    if(!this.scene)return;
+    const {region,t,wind}=this.sky;
+    if(region!==2&&region!==3)return;
+    ctx.save();ctx.globalAlpha=.87;
+    for(const tuft of this.scene.growth)if(visible(tuft)){
+      const {x,y,seed}=tuft;
+      for(let j=0;j<4;j++)this.drawSprig(x+j*5,y+Math.sin(j)*3,12+hash2(seed,j)*19,seed+j,region===3);
+    }
+    for(const p of this.scene.props){
+      if(!visible(p)||p.key!=='monuments'||![4,6].includes(p.index)||dist(this.player,p)<115)continue;
+      // Des rameaux articulés au bord de la couronne suivent le vent.
+      const willow=p.index===6;
+      for(let i=0;i<8;i++){
+        const dx=(i-3.5)*p.size*.087;
+        const x=p.x+dx,y=p.y-p.size*(.74-.21*Math.abs(dx)/(p.size*.4));
+        const trail=(willow?44:15)+hash2(i,p.x)*15;
+        const lean=wind*14+Math.sin(t*1.6+i*.8)*3;
+        ctx.strokeStyle=willow?'#92ac5d99':'#bb994e88';ctx.lineWidth=1;
+        ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+lean*.7,y+trail*.62,x+lean,y+trail);ctx.stroke();
+        for(let j=1;j<=4;j++){
+          ctx.fillStyle=['#a19845','#7f9652','#dac364'][j%3];
+          ctx.beginPath();ctx.ellipse(x+lean*j/4,y+trail*j/4,1.45,3.8,Math.sin(j+i+t)*.55-wind,0,TAU);ctx.fill();
+        }
+      }
+    }
+    ctx.restore();
+  }
+  drawReflections(visible){
+    if(!this.scene?.water?.length)return;
+    const p=this.player,{t}=this.sky;
+    ctx.save();ctx.beginPath();
+    const spans=this.scene.water.filter(visible);
+    if(!spans.length){ctx.restore();return;}
+    for(const span of spans)ctx.rect(span.x,span.y,span.width,TILE);
+    ctx.clip();
+    ctx.save();ctx.globalAlpha=.29;
+    for(const prop of this.scene.props){
+      if(!visible(prop))continue;
+      ctx.save();ctx.translate(prop.x,prop.y);ctx.scale(1,-.62);
+      paint(prop.key,prop.index,-prop.size/2,-prop.size,prop.size,prop.size);ctx.restore();
+    }
+    ctx.restore();
+    if(this.tileAtWorld(p.x,p.y)==='~'||this.tileAtWorld(p.x,p.y+35)==='~'){
+      ctx.save();ctx.translate(p.x,p.y+14);ctx.scale(1,-.73);ctx.globalAlpha=.52;
+      this.drawMotionPose(p.motionPose());ctx.restore();
+      if(this.tileAtWorld(p.x,p.y)==='~'){
+        for(let i=0;i<3;i++){
+          const q=(t*(p.running?1.35:.65)+i/3)%1;
+          ctx.strokeStyle='#c2fbef';ctx.globalAlpha=(1-q)*.69;ctx.lineWidth=1.5;
+          const drift=p.running?q*34:0;
+          ctx.beginPath();ctx.ellipse(p.x-p.facing.x*drift,p.y+13-p.facing.y*drift,12+q*43,6+q*18,0,0,TAU);ctx.stroke();
+        }
+      }
+    }
+    ctx.globalCompositeOperation='screen';
+    for(const span of spans){
+      ctx.globalAlpha=.23;
+      ctx.fillStyle='#82d5cc';
+      for(let i=0;i<span.width/25;i++){
+        const x=span.x+hash2(i,span.y,span.x)*span.width;
+        const wave=2+Math.sin(t*2+x)*1.8;
+        ctx.fillRect(x,span.y+37*hash2(i+12,span.y,span.x)+wave,4+3*wave,1);
+      }
+    }
+    ctx.restore();
+  }
+  drawWeather(){
+    const {region,t,wind,intensity,weather}=this.sky;
+    const cx=this.camera.x*this.zoom,cy=this.camera.y*this.zoom;
+    const wrap=(v,n)=>((v%n)+n)%n;
+    const danger=!!(this.bossActive&&this.playerInsideBossArena()||this.warnings.length||this.enemies.some(e=>e.windup));
+    const opacity=danger?.46:1;
+    ctx.save();
+    // Nappes à distance variable. L’ombre se déplace plus lentement que les feuilles.
+    if(region===2||region===1||region===3){
+      const mist=region===3;
+      for(let i=0;i<5;i++){
+        const x=wrap(i*384+t*(mist?24:11)-cx*.42,W+660)-330;
+        const y=wrap(i*207-cy*.38,H+180)-90;
+        ctx.save();ctx.translate(x,y);ctx.scale(1,mist?.25:.61);
+        ctx.globalAlpha=(mist?.16:.23)*intensity*opacity;
+        const fog=ctx.createRadialGradient(0,0,10,0,0,310);
+        fog.addColorStop(0,mist?'#b3efde':'#081027');fog.addColorStop(1,'transparent');
+        ctx.fillStyle=fog;ctx.fillRect(-310,-310,620,620);ctx.restore();
+      }
+    }
+    const rain=weather==='pluie',sparks=weather==='braises',mist=weather==='brume';
+    const count=Math.floor([34,210,63,45,103,34,48][region]*(.6+intensity*.65)*(this.reducedMotion?.32:1));
+    for(let i=0;i<count;i++){
+      const depth=.35+.7*hash2(i,7,region);
+      const dx=hash2(i,2,region)*1460,dy=hash2(i,31,region)*940;
+      const speed=rain?630:sparks?-96:region===0||mist?-22:47;
+      const gust=Math.sin(t*1.05+i*.75);
+      const x=wrap(dx-cx*depth+t*depth*(rain?-125:31)+gust*(rain?4:26)+wind*31,W+120)-60;
+      const y=wrap(dy-cy*depth+speed*t*depth,H+120)-60;
+      ctx.globalAlpha=opacity*clamp((.36+depth*.39)*intensity,.12,.87);
+      if(rain){
+        ctx.strokeStyle='#bfdeef';ctx.lineWidth=.55*depth+.4;
+        ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-(2-wind*3)*depth,y+15*depth);ctx.stroke();
+        const q=(t*2+depth*7)%1;
+        if(i%5===0&&q<.65){
+          ctx.globalAlpha*=.55*(1-q);
+          ctx.beginPath();ctx.ellipse(wrap(dx-cx,W),wrap(dy-cy,H),2+q*10,1+q*3,0,0,TAU);ctx.stroke();
+        }
+      }else if(sparks||region===0||mist){
+        ctx.fillStyle=mist?'#acffdb':sparks?(i%2?'#ff7b32':'#ffce6b'):'#ffdf9a';
+        ctx.fillRect(x,y,2*depth+.7,(sparks?5:2)*depth);
+        if(i%9===0)this.glow(x,y,18,ctx.fillStyle,.4);
+      }else{
+        const page=region===5;
+        ctx.save();ctx.translate(x,y);ctx.rotate(i+t*1.6+wind);
+        ctx.fillStyle=page?'#fde5ba':region===6?(i%2?'#ff9b94':'#ffd89c'):(i%2?'#c3d76b':'#e4a654');
+        if(page){
+          ctx.fillRect(-4,-3,9*depth,7*depth);ctx.fillStyle='#593742';ctx.fillRect(-3,-2,6*depth,1);
+        }else{
+          ctx.beginPath();ctx.ellipse(0,0,(1.8+1.3*gust)*depth,6*depth,0,0,TAU);ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+  }
+  castShadow(o){
+    const {region,wind}=this.sky;
+    const dx=o.x-this.player.x,dy=o.y-this.player.y;
+    const length=Math.hypot(dx,dy),near=length>1&&length<159;
+    const angle=near?Math.atan2(dy,dx):1.24+wind*.35;
+    const r=o.r||15;
+    ctx.save();ctx.translate(o.x,o.y+r*.74);ctx.rotate(angle);
+    const h=near?22*(1-length/175):10+4*region/6;
+    ctx.globalAlpha=.39;ctx.fillStyle='#04030d';
+    ctx.beginPath();ctx.ellipse(h,0,h+r*.68,r*.66,0,0,TAU);ctx.fill();ctx.restore();
+  }
+  drawVista(){
+    if(!this.map.bossArena)return;
+    const edge=this.map.w*TILE;
+    const width=this.camera.x+W/this.zoom-edge;
+    if(width<=-4)return;
+    const height=H/this.zoom;
+    const y=this.camera.y;
+    ctx.save();ctx.beginPath();ctx.rect(edge,y-12,Math.max(0,width+16),height+24);ctx.clip();
+    // Lointain derrière le parapet. Un mouvement plus lent sépare les deux plans.
+    const d=this.reducedMotion?0:(y+height/2-this.map.h*TILE/2)*.28;
+    const imageH=height+210;
+    paint('world',this.sky.region,edge-390,y-105-d,imageH*16/9,imageH);
+    const shade=ctx.createLinearGradient(edge,0,edge+275,0);
+    shade.addColorStop(0,'#090819f0');shade.addColorStop(.21,'#101025ad');shade.addColorStop(1,'#0e0a1c66');
+    ctx.fillStyle=shade;ctx.fillRect(edge,y-12,width+16,height+24);ctx.restore();
+  }
   drawProp(p){
     const {x,y,size}=p;
     const behind=o=>o.y<y&&o.y>y-size-12&&Math.abs(o.x-x)<size*.42;
@@ -2924,30 +3976,43 @@ class Game {
   renderWorld(){
     const t=THEMES[this.map.theme];ctx.fillStyle=t.edge;ctx.fillRect(0,0,W,H);
     const shake=this.reducedMotion||this.mode!=='playing'?0:this.shake;
+    this.sky=this.climate();
     const z=this.zoom,w=W/z,h=H/z,x=this.camera.x,y=this.camera.y;
     const visible=o=>o.x>x-110&&o.x<x+w+110&&o.y>y-80&&o.y<y+h+165;
     ctx.save();
     ctx.translate(Math.round(-x*z+(Math.random()*2-1)*shake),Math.round(-y*z+(Math.random()*2-1)*shake));
     ctx.scale(z,z);this.prepareScene();this.drawTiles();
+    this.drawVista();
+    this.drawReflections(visible);this.drawFoliage(visible);
+    this.drawAftermath();
     if(this.map.id==='hub'){
       paint('ornaments',1,656,607,248,200);
       this.drawThread();
     }
     for(const p of this.puddles)this.drawPuddle(p);
     for(const l of this.scene?.lights||[])if(visible(l)){
-      this.glow(l.x,l.y,l.r,l.color,this.reducedMotion?.22:.22+.035*Math.sin(l.x+this.time*5));
+      this.glow(l.x,l.y,l.r,l.color,this.reducedMotion?.22:.22+.035*Math.sin(l.x+this.sky.t*5));
     }
     for(const e of this.map.entities)if(visible(e)){
       if(e.type==='portal'&&this.nodeUnlocked(e.target))this.glow(e.x,e.y-18,102,e.color||'#e3c88a',.43);
       if(e.type==='pickup'&&!this.state.collected[e.id])this.glow(e.x,e.y-6,43,'#ffb95a',.4);
     }
-    this.glow(this.player.x,this.player.y-15,124,MASKS[this.player.mask].accent,.29);
+    const hero=this.player;
+    const power=this.reducedMotion?0:hero.transformFlash>0?1:hero.dashTimer>0?.76:hero.strikeTime>0?.52:0;
+    this.glow(hero.x,hero.y-15,124+power*42,MASKS[hero.mask].accent,.29+power*.22);
+    let lit=0;
+    for(const shot of this.projectiles)if(!shot.remove&&visible(shot)){
+      this.glow(shot.x,shot.y,shot.r*4+21,shot.color,.32);
+      if(++lit===24)break;
+    }
     const drawables=[];
     for(const p of this.scene?.props||[])if(visible(p))drawables.push({y:p.y-8,kind:'prop',obj:p});
     for(const e of this.map.entities)if(visible(e)&&(e.type!=='pickup'||!this.state.collected[e.id]))drawables.push({y:e.y,kind:'entity',obj:e});
     for(const e of this.enemies)if(!e.dead&&visible(e))drawables.push({y:e.y,kind:'enemy',obj:e});
     drawables.push({y:this.player.y,kind:'player',obj:this.player});
     drawables.sort((a,b)=>a.y-b.y);
+    this.castShadow(this.player);
+    for(const enemy of this.enemies)if(!enemy.dead&&visible(enemy))this.castShadow(enemy);
     this.drawThreats();
     for(const d of drawables){
       if(d.kind==='prop')this.drawProp(d.obj);
@@ -3016,9 +4081,15 @@ class Game {
     if(tile==='Q'){ctx.fillStyle='rgba(97,197,200,.45)';ctx.font='18px Georgia';ctx.textAlign='center';ctx.fillText('⌛',x+20,y+26);}
   }
   drawWaterTile(x,y,t,tx,ty){
-    if(!texture('floors',7,x,y)){ctx.fillStyle=t.water;ctx.fillRect(x,y,TILE,TILE);}ctx.strokeStyle='rgba(157,226,224,.22)';ctx.lineWidth=1.5;
-    const off=Math.sin((this.reducedMotion?0:this.time)*2+tx*.8+ty)*4;ctx.beginPath();ctx.moveTo(x+3,y+14+off);ctx.quadraticCurveTo(x+12,y+9+off,x+21,y+14+off);ctx.quadraticCurveTo(x+30,y+19+off,x+38,y+14+off);ctx.stroke();
-    if(hash2(tx,ty)>.91)paint('ornaments',7,x,y,38,38);
+    if(!texture('floors',7,x,y)){ctx.fillStyle=t.water;ctx.fillRect(x,y,TILE,TILE);}
+    const n=hash2(tx,ty);
+    if(n>.91)paint('ornaments',7,x,y,38,38);
+    if(n<.37){
+      const offset=Math.sin(this.sky.t*1.6+tx*.8+ty)*2.5;
+      ctx.strokeStyle='rgba(157,226,224,.22)';ctx.lineWidth=1.3;
+      ctx.beginPath();ctx.moveTo(x+3,y+10+offset);
+      ctx.quadraticCurveTo(x+12,y+6+offset,x+33,y+10+offset);ctx.stroke();
+    }
   }
   drawGateTile(x,y,t){
     if(this.map.id==='city'&&this.state.flags.boss_city)return;
@@ -3049,6 +4120,7 @@ class Game {
     else{ctx.fillStyle=t.void;ctx.fillRect(x,y,TILE,TILE);ctx.strokeStyle='rgba(97,197,200,.65)';ctx.setLineDash([5,4]);ctx.strokeRect(x+5,y+5,TILE-10,TILE-10);ctx.setLineDash([]);ctx.fillStyle='rgba(97,197,200,.75)';ctx.font='18px Georgia';ctx.textAlign='center';ctx.fillText('⌛',x+20,y+27);}
   }
   drawEntity(e){
+    if(this.drawAftermathEntity(e))return;
     const taken=this.state.collected[e.id]||e.collected;
     if(e.type==='pickup'&&taken)return;
     const icon=(key,i,s,bottom=15)=>paint(key,i,e.x-s/2,e.y+bottom-s,s,s);
@@ -3156,49 +4228,84 @@ class Game {
   drawPickup(e){
     ctx.save();ctx.translate(e.x,e.y-6+Math.sin(this.time*2+e.x)*4);let c='#e8c77c';if(e.kind==='heart')c='#e87986';if(e.kind==='stability')c='#7ed0d0';if(e.kind==='memory')c='#b99bd3';ctx.fillStyle=c;ctx.shadowColor=c;ctx.shadowBlur=12;ctx.rotate(this.time*.7);ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(7,0);ctx.lineTo(0,10);ctx.lineTo(-7,0);ctx.closePath();ctx.fill();ctx.restore();
   }
+  drawMotionPose(pose){
+    const p=this.player,m=p.mask;
+    const weight=m==='colosse'?91:m==='phalene'||m==='spectre'?84:74;
+    const low=pose.action==='dash'||pose.action==='appear'||pose.action==='hit'||pose.action==='pass'&&pose.frame%16>7;
+    const wide=pose.row===2&&low;
+    const size=weight*(wide?1.18:pose.action==='hit'?1.09:1);
+    const x=Math.cos(pose.angle)*pose.reach;
+    const y=20+Math.sin(pose.angle)*pose.reach-pose.lift+(wide?10:low?3:0);
+    ctx.save();ctx.translate(x,y);
+    if(pose.flip)ctx.scale(-1,1);
+    if(!paint(pose.sheet,pose.frame,-size/2,-size,size,size))paint('actors',MASK_ORDER.indexOf(m),-size/2,-size,size,size);
+    ctx.restore();
+  }
+  drawThreadRite(pose,front){
+    const p=this.player;
+    if(p.transformFlash<=0||this.reducedMotion)return;
+    const q=clamp(1-p.transformFlash/p.ritualLength,0,1);
+    const spread=22+Math.sin(q*Math.PI)*20;
+    ctx.save();ctx.lineWidth=1.5;
+    ctx.globalAlpha*=Math.sin(q*Math.PI)*.82;
+    for(let i=0;i<3;i++){
+      const a=q*TAU+i*TAU/3,dx=Math.cos(a)*spread,dy=Math.sin(a)*spread;
+      if((dy>=0)!==front)continue;
+      ctx.strokeStyle=i===0?'#ffe9a7':MASKS[p.mask].color;
+      ctx.beginPath();ctx.moveTo(-dx*.65,10);
+      ctx.bezierCurveTo(dx*2,dy*.4+7,dx*1.6,-40+dy*.3,-dx*.7,-66);
+      ctx.stroke();
+    }
+    const a=pose.angle+Math.PI*q;
+    if(front){
+      this.drawMaskIcon(p.previousMask,Math.cos(a)*spread,-24+Math.sin(a)*23,12*(1-q)+4);
+      this.drawMaskIcon(p.mask,-Math.cos(a)*spread,-24-Math.sin(a)*23,12*q+4);
+    }
+    ctx.restore();
+  }
+  drawStroke(pose){
+    const p=this.player,q=clamp(1-p.strikeTime/p.strikeLength,0,1);
+    const def=MASKS[p.mask];
+    ctx.save();ctx.rotate(pose.angle);
+    ctx.globalAlpha*=this.reducedMotion?.6:clamp(1.25-q,0,1);
+    if(['phalene','spectre','horloger','crapaud'].includes(p.mask)){
+      ctx.strokeStyle=def.color;ctx.lineWidth=1.6;
+      ctx.beginPath();ctx.ellipse(32,-3,6,9+(this.reducedMotion?0:q*12),0,0,TAU);ctx.stroke();
+      this.glow(32,-4,25,def.color,.48);
+    }else{
+      const r={anonyme:60,garde:70,corneille:53,colosse:81}[p.mask];
+      const sweep=this.reducedMotion?1:clamp(q*1.6,0,1);
+      const count=p.mask==='corneille'?3:1;
+      for(let i=0;i<count;i++){
+        ctx.lineWidth=p.mask==='colosse'?6:count>1?2:3;
+        ctx.strokeStyle=def.color;ctx.beginPath();
+        ctx.arc(0,0,r-i*8,-1+q*.5,-.87+sweep*1.98);ctx.stroke();
+      }
+      ctx.strokeStyle='#fff5cb';ctx.lineWidth=1.5;
+      ctx.beginPath();ctx.arc(0,0,r+4,-.6,-.46+1.15*sweep);ctx.stroke();
+    }
+    ctx.restore();
+  }
   drawPlayer(){
     const p=this.player,m=p.mask,def=MASKS[m];ctx.save();ctx.translate(p.x,p.y);
     if(!this.reducedMotion&&p.invuln>0&&p.lastDamage<.85)ctx.globalAlpha=.76+.16*Math.sin(this.time*10);
     if(m==='spectre'&&p.phase>0)ctx.globalAlpha=this.reducedMotion?.6:.42+.18*Math.sin(this.time*8);
     ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(0,15,m==='colosse'?25:18,m==='colosse'?9:6,0,0,TAU);ctx.fill();
     if(art.actors?.naturalWidth){
-      const size=m==='colosse'?93:m==='phalene'||m==='spectre'?84:74;
-      const dashing=p.dashTimer>0,strike=p.strikeTime>0,dir=dashing?p.dashDir:p.facing;
-      const angle=strike?p.strikeAngle:Math.atan2(dir.y,dir.x);
-      const resting=this.map.id==='hub'&&!p.running&&!dashing&&!strike;
-      const side=!resting&&Math.abs(Math.cos(angle))>.65,north=!resting&&!side&&Math.sin(angle)<0;
-      const moving=!this.reducedMotion&&(p.running||dashing);
-      const phase=this.time*(m==='colosse'?8:12),step=moving?Math.abs(Math.sin(phase))*4:0;
-      const directional=(side||north)&&art.compass?.naturalWidth;
-      const frame=directional?(side?8:0):strike?16:(dashing||moving&&p.stepTimer>.12)?8:0;
-      const sheet=directional?'compass':'actors';
-      const s=size*(side?1.19:strike&&!north?1.14:1);
-      const f=frame+MASK_ORDER.indexOf(m),top=20-s-step+(side?12:strike?6:0);
+      const pose=p.motionPose();
       ctx.save();ctx.translate(0,9);ctx.scale(1,.62);
       ctx.strokeStyle='#edd8a8ac';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,0,29,0,TAU);ctx.stroke();ctx.restore();
-      ctx.save();ctx.rotate(angle);
+      ctx.save();ctx.rotate(pose.angle);
       ctx.fillStyle='#ffebac';ctx.strokeStyle='#372638';ctx.lineWidth=2;
       ctx.beginPath();ctx.moveTo(44,0);ctx.lineTo(34,-5);ctx.lineTo(34,5);ctx.closePath();ctx.stroke();ctx.fill();ctx.restore();
-      ctx.save();
-      const flip=side?Math.cos(angle)<0:north&&moving&&Math.cos(phase)<0;
-      if(flip)ctx.scale(-1,1);
-      if(dashing&&!this.reducedMotion){
-        ctx.save();
-        for(let i=3;i>0;i--){
-          ctx.globalAlpha=.12*(4-i);
-          paint(sheet,f,-s/2-p.dashDir.x*16*i*(flip?-1:1),top-p.dashDir.y*16*i,s,s);
+      if(p.dashTimer>0&&!this.reducedMotion){
+        for(const point of p.trail){
+          ctx.save();ctx.translate(point.x-p.x,point.y-p.y);ctx.globalAlpha*=point.life*2;
+          this.drawMotionPose(pose);ctx.restore();
         }
-        ctx.restore();
       }
-      paint(sheet,f,-s/2,top,s,s);ctx.restore();
-      if(strike){
-        ctx.save();ctx.rotate(angle);
-        const q=1-p.strikeTime/.16;
-        ctx.globalAlpha=this.reducedMotion?.68:clamp(1.3-q,0,1);
-        ctx.strokeStyle=def.color;ctx.shadowColor=def.accent;ctx.shadowBlur=10;
-        ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,0,55,-1.03,this.reducedMotion?1.03:-.2+q*1.35);ctx.stroke();
-        ctx.strokeStyle='#fff5cb';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,0,60,-.7,.67);ctx.stroke();ctx.restore();
-      }
+      this.drawThreadRite(pose,false);this.drawMotionPose(pose);this.drawThreadRite(pose,true);
+      if(p.strikeTime>0&&p.dashTimer<=0)this.drawStroke(pose);
     }else{
     const a=Math.atan2(p.facing.y,p.facing.x);ctx.rotate(a+Math.PI/2);
     if(m==='colosse'){
@@ -3225,7 +4332,11 @@ class Game {
     this.drawMaskIcon(m,0,-16,m==='colosse'?18:m==='crapaud'?17:15,1);
     }
     if(p.block>0){ctx.strokeStyle=def.accent;ctx.globalAlpha=.65;ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,0,35+4*Math.sin((this.reducedMotion?0:this.time)*8),0,TAU);ctx.stroke();}
-    if(p.transformFlash>0){ctx.strokeStyle=def.accent;ctx.globalAlpha=clamp(p.transformFlash/.45,0,1);ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,30+(1-p.transformFlash/.45)*40,0,TAU);ctx.stroke();}
+    if(p.transformFlash>0){
+      const q=clamp(p.transformFlash/p.ritualLength,0,1);
+      ctx.strokeStyle=def.accent;ctx.globalAlpha=q;ctx.lineWidth=2;ctx.beginPath();
+      ctx.arc(0,0,this.reducedMotion?36:30+(1-q)*40,0,TAU);ctx.stroke();
+    }
     ctx.restore();
   }
   drawMaskIcon(mask,x,y,s,alpha=1){
@@ -3253,24 +4364,24 @@ class Game {
     ctx.restore();
   }
   drawEnemy(e){
+    if (e.bossKind) { this.drawGuardian(e); return; }
     ctx.save();ctx.translate(e.x,e.y);if(e.frozen>0){ctx.globalAlpha=.72;ctx.shadowColor='#7bdce2';ctx.shadowBlur=16;}if(e.hitFlash>0){ctx.filter='brightness(2.2)';}
     ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(0,e.r*.8,e.r*1.05,e.r*.38,0,0,TAU);ctx.fill();
-    const frame=FOE_FRAMES.indexOf(e.bossKind||e.kind);
+    const frame=FOE_FRAMES.indexOf(e.kind);
     if(art.foes?.naturalWidth&&frame>=0){
-      const s=e.bossKind?Math.max(122,e.r*3.96):Math.max(55,e.r*4.05);
+      const s=Math.max(55,e.r*4.05);
       const top=e.r*1.25-s;
       paint('foes',frame,-s/2,top,s,s);
       if(e.windup){
         ctx.fillStyle='#400f1d';ctx.beginPath();ctx.arc(0,top-20,12,0,TAU);ctx.fill();
         ctx.fillStyle='#fff1ad';ctx.textAlign='center';ctx.font='bold 20px Georgia';ctx.fillText('!',0,top-13);
       }
-      if(!e.bossKind&&e.hp<e.maxHp){
+      if(e.hp<e.maxHp){
         ctx.fillStyle='#19111e';ctx.fillRect(-21,top-6,42,6);
         ctx.fillStyle='#ff8690';ctx.fillRect(-20,top-5,40*clamp(e.hp/e.maxHp,0,1),4);
       }
       ctx.restore();return;
     }
-    if(e.bossKind){this.drawBossBody(e);ctx.restore();return;}
     ctx.fillStyle=e.color;ctx.strokeStyle='rgba(20,15,25,.75)';ctx.lineWidth=2;
     if(e.kind==='guard'){
       ctx.beginPath();ctx.moveTo(-14,15);ctx.lineTo(-11,-14);ctx.lineTo(11,-14);ctx.lineTo(15,15);ctx.closePath();ctx.fill();ctx.stroke();this.drawMaskIcon('garde',0,-19,12,.9);
@@ -3294,8 +4405,160 @@ class Game {
     if(e.hp<e.maxHp){ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillRect(-18,-e.r-17,36,4);ctx.fillStyle='#d96e75';ctx.fillRect(-18,-e.r-17,36*clamp(e.hp/e.maxHp,0,1),4);}
     ctx.restore();
   }
+  drawGuardian(e) {
+    const {color}=e.guardian, change=e.formChange;
+    const time=this.reducedMotion?0:e.motionTime;
+    const progress=change?clamp(1-change.remaining/change.duration,0,1):1;
+    const lift=this.reducedMotion?0:Math.sin(Math.PI*progress);
+    const tension=e.windup?clamp(1-e.windup.remaining/e.windup.duration,0,1):0;
+    const size=Math.max(122,e.r*3.96)*(1+.066*(e.form-1));
+    const hero=this.player;
+    const overlap=hero.y<e.y && hero.y>e.y-size && Math.abs(hero.x-e.x)<size*.45;
+    const mirror=e.rite?.mirror;
+    if (mirror) {
+      ctx.save();ctx.translate(mirror.x,mirror.y+e.r*.65);ctx.scale(-1,1);
+      ctx.globalAlpha=.48;
+      this.drawGuardianFigure(e,e.form,size*.85,time,0);
+      ctx.restore();
+    }
+    ctx.save();ctx.translate(e.x,e.y);
+    ctx.fillStyle='rgba(0,0,0,.4)';
+    ctx.beginPath();ctx.ellipse(0,e.r*.86,e.r*1.15,e.r*.39,0,0,TAU);ctx.fill();
+    if (e.form>1 || e.windup) this.glow(0,-size*.29,size*.74,color,.23+.24*lift+.15*tension);
+    ctx.translate(0,e.r*1.2-15*lift);
+    if(e.frozen>0){ctx.globalAlpha=.72;ctx.shadowColor='#7bdce2';ctx.shadowBlur=14;}
+    if(overlap)ctx.globalAlpha*=.55;
+    if(e.hitFlash>0&&!this.reducedMotion)ctx.filter='brightness(1.7)';
+    if (change && !this.reducedMotion) {
+      // La nouvelle silhouette se déploie des pieds à la tête, sur le même appui au sol.
+      const seam=12-progress*(size*1.28+18);
+      for (const before of [true,false]) {
+        ctx.save();ctx.beginPath();
+        ctx.rect(-size,seam,2*size,(before?-2:2)*size);ctx.clip();
+        this.drawGuardianFigure(e,before?change.from:e.form,size,time,lift);
+        ctx.restore();
+      }
+      ctx.fillStyle=color;ctx.globalAlpha*=lift;
+      ctx.fillRect(-size*.51,seam-1,size*1.02,2);
+      for (let i=0;i<9;i++) {
+        const x=(i-4)*size*.111;
+        ctx.fillRect(x,seam-4,1.5,8+14*Math.abs(Math.sin(i*3.7+progress*4)));
+      }
+    } else {
+      this.drawGuardianFigure(e,e.form,size,time,tension);
+    }
+    if(e.windup){
+      const y=-size-20;
+      ctx.globalAlpha=1;
+      ctx.fillStyle='#400f1d';ctx.beginPath();ctx.arc(0,y,12,0,TAU);ctx.fill();
+      ctx.fillStyle='#fff1ad';ctx.textAlign='center';ctx.font='bold 20px Georgia';ctx.fillText('!',0,y+7);
+    }
+    ctx.restore();
+  }
+  drawGuardianFigure(e,form,size,time,tension) {
+    const {frame,color}=e.guardian;
+    const sheet=form===3?'crowned':form===2?'ascended':'foes';
+    ctx.save();ctx.scale(size/100,size/100);
+    ctx.lineJoin='round';ctx.lineCap='round';
+    this.drawGuardianRegalia(e,form,time,tension,color);
+    if (!this.reducedMotion) {
+      // Le pivot reste au sol. Le gardien arme sa charge dans la direction annoncée.
+      const tilt=e.charge>0 ? .11*e.chargeDir.x : e.telegraph>0 ? -.065*tension*e.chargeDir.x : 0;
+      ctx.rotate(tilt);
+    }
+    if(!paint(sheet,form===1?FOE_FRAMES.indexOf(e.bossKind):frame,-50,-100,100,100)
+       && (form===1 || !paint('foes',FOE_FRAMES.indexOf(e.bossKind),-50,-100,100,100))) {
+      ctx.translate(0,-36);
+      this.drawBossBody(e);
+    }
+    ctx.restore();
+  }
+  drawGuardianRegalia(e,form,t,tension,color) {
+    const count=form+1;
+    const open=1+.14*tension;
+    const wave=Math.sin(t*3);
+    ctx.save();ctx.translate(0,-52);ctx.strokeStyle=color;ctx.lineWidth=1;
+    ctx.fillStyle='#201826';ctx.globalAlpha*=.86;
+    const line=(x,y,u,v)=>{
+      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.stroke();
+    };
+    const joint=(x,y,r)=>{
+      ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();ctx.stroke();
+    };
+    // Épaules symétriques, avec un pivot propre à chaque articulation.
+    for(const side of [-1,1]){
+      ctx.save();ctx.scale(side,1);
+      switch(e.bossKind){
+        case 'marshal': {
+          const pivot=-.22-.12*wave-.32*tension;
+          line(10,-16,43,-35);
+          ctx.translate(43,-35);joint(0,0,2);ctx.rotate(pivot);
+          line(0,0,0,18);
+          ctx.translate(0,18);ctx.rotate(.2*Math.sin(t*3-.8));
+          ctx.beginPath();ctx.moveTo(-7,8);ctx.quadraticCurveTo(-5,7,-4,1);
+          ctx.arc(0,1,4,Math.PI,TAU);ctx.quadraticCurveTo(5,7,7,8);
+          ctx.closePath();ctx.fill();ctx.stroke();joint(0,10,1.4);
+          break;
+        }
+        case 'doe':
+          for(let i=0;i<count;i++){
+            ctx.save();ctx.translate(28,-20);ctx.rotate(i*.4-.5-.17*tension);
+            const reach=(20+3*form)*open;
+            ctx.beginPath();ctx.moveTo(0,0);
+            for(let k=1;k<=5;k++){
+              const y=(k%2?1:-1)*3+Math.sin(k*3+t*6+i)*1.6;
+              ctx.lineTo(k*reach/5,y);
+            }
+            ctx.stroke();ctx.restore();
+          }
+          break;
+        case 'choir':
+          for(let i=0;i<count;i++){
+            const angle=t*1.5+i*TAU/count;
+            const x=43*open+Math.cos(angle)*5,y=26*Math.sin(angle);
+            ctx.beginPath();ctx.moveTo(19,5);
+            ctx.bezierCurveTo(30,18,42,y-10,x,y);ctx.stroke();
+            joint(x,y,3.8);line(x-1,y-2,x+1,y-2);
+          }
+          break;
+        case 'mother': {
+          ctx.translate(24,18);ctx.rotate(-.43-.38*tension+.09*wave);
+          ctx.lineWidth=3;line(0,0,20,0);ctx.translate(20,0);
+          joint(0,0,3);
+          ctx.rotate(-.94+.23*wave-.4*tension);line(0,0,17,0);
+          ctx.lineWidth=.9;ctx.fillRect(15,-7,8,14);ctx.strokeRect(15,-7,8,14);
+          for(let n=0;n<3;n++)line(17,-4+4*n,21,-4+4*n);
+          break;
+        }
+        case 'prince':
+          for(let i=0;i<count;i++){
+            ctx.save();ctx.rotate((i-(count-1)*.5)*.49+.07*wave);
+            line(17,0,44*open,0);ctx.translate(46*open,0);
+            ctx.rotate(.26*Math.sin(t*2+i));
+            this.drawMaskIcon(['garde','corneille','phalene','spectre'][i],0,0,8,.95);
+            ctx.restore();
+          }
+          break;
+        case 'conservator':
+          for(let i=0;i<count;i++){
+            const x=45+i*3;
+            ctx.save();ctx.translate(x,-29+i*6);
+            ctx.rotate(-.21+.075*Math.sin(t*2+i)-tension*.36);
+            const chain=19+i*4;
+            line(0,0,0,chain);joint(0,chain,1.8);
+            ctx.translate(0,chain);ctx.rotate(.15*Math.sin(t*2+i-.75));
+            ctx.beginPath();ctx.moveTo(-2,3);ctx.lineTo(2,3);ctx.lineTo(0,17);ctx.closePath();
+            ctx.fill();ctx.stroke();ctx.restore();
+          }
+          break;
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+  }
   drawBossBody(e){
-    const pulse=1+.035*Math.sin(this.time*3);ctx.scale(pulse,pulse);ctx.strokeStyle='#261d28';ctx.lineWidth=3;
+    const time=this.reducedMotion?0:e.motionTime;
+    const pulse=1+.035*Math.sin(time*3);ctx.scale(pulse,pulse);ctx.strokeStyle='#261d28';ctx.lineWidth=3;
     if(e.bossKind==='marshal'){
       ctx.fillStyle='#596574';ctx.beginPath();ctx.moveTo(-30,25);ctx.lineTo(-23,-30);ctx.lineTo(23,-30);ctx.lineTo(30,25);ctx.closePath();ctx.fill();ctx.stroke();this.drawMaskIcon('garde',0,-37,24,1);for(let i=-2;i<=2;i++){ctx.strokeStyle='#d8bd74';ctx.beginPath();ctx.arc(i*13,6,6,0,TAU);ctx.stroke();}
     }else if(e.bossKind==='doe'){
@@ -3353,17 +4616,20 @@ class Game {
   }
   drawLighting(){
     const t=THEMES[this.map.theme],region=REGIONS.indexOf(this.map.id);
-    ctx.save();ctx.globalAlpha=.51;ctx.fillStyle=t.fog;ctx.fillRect(0,0,W,H);ctx.restore();
+    const {wind,intensity,calm}=this.sky;
+    ctx.save();ctx.globalAlpha=.32+intensity*.28;ctx.fillStyle=t.fog;ctx.fillRect(0,0,W,H);ctx.restore();
     const tone=['#f1ce87','#aecfff','#e1ffb3','#9fffe8','#ff9840','#c7b7ff','#ffe4a1'][region];
     ctx.save();ctx.globalCompositeOperation='screen';
     for(let i=0;i<4;i++){
-      const x=150+i*410-this.camera.x*.13;
+      const x=150+i*410-this.camera.x*.13+wind*61;
+      const slant=wind*82;
+      ctx.globalAlpha=Math.min(1,(calm?1:.95)-intensity*.32+.12*Math.sin(this.sky.t*.45+i));
       const beam=ctx.createLinearGradient(x,0,x+100,500);
       beam.addColorStop(0,tone+'23');beam.addColorStop(1,tone+'00');ctx.fillStyle=beam;
-      ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+95,0);ctx.lineTo(x+290,560);ctx.lineTo(x+85,560);ctx.fill();
+      ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+95,0);ctx.lineTo(x+290+slant,560);ctx.lineTo(x+85+slant,560);ctx.fill();
     }
     ctx.restore();
-    this.drawDrift(tone,region===4?86:46,this.camera.x,this.camera.y);
+    this.drawWeather();
     const g=ctx.createRadialGradient(W/2,H/2,175,W/2,H/2,745);
     g.addColorStop(0,'#00000000');g.addColorStop(.64,'#09061821');g.addColorStop(1,'#050410a6');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
     if(this.flash>0&&!this.reducedMotion){ctx.fillStyle=`rgba(170,40,55,${this.flash*.55})`;ctx.fillRect(0,0,W,H);}
@@ -3398,15 +4664,15 @@ class Game {
     ctx.letterSpacing='0px';
     this.gauge(126,54,231,p.hp/p.maxHp,'#df5f6b',p.maxHp);
     this.gauge(126,79,231,p.stability/p.maxStability,'#69c9ca',5);
-    ctx.fillStyle='#fff4e5';ctx.font='bold 15px Georgia';ctx.fillText(shownLife(p.hp)+' / '+p.maxHp,367,67);
+    ctx.fillStyle='#fff4e5';ctx.font=input.largeText?'bold 20px Georgia':'bold 15px Georgia';ctx.fillText(shownLife(p.hp)+' / '+p.maxHp,367,67);
     ctx.fillText(Math.floor(p.stability)+' / '+p.maxStability,367,92,76);
-    ctx.font='15px Georgia';ctx.fillStyle='#eadcc7';ctx.fillText('Maj  '+d.power,125,119,178);
+    ctx.font=input.largeText?'20px Georgia':'15px Georgia';ctx.fillStyle='#eadcc7';ctx.fillText(input.label('power')+'  '+d.power,125,119,178);
     const cooldown=s=>s>0?s.toFixed(1)+' s':'Prêt';
     ctx.fillStyle=p.powerCD>0?'#ec9494':'#9ed3c7';ctx.fillText(cooldown(p.powerCD),309,119);
-    ctx.fillStyle=p.dashCD>0?'#ec9494':'#e9c384';ctx.fillText('E  '+cooldown(p.dashCD),364,119);
+    ctx.fillStyle=p.dashCD>0?'#ec9494':'#e9c384';ctx.fillText(input.label('dash')+'  '+cooldown(p.dashCD),364,119,116);
     ctx.restore();ctx.save();if(heroY<150&&heroX>945)ctx.globalAlpha=.26;
     this.fade(W,0,-370,136);
-    ctx.textAlign='right';ctx.fillStyle='#ffe0af';ctx.font='18px Georgia';ctx.fillText(p.shards+' éclats     ·     '+p.memories+' / 5 souvenirs',W-36,45);
+    ctx.textAlign='right';ctx.fillStyle='#ffe0af';ctx.font=input.largeText?'23px Georgia':'18px Georgia';ctx.fillText(p.shards+' éclats     ·     '+p.memories+' / 5 souvenirs',W-36,45);
     ctx.font='14px Georgia';ctx.letterSpacing='1px';ctx.fillText('SCEAUX',W-236,91);
     SIGILS.forEach((s,i)=>{
       const x=W-205+i*39;
@@ -3419,17 +4685,15 @@ class Game {
     this.fade(0,H,666,-144);
     ctx.textAlign='left';ctx.fillStyle='#ffcd82';ctx.font='bold 14px Georgia';ctx.letterSpacing='2px';
     ctx.fillText(this.map.title.toLocaleUpperCase('fr'),36,H-95);ctx.letterSpacing='0px';
-    ctx.fillStyle='#fff7e8';ctx.font='19px Georgia';ctx.fillText(this.getObjective(),36,H-63,545);
-    ctx.fillStyle='#d1c5bc';ctx.font='15px Georgia';ctx.fillText('R   Roue      1–8   Masques      M   Atlas      Échap   Pause',36,H-30);
+    ctx.fillStyle='#fff7e8';ctx.font=input.largeText?'25px Georgia':'19px Georgia';ctx.fillText(this.getObjective(),36,H-63,input.largeText?670:545);
+    ctx.fillStyle='#d1c5bc';ctx.font=input.largeText?'20px Georgia':'15px Georgia';ctx.fillText(`${input.label('wheel')}  Roue     ${input.label('mask-prev')} ${input.label('mask-next')}  Visages     ${input.label('map')}  Atlas     ${input.label('pause')}  Pause`,36,H-30,650);
     ctx.restore();
 
     if(this.bossActive&&!this.bossActive.dead&&this.playerInsideBossArena()){
-      const e=this.bossActive;ctx.save();ctx.textAlign='center';ctx.font='bold 19px Georgia';ctx.fillStyle='#fff2d6';
-      ctx.shadowColor='#080509';ctx.shadowBlur=6;ctx.fillText(e.name,W/2,36,422);
-      this.gauge(W/2-198,50,396,e.hp/e.maxHp,'#c6435c',3);ctx.restore();
+      this.renderGuardianHUD(false);
     }
     if(this.interactPrompt&&this.mode==='playing'){
-      ctx.textAlign='center';ctx.font='700 15px Georgia';const tw=ctx.measureText(this.interactPrompt).width+34;this.panel(W/2-tw/2,H-142,tw,38,.82);ctx.fillStyle='#f0e2c5';ctx.fillText(this.interactPrompt,W/2,H-117);
+      ctx.textAlign='center';ctx.font=input.largeText?'700 21px Georgia':'700 15px Georgia';const tw=ctx.measureText(this.interactPrompt).width+34;this.panel(W/2-tw/2,H-142,tw,38,.82);ctx.fillStyle='#f0e2c5';ctx.fillText(this.interactPrompt,W/2,H-117);
     }
     if(this.areaTitle>0&&this.mode==='playing'){
       const a=clamp(Math.min(this.areaTitle,3.2-this.areaTitle)*1.4,0,1);ctx.save();ctx.globalAlpha=a;ctx.shadowColor='#0a0415';ctx.shadowBlur=8;this.filament(438,205,404);ctx.textAlign='center';ctx.fillStyle='#f2e4d0';ctx.font='700 30px Georgia';ctx.fillText(this.map.title,W/2,162);ctx.fillStyle='#c8b79d';ctx.font='italic 16px Georgia';ctx.fillText(this.map.subtitle,W/2,190);ctx.restore();
@@ -3445,29 +4709,31 @@ class Game {
     if(heroY<198)ctx.translate(0,356);
     this.panel(188,12,798,100,.9);
     this.drawMaskIcon(p.mask,235,61,37);
-    ctx.textAlign='left';ctx.fillStyle='#fce7bf';ctx.font='bold 22px Georgia';
+    ctx.textAlign='left';ctx.fillStyle='#fce7bf';ctx.font=input.largeText?'bold 27px Georgia':'bold 22px Georgia';
     ctx.fillText(d.name,284,46,256);
     ctx.fillStyle='#f1d7ae';ctx.font='21px Georgia';
     ctx.fillText(`Éclats ${p.shards}     Sceaux ${p.sigils.length}/5`,284,83,268);
     this.gauge(576,33,236,p.hp/p.maxHp,'#df7582',p.maxHp);
     this.gauge(576,71,236,p.stability/p.maxStability,'#69c9ca',5);
-    ctx.fillStyle='#f5eede';ctx.font='20px Georgia';
+    ctx.fillStyle='#f5eede';ctx.font=input.largeText?'26px Georgia':'20px Georgia';
     ctx.fillText('Vie '+shownLife(p.hp)+'/'+p.maxHp,829,49,135);
     ctx.fillText('Stab. '+Math.floor(p.stability),829,87,135);
     ctx.textAlign='center';
     if(this.bossActive&&!this.bossActive.dead&&this.playerInsideBossArena()){
-      const e=this.bossActive;
-      this.panel(340,121,600,62,.91);ctx.font='bold 22px Georgia';ctx.fillText(e.name,W/2,150);
-      this.drawBar(370,161,540,12,e.hp/e.maxHp,'#ef8192','#4b2b35');
+      // Bandeau indépendant des jauges qui se déplacent si le héros longe le haut.
+      ctx.save();
+      if(heroY<198)ctx.translate(0,-356);
+      this.renderGuardianHUD(true);
+      ctx.restore();
     }else{
-      ctx.font='21px Georgia';this.panel(222,119,756,47,.87);
+      ctx.font=input.largeText?'27px Georgia':'21px Georgia';this.panel(222,119,756,47,.87);
       ctx.fillStyle='#ffdea2';ctx.fillText(this.getObjective(),600,150,730);
     }
     if(heroY<198)ctx.translate(0,-356);
     if(this.interactPrompt){
       if(heroY>578)ctx.translate(0,-175);
-      ctx.font='bold 23px Georgia';this.panel(490,605,300,56,.93);
-      ctx.fillStyle='#ffdda1';ctx.fillText(this.interactPrompt,W/2,641,278);
+      ctx.font=input.largeText?'bold 28px Georgia':'bold 23px Georgia';this.panel(460,605,360,56,.93);
+      ctx.fillStyle='#ffdda1';ctx.fillText(this.interactPrompt,W/2,641,338);
     }
     ctx.restore();this.renderToasts();
   }
@@ -3483,40 +4749,38 @@ class Game {
   renderMaskWheel(){
     ctx.fillStyle='rgba(2,2,6,.48)';ctx.fillRect(0,0,W,H);const cx=W/2,cy=H/2;
     ctx.save();ctx.translate(cx,cy);ctx.fillStyle='rgba(12,10,18,.88)';ctx.beginPath();ctx.arc(0,0,175,0,TAU);ctx.fill();ctx.strokeStyle='rgba(232,199,124,.35)';ctx.lineWidth=2;ctx.stroke();
-    MASK_ORDER.forEach((m,i)=>{const a=-Math.PI/2+i*TAU/MASK_ORDER.length,x=Math.cos(a)*125,y=Math.sin(a)*125,un=this.player.unlocked.includes(m),active=this.player.mask===m;ctx.globalAlpha=un?1:.18;if(active){ctx.fillStyle='rgba(232,199,124,.18)';ctx.beginPath();ctx.arc(x,y,39,0,TAU);ctx.fill();ctx.strokeStyle=MASKS[m].accent;ctx.stroke();}this.drawMaskIcon(m,x,y,22,1);ctx.fillStyle=un?'#eee2d0':'#6f6972';ctx.font='700 12px Georgia';ctx.textAlign='center';ctx.fillText(String(i+1),x,y+38);});
-    ctx.globalAlpha=1;ctx.fillStyle='#f0e5d3';ctx.font='700 18px Georgia';ctx.textAlign='center';ctx.fillText(MASKS[this.player.mask].short,0,5);ctx.font='12px Georgia';ctx.fillStyle='#b9afb9';ctx.fillText(input.touchCapable?'VISAGE ◀ / ▶':'Molette / LB-RB / 1–8',0,28);ctx.restore();
+    MASK_ORDER.forEach((m,i)=>{const a=-Math.PI/2+i*TAU/MASK_ORDER.length,x=Math.cos(a)*125,y=Math.sin(a)*125,un=this.player.unlocked.includes(m),active=this.player.mask===m;ctx.globalAlpha=un?1:.18;if(active){ctx.fillStyle='rgba(232,199,124,.18)';ctx.beginPath();ctx.arc(x,y,39,0,TAU);ctx.fill();ctx.strokeStyle=MASKS[m].accent;ctx.stroke();}this.drawMaskIcon(m,x,y,22,1);ctx.fillStyle=un?'#eee2d0':'#6f6972';ctx.font=input.largeText?'700 17px Georgia':'700 12px Georgia';ctx.textAlign='center';ctx.fillText(input.label('face'+i),x,y+38,62);});
+    ctx.globalAlpha=1;ctx.fillStyle='#f0e5d3';ctx.font='700 18px Georgia';ctx.textAlign='center';ctx.fillText(MASKS[this.player.mask].short,0,5);ctx.font='12px Georgia';ctx.fillStyle='#b9afb9';ctx.fillText(input.touchCapable?'VISAGE ◀ / ▶':'Molette / LB-RB',0,28);ctx.restore();
   }
   renderDialogue(){
     const d=this.dialogue;if(!d)return;
-    const actor=this.map?.entities.find(e=>e.type==='npc'&&e.name===d.speaker);
+    const actor=this.map?.entities.find(e=>(e.type==='npc'||e.type==='neighbor')&&e.name===d.speaker);
     const look=d.speaker==='La Tisseuse'?'weaver':actor?.id==='trone_muet'?null:actor?.look;
     const portrait=look==='weaver'?0:look?NPC_FRAMES.indexOf(look)+1:-1;
     const withFace=portrait>=0&&art.voices?.naturalWidth;
     ctx.save();
-    const shade=ctx.createLinearGradient(0,240,0,H);
+    const large=input.largeText;
+    const shade=ctx.createLinearGradient(0,large?60:240,0,H);
     shade.addColorStop(0,'#05041000');shade.addColorStop(.42,'#080810ee');shade.addColorStop(1,'#04050bff');
-    ctx.fillStyle=shade;ctx.fillRect(0,240,W,H-240);
+    ctx.fillStyle=shade;ctx.fillRect(0,large?60:240,W,H);
     const x=withFace?328:98,width=1180-x;
     if(withFace){
       paint('voices',portrait,60,416,239,239);
       ctx.strokeStyle='#c09964';ctx.strokeRect(55.5,411.5,248,248);
       ctx.strokeStyle='#e6c6886b';ctx.strokeRect(63.5,419.5,232,232);
     }
-    ctx.textAlign='left';ctx.fillStyle='#ffda96';ctx.font='bold 28px Georgia';ctx.fillText(d.speaker,x,454,width-318);
-    ctx.textAlign='right';ctx.fillStyle='#dbccba';ctx.font='19px Georgia';
-    ctx.fillText((d.index+1)+' / '+d.lines.length+(input.touchCapable?'     Touchez pour continuer':'     F / Entrée / A'),1180,454);
-    ctx.fillStyle='#97704c';ctx.fillRect(x,479,width,1);
-    ctx.textAlign='left';ctx.fillStyle='#fff0db';
-    const line=d.lines[d.index];
-    let size=input.touchCapable?30:27,lines;
-    do{
-      ctx.font=size+'px Georgia';lines=wrapText(ctx,line,width);
-      if(lines.length*(size+8)<=190||size<=18)break;
-      size--;
-    }while(true);
+    const line=d.lines[d.index],size=large?37:input.touchCapable?30:27;
+    ctx.font=size+'px Georgia';
+    const lines=wrapText(ctx,line,width), leading=size+8;
+    const heading=Math.min(large?397:454,648-lines.length*leading-24);
+    ctx.textAlign='left';ctx.fillStyle='#ffda96';ctx.font=large?'bold 36px Georgia':'bold 28px Georgia';ctx.fillText(d.speaker,x,heading,width-318);
+    ctx.textAlign='right';ctx.fillStyle='#dbccba';ctx.font=large?'25px Georgia':'19px Georgia';
+    ctx.fillText((d.index+1)+' / '+d.lines.length+(input.touchCapable?'     Touchez pour continuer':'     '+input.label('interact')+' / Entrée / A'),1180,heading,310);
+    ctx.fillStyle='#97704c';ctx.fillRect(x,heading+21,width,1);
+    ctx.textAlign='left';ctx.fillStyle='#fff0db';ctx.font=size+'px Georgia';
     let remaining=Math.floor(d.char);
     lines.forEach((text,i)=>{
-      if(remaining>0)ctx.fillText(text.slice(0,remaining),x,526+i*(size+8),width);
+      if(remaining>0)ctx.fillText(text.slice(0,remaining),x,heading+30+(i+1)*leading,width);
       remaining-=text.length+1;
     });
     this.filament(x,679,width);ctx.restore();
@@ -3530,10 +4794,11 @@ class Game {
     ctx.fillText('NOUVEAU VISAGE',615,156);ctx.letterSpacing='0px';
     ctx.fillStyle='#fff1d7';ctx.font='44px Georgia';ctx.fillText(d.name,615,223,594);
     ctx.fillStyle='#c9e0ee';ctx.font='21px Georgia';ctx.fillText(d.attack+'    ·    '+d.power,615,273,580);
-    this.filament(607,305,565);ctx.fillStyle='#f6ede6';ctx.font='24px Georgia';
-    wrapText(ctx,d.description,570).forEach((l,i)=>ctx.fillText(l,615,362+i*32));
-    ctx.fillStyle='#f5cf8c';ctx.font='italic 22px Georgia';ctx.fillText(d.hint,615,510,590);
-    ctx.fillStyle='#fff4e2';ctx.font='21px Georgia';ctx.fillText(input.touchCapable?'Touchez pour revêtir le masque':'Entrée / A   Revêtir le masque',615,605);
+    this.filament(607,305,565);ctx.fillStyle='#f6ede6';ctx.font=input.largeText?'31px Georgia':'24px Georgia';
+    wrapText(ctx,d.description,590).forEach((l,i)=>ctx.fillText(l,615,350+i*(input.largeText?37:32)));
+    ctx.fillStyle='#f5cf8c';ctx.font=input.largeText?'italic 28px Georgia':'italic 22px Georgia';
+    wrapText(ctx,d.hint,590).forEach((l,i)=>ctx.fillText(l,615,510+i*34));
+    ctx.fillStyle='#fff4e2';ctx.font=input.largeText?'27px Georgia':'21px Georgia';ctx.fillText(input.touchCapable?'Touchez pour revêtir le masque':input.label('interact')+' / A   Revêtir le masque',615,605);
     ctx.restore();
   }
   renderPause(){
@@ -3559,13 +4824,7 @@ class Game {
     ctx.restore();
   }
   renderControls(){
-    ctx.fillStyle='rgba(3,2,7,.82)';ctx.fillRect(0,0,W,H);this.panel(90,55,W-180,H-110,.97);ctx.textAlign='center';ctx.fillStyle='#f2e6d4';ctx.font='700 34px Georgia';ctx.fillText('COMMANDES',W/2,108);
-    const left=input.touchCapable?[['DÉPLACEMENT','Joystick gauche'],['ATTAQUE','ATQ'],['POUVOIR','DON'],['ESQUIVE','ESQ'],['INTERACTION','AGIR']]:[['DÉPLACEMENT','ZQSD / WASD / flèches / stick'],['ATTAQUE','Espace / J / A-Croix'],['POUVOIR','Maj / K / X-Carré'],['ESQUIVE','E / L / B-Rond'],['INTERACTION','F / Entrée / Y-Triangle']];
-    const right=input.touchCapable?[['MASQUES','VISAGE ◀ ou ▶'],['ATLAS','CARTE'],['SOUVENIRS','PAUSE puis SOUVENIRS'],['PAUSE','PAUSE'],['AUDIO','SON']]:[['MASQUES','1–8 / molette / LB-RB'],['ROUE','Maintenir R'],['ATLAS','M / Select'],['PAUSE','Échap / Start'],['SON','O']];
-    const drawCol=(arr,x)=>arr.forEach((r,i)=>{const y=180+i*74;ctx.textAlign='left';ctx.fillStyle='#e8c77c';ctx.font='700 18px Georgia';ctx.fillText(r[0],x,y);ctx.fillStyle='#ded4ca';ctx.font='22px Georgia';ctx.fillText(r[1],x,y+28,415);ctx.strokeStyle='rgba(255,255,255,.08)';ctx.beginPath();ctx.moveTo(x,y+43);ctx.lineTo(x+420,y+43);ctx.stroke();});drawCol(left,150);drawCol(right,710);
-    ctx.textAlign='center';ctx.fillStyle='#f8eedc';ctx.font='19px Georgia';
-    ctx.fillText('Esquivez juste avant le coup pour regagner 12 de stabilité et réduire de moitié le délai de la prochaine esquive.',W/2,562,1005);
-    ctx.textAlign='center';ctx.fillStyle='#e8c77c';ctx.font='20px Georgia';ctx.fillText(input.touchCapable?'Touchez pour revenir':'Échap / B-Rond / clic pour revenir',W/2,H-103);
+    this.openSettings();
   }
   renderCredits(){
     ctx.fillStyle='rgba(3,2,7,.82)';ctx.fillRect(0,0,W,H);this.panel(W/2-380,70,760,580,.96);ctx.textAlign='center';ctx.fillStyle='#f2e6d4';ctx.font='700 38px Georgia';ctx.fillText('VEILBOUND',W/2,138);ctx.fillStyle='#e8c77c';ctx.font='18px Georgia';ctx.fillText('Les Visages du Monde Brisé',W/2,174);
@@ -3580,7 +4839,7 @@ class Game {
   }
   renderJournal(){
     ctx.save();ctx.fillStyle='#0c0a13';ctx.fillRect(0,0,W,H);
-    const memories=Object.keys(MEMORY_LORE);
+    const memories=Object.keys(MEMORY_LORE),large=input.largeText;
     const entries=memories.filter(id=>this.state.collected[id]);
     ctx.textAlign='left';ctx.fillStyle='#f9e3bb';ctx.font='bold 34px Georgia';
     ctx.fillText('Souvenirs recousus',60,71);
@@ -3592,8 +4851,8 @@ class Game {
     if(!entries.length){
       paint('world',7,60,124,716,403);
       ctx.fillStyle='#f6ddb4';ctx.font='bold 26px Georgia';ctx.fillText('Le premier fil',818,233);
-      ctx.fillStyle='#e8dbd4';ctx.font='23px Georgia';
-      wrapText(ctx,'Un livre luit au nord de la Cité, au-delà de la porte militaire. Retrouvez-le pour entendre le Guetteur.',364).forEach((line,i)=>ctx.fillText(line,818,286+i*34));
+      ctx.fillStyle='#e8dbd4';ctx.font=large?'30px Georgia':'23px Georgia';
+      wrapText(ctx,'Un livre luit au nord de la Cité, au-delà de la porte militaire. Retrouvez-le pour entendre le Guetteur.',364).forEach((line,i)=>ctx.fillText(line,818,286+i*(large?39:34)));
     }else{
       entries.forEach((id,i)=>{
         const y=125+i*87,active=i===this.journalIndex,r={x:60,y,w:410,h:76};
@@ -3601,17 +4860,23 @@ class Game {
         ctx.fillStyle=active?'#483542':'#191621';ctx.fillRect(r.x,r.y,r.w,r.h);
         if(active){ctx.strokeStyle='#e3bd7a';ctx.strokeRect(r.x+.5,r.y+.5,r.w-1,r.h-1);}
         paint('relics',memories.indexOf(id),72,y+10,56,56);
-        ctx.fillStyle=active?'#fff0c8':'#e0d1cb';ctx.font='bold 20px Georgia';
-        ctx.fillText(MEMORY_LORE[id].title,141,y+45,311);
+        ctx.fillStyle=active?'#fff0c8':'#e0d1cb';ctx.font=large?'bold 26px Georgia':'bold 20px Georgia';
+        const title=wrapText(ctx,MEMORY_LORE[id].title,311);
+        title.forEach((text,j)=>ctx.fillText(text,141,y+45+30*j-(title.length-1)*15));
       });
       const id=entries[this.journalIndex],index=memories.indexOf(id);
-      paint('journal',index,509,125,711,213);
-      ctx.fillStyle='#efc986';ctx.font='bold 25px Georgia';ctx.fillText(MEMORY_LORE[id].title,509,386);
-      ctx.fillStyle='#f1e4d7';ctx.font='22px Georgia';
-      wrapText(ctx,this.journalText(id),711).forEach((line,i)=>ctx.fillText(line,509,429+i*29));
+      const font=large?'30px Georgia':'22px Georgia',leading=large?37:29;
+      ctx.font=font;
+      const lines=wrapText(ctx,this.journalText(id),711);
+      const top=Math.min(386,665-lines.length*leading-15);
+      const h=top-173,w=h*10/3;
+      paint('journal',index,509+(711-w)/2,125,w,h);
+      ctx.fillStyle='#efc986';ctx.font=large?'bold 32px Georgia':'bold 25px Georgia';ctx.fillText(MEMORY_LORE[id].title,509,top);
+      ctx.fillStyle='#f1e4d7';ctx.font=font;
+      lines.forEach((line,i)=>ctx.fillText(line,509,top+14+(i+1)*leading));
     }
     this.journalBackRect={x:56,y:592,w:420,h:81};
-    ctx.fillStyle='#352634';ctx.fillRect(60,600,410,62);ctx.fillStyle='#f6d29b';ctx.font='bold 21px Georgia';
+    ctx.fillStyle='#352634';ctx.fillRect(60,600,410,62);ctx.fillStyle='#f6d29b';ctx.font=large?'bold 27px Georgia':'bold 21px Georgia';
     ctx.fillText('‹    Revenir à la pause',92,639);
     ctx.restore();
   }
@@ -3625,6 +4890,12 @@ class Game {
   }
   regionHint(r){
     const id=r.id,w=WITNESSES[id];
+    if(dawnAvailable(this.state,id)){
+      const progress=this.aftermathProgress();
+      const hint=this.aftermathHint(id);
+      const missing=w&&this.state.collected[id+'_mem_1']&&!this.state.flags['echo_'+id];
+      return `Refuges ${progress.done}/7 · ${hint}.`+(missing?` Témoin · ${r.witness.name} en ${MASKS[w[1]].name}.`:'');
+    }
     if(id==='city'&&this.state.flags.echo_city){
       if(this.houseDecision())return 'Le nom d’Éloi est '+(this.houseDecision()==='public'?'sur le carillon.':'derrière la porte.')+' Retournez à la maison après le Palais.';
       return 'Au centre de la place, examinez la corde en Garde-Cloche ou en Corneille pour choisir qui se souviendra d’Éloi.';
@@ -3634,7 +4905,7 @@ class Game {
     return `Une autre voix vous attend. Parlez à « ${witness.name} » avec le masque « ${MASKS[w[1]].name} ».`;
   }
   renderMapOverlay(){
-    const regions=this.atlasRegions(),r=regions[this.mapIndex],stats=this.progress();
+    const regions=this.atlasRegions(),r=regions[this.mapIndex],stats=this.progress(),large=input.largeText;
     ctx.save();ctx.fillStyle='#0c0a13';ctx.fillRect(0,0,W,H);ctx.textAlign='left';
     ctx.fillStyle='#f4e1c0';ctx.font='bold 34px Georgia';ctx.fillText('Atlas de Velmora',59,64);
     ctx.textAlign='right';ctx.fillStyle='#edcb8c';ctx.font='23px Georgia';
@@ -3646,37 +4917,100 @@ class Game {
       const done=this.state.flags[id==='palace'?'finalDefeated':'boss_'+id],selected=i===this.mapIndex;
       ctx.fillStyle=selected?'#483542':'#191621';ctx.fillRect(rect.x,rect.y,rect.w,rect.h);
       if(selected){ctx.strokeStyle='#e3bd7a';ctx.strokeRect(rect.x+.5,rect.y+.5,rect.w-1,rect.h-1);}
-      ctx.fillStyle=this.nodeUnlocked(id)?'#f2e5d3':'#b0a7b5';ctx.font='21px Georgia';ctx.fillText(title,106,rect.y+37,356);
+      ctx.fillStyle=this.nodeUnlocked(id)?'#f2e5d3':'#b0a7b5';ctx.font=large?'27px Georgia':'21px Georgia';ctx.fillText(title,106,rect.y+37,356);
       ctx.fillStyle=here?'#facd7a':'#97849a';ctx.fillText(here?'◆':this.nodeUnlocked(id)?'◇':'–',73,rect.y+37);
       if(done&&!paint('relics',i===6?7:i-1,469,rect.y+9,42,42)){ctx.fillStyle='#a1e2b1';ctx.fillText('✓',477,rect.y+37);}
       return rect;
     });
     paint('world',this.mapIndex,553,110,665,374);
-    const shade=ctx.createLinearGradient(0,319,0,489);
-    shade.addColorStop(0,'#0c0a1300');shade.addColorStop(1,'#0c0a13');ctx.fillStyle=shade;ctx.fillRect(553,319,665,171);
-    ctx.fillStyle='#fff0d6';ctx.font='bold 25px Georgia';ctx.fillText(r.subtitle,573,416,622);
-    ctx.fillStyle='#ffda91';ctx.font='21px Georgia';ctx.fillText(this.regionInfo(r),573,451,622);
-    ctx.fillStyle='#f1e4d8';ctx.font='21px Georgia';wrapText(ctx,this.regionHint(r),663).forEach((line,i)=>ctx.fillText(line,553,506+i*28));
+    const font=large?'29px Georgia':'21px Georgia',leading=large?36:28;
+    ctx.font=font;
+    const hints=wrapText(ctx,this.regionHint(r),663);
+    const top=Math.min(416,526-hints.length*leading-48);
+    const shade=ctx.createLinearGradient(0,top-125,0,top+24);
+    shade.addColorStop(0,'#0c0a1300');shade.addColorStop(1,'#0c0a13');ctx.fillStyle=shade;ctx.fillRect(553,top-125,665,493-top+125);
+    ctx.fillStyle='#fff0d6';ctx.font=large?'bold 32px Georgia':'bold 25px Georgia';ctx.fillText(r.subtitle,573,top,622);
+    ctx.fillStyle='#ffda91';ctx.font=font;ctx.fillText(this.regionInfo(r),573,top+39,622);
+    ctx.fillStyle='#f1e4d8';hints.forEach((line,i)=>ctx.fillText(line,553,top+62+(i+1)*leading));
     ctx.fillStyle='#292131';ctx.fillRect(56,568,1164,62);ctx.textAlign='center';
-    ctx.fillStyle='#fae1b5';ctx.font='21px Georgia';
+    ctx.fillStyle='#fae1b5';ctx.font=large?'25px Georgia':'21px Georgia';
     ctx.fillText(`Masques ${stats.masks}/7    •    Éveils ${stats.upgrades}/7    •    Gardiens ${stats.bosses}/6    •    Coffres ${stats.chests}/11    •    Souvenirs ${stats.memories}/5    •    Fin ${stats.ending}/1`,W/2,606,1130);
-    ctx.textAlign='left';ctx.fillStyle='#ddd0c2';ctx.font='19px Georgia';
+    ctx.textAlign='left';ctx.fillStyle='#ddd0c2';ctx.font=large?'24px Georgia':'19px Georgia';
     ctx.fillText('◆   Vous êtes ici      '+this.getObjective(),58,676,795);
-    ctx.textAlign='right';ctx.fillStyle='#f0c983';ctx.fillText(input.touchCapable?'Fermer l’atlas   ×':'↑ ↓  Explorer     M / Échap  Fermer',1215,676);
+    ctx.textAlign='right';ctx.fillStyle='#f0c983';ctx.fillText(input.touchCapable?'Fermer l’atlas   ×':'↑ ↓  Explorer     '+input.label('map')+' / Échap  Fermer',1215,676);
     ctx.restore();
   }
   nodeUnlocked(id){if(id==='hub'||id==='city')return true;if(id==='forest')return!!this.state.flags.boss_city;if(id==='marsh')return!!this.state.flags.boss_forest;if(id==='forge')return!!this.state.flags.boss_marsh;if(id==='archives')return!!this.state.flags.boss_forge;if(id==='palace')return !!this.state.flags.boss_archives&&this.player.sigils.length>=5;return false;}
+  renderGuardianHUD(touch) {
+    const e=this.bossActive, {forms,tells,color}=e.guardian;
+    const large=input.largeText;
+    const w=touch?574:394, x=(W-w)/2+(touch?0:38);
+    const heroY=(this.player.y-this.camera.y)*this.zoom;
+    const bossY=(e.y-this.camera.y)*this.zoom;
+    // Le centre bas reste libre entre les deux pouces. Libérer cette zone si le duel s’y déplace.
+    const bottom=heroY<550 && (bossY<565||heroY<300);
+    const y=touch?(bottom?598:121):8;
+    const titleSize=(touch?23:19)+(large?4:0), hintSize=(touch?21:16)+(large?4:0);
+    const tell=e.formChange || e.rite;
+    const phase=['I','II','III'][e.form-1];
+    const label=phase+'   ·   '+forms[e.form-1];
+    ctx.save();
+    // Laisser visible le héros lorsqu'il longe le bord supérieur de l'arène.
+    const heroX=(this.player.x-this.camera.x)*this.zoom;
+    if (!touch && heroY<144 && heroX>x-40 && heroX<x+w+40) ctx.translate(0,170);
+    this.panel(x-10,y,w+20,titleSize+hintSize+38,.88);
+    ctx.textAlign='center';ctx.textBaseline='alphabetic';
+    ctx.fillStyle='#ffefd6';ctx.font='bold '+titleSize+'px Georgia';
+    ctx.fillText(tell?label:e.name,x+w/2,y+titleSize+5,w-18);
+    this.gauge(x+6,y+titleSize+13,w-12,e.hp/e.maxHp,'#cf4f68',3);
+    const hint=tell ? tells[e.form-1] : label;
+    ctx.fillStyle=color;ctx.font='bold '+hintSize+'px Georgia';
+    ctx.fillText(hint,x+w/2,y+titleSize+hintSize+30,w-12);
+    ctx.restore();
+  }
   renderBossIntro(){
-    const e=this.bossIntro.enemy;
-    const a=clamp(1-this.bossIntro.timer/2.35,0,1);
-    ctx.save();ctx.fillStyle='#070612ce';ctx.fillRect(0,0,W,H);
-    ctx.globalAlpha=this.reducedMotion?1:clamp(Math.min(a,1-a)*7,0,1);
-    this.glow(640,265,280,THEMES[this.map.id].accent,.32);
-    paint('foes',FOE_FRAMES.indexOf(e.bossKind),501,104,278,278);
-    ctx.textAlign='center';ctx.fillStyle='#ffda91';ctx.font='19px Georgia';ctx.letterSpacing='4px';
-    ctx.fillText(this.map.id==='palace'?'LE DERNIER VISAGE':'GARDIEN DU SCEAU',640,429);
-    ctx.letterSpacing='1px';ctx.fillStyle='#f9edda';ctx.font='42px Georgia';ctx.fillText(e.name,640,498,1100);
-    this.filament(303,539,674);ctx.restore();
+    const {enemy:e,timer,duration}=this.bossIntro;
+    const meta=BOSS_INFO[this.map.id], {color,frame}=e.guardian;
+    const q=clamp(1-timer/duration,0,1), still=this.reducedMotion;
+    const elapsed=still?0:q*duration;
+    const enter=still?1:easeOut(clamp(q*4,0,1));
+    const padding=still?0:q*18;
+    ctx.save();
+    ctx.fillStyle='#070612';ctx.fillRect(0,0,W,H);
+    ctx.globalAlpha=still?1:clamp(Math.min(q,1-q)*12,0,1);
+    paint('world',frame+1,-padding,-padding,W+padding*2,H+padding*2);
+    const shade=ctx.createLinearGradient(0,0,W,0);
+    shade.addColorStop(0,'#08051495');shade.addColorStop(.24,'#0c09154b');
+    shade.addColorStop(.49,'#090813dc');shade.addColorStop(1,'#080612f2');
+    ctx.fillStyle=shade;ctx.fillRect(0,0,W,H);
+    const x=313-(1-enter)*84, feet=592;
+    this.glow(x,365,364,color,.38);
+    ctx.fillStyle='rgba(6,5,12,.55)';ctx.beginPath();ctx.ellipse(x,feet,207,18,0,0,TAU);ctx.fill();
+    ctx.save();ctx.translate(x,feet);
+    this.drawGuardianFigure(e,1,423,elapsed,enter*.65);
+    ctx.restore();
+    // Deux bandes de cinéma et un filet de métal de la couleur du Sceau.
+    for(const y of [0,H-50]){
+      ctx.fillStyle='#070610';ctx.fillRect(0,y,W,50);
+      ctx.fillStyle=color;ctx.fillRect(0,y?y:y+49,W,1);
+    }
+    const tx=902+36*(1-enter), large=input.largeText||input.touchCapable;
+    ctx.textAlign='center';
+    if(meta.sigil)paint('relics',frame,tx-47,105,94,94);
+    else this.drawMaskIcon('anonyme',tx,152,45);
+    ctx.fillStyle=color;ctx.font=(large?24:19)+'px Georgia';ctx.letterSpacing='3px';
+    ctx.fillText(meta.sigil?'SCEAU   ·   '+meta.sigil.toLocaleUpperCase('fr'):'LE DERNIER VISAGE',tx,229,550);
+    ctx.letterSpacing='0px';ctx.fillStyle='#fff4e3';ctx.font='bold '+(large?48:42)+'px Georgia';
+    const name=wrapText(ctx,e.name,590);
+    name.forEach((line,i)=>ctx.fillText(line,tx,316+(i-(name.length-1)/2)*54,594));
+    this.filament(tx-224,389,448);
+    ctx.fillStyle='#f6e5d4';ctx.font='italic '+(large?29:25)+'px Georgia';
+    wrapText(ctx,meta.intro,570).forEach((line,i)=>ctx.fillText(line,tx,450+i*36,570));
+    ctx.fillStyle=color;ctx.font='bold '+(large?24:20)+'px Georgia';
+    ctx.fillText(e.guardian.tells[0],tx,591,585);
+    ctx.textAlign='right';ctx.fillStyle='#f0e2d4';ctx.font=(large?22:17)+'px Georgia';
+    ctx.fillText(input.touchCapable?'Touchez pour passer':input.label('interact')+' / A   Passer',W-44,H-18);
+    ctx.restore();
   }
   renderVictory(){
     const {mapId,sigil,saved,timer}=this.victory;
@@ -3692,15 +5026,16 @@ class Game {
     this.filament(329,441,622);
     ctx.letterSpacing='0px';ctx.fillStyle=saved?'#f5eadd':'#ffb4a1';ctx.font='23px Georgia';
     ctx.fillText('+5 éclats    ·    Vie restaurée    ·    '+(saved?'Progression sauvegardée':'Échec de la sauvegarde'),640,504);
-    if(timer<=0){ctx.fillStyle='#ffdc96';ctx.fillText(input.touchCapable?'Touchez pour continuer':'Entrée / A pour continuer',640,608);}
+    if(timer<=0){ctx.fillStyle='#ffdc96';ctx.fillText(input.touchCapable?'Touchez pour continuer':input.label('interact')+' / A pour continuer',640,608);}
     ctx.restore();
   }
   renderChoice(){
     ctx.save();ctx.fillStyle='#060510e8';ctx.fillRect(0,0,W,H);ctx.textAlign='center';
     ctx.fillStyle='#ffdda1';ctx.font='34px Georgia';ctx.letterSpacing='4px';ctx.fillText(this.choice.title,640,110,1100);
-    ctx.letterSpacing='0px';this.filament(300,140,680);ctx.fillStyle='#f2eade';ctx.font='23px Georgia';
-    wrapText(ctx,this.choice.text,970).forEach((l,i)=>ctx.fillText(l,640,194+i*32));
-    const n=this.choice.options.length,w=n===2?375:322,gap=28,start=(W-n*w-(n-1)*gap)/2;
+    const large=input.largeText;
+    ctx.letterSpacing='0px';this.filament(300,140,680);ctx.fillStyle='#f2eade';ctx.font=large?'31px Georgia':'23px Georgia';
+    wrapText(ctx,this.choice.text,1110).forEach((l,i)=>ctx.fillText(l,640,185+i*(large?39:32)));
+    const n=this.choice.options.length,w=large?(n===2?504:376):(n===2?375:322),gap=28,start=(W-n*w-(n-1)*gap)/2;
     this.choiceRects=this.choice.options.map((o,i)=>{
       const x=start+i*(w+gap),y=290,active=i===this.choiceIndex,r={x,y,w,h:221};
       const g=ctx.createLinearGradient(0,y,0,y+221);
@@ -3708,12 +5043,12 @@ class Game {
       ctx.fillStyle=g;ctx.fillRect(x,y,w,221);
       ctx.strokeStyle=active?'#efc581':'#67544e';ctx.strokeRect(x+.5,y+.5,w-1,220);
       if(active){ctx.strokeStyle='#e3b57780';ctx.strokeRect(x+5.5,y+5.5,w-11,210);}
-      ctx.fillStyle=active?'#ffe9b6':'#efe6d9';ctx.font='bold 23px Georgia';ctx.fillText(o.title,x+w/2,y+55,w-20);
-      this.filament(x+35,y+81,w-70);ctx.fillStyle='#e5ded4';ctx.font='20px Georgia';
-      wrapText(ctx,o.text,w-50).forEach((l,j)=>ctx.fillText(l,x+w/2,y+122+j*26));
+      ctx.fillStyle=active?'#ffe9b6':'#efe6d9';ctx.font=large?'bold 29px Georgia':'bold 23px Georgia';ctx.fillText(o.title,x+w/2,y+55,w-20);
+      this.filament(x+35,y+81,w-70);ctx.fillStyle='#e5ded4';ctx.font=large?'28px Georgia':'20px Georgia';
+      wrapText(ctx,o.text,w-42).forEach((l,j)=>ctx.fillText(l,x+w/2,y+119+j*(large?35:26)));
       return r;
     });
-    ctx.fillStyle='#f5cb91';ctx.font='21px Georgia';ctx.fillText(input.touchCapable?'Touchez une option pour confirmer':'← →   Choisir        Entrée / A   Confirmer',640,612);
+    ctx.fillStyle='#f5cb91';ctx.font=large?'28px Georgia':'21px Georgia';ctx.fillText(input.touchCapable?'Touchez une option pour confirmer':'← →   Choisir        '+input.label('interact')+' / A   Confirmer',640,612);
     ctx.restore();
   }
   renderEnding(){
@@ -3723,11 +5058,11 @@ class Game {
     const shade=ctx.createLinearGradient(0,225,0,478);
     shade.addColorStop(0,'#0a081100');shade.addColorStop(1,'#0a0811');ctx.fillStyle=shade;ctx.fillRect(0,225,W,355);
     ctx.textAlign='center';ctx.fillStyle='#ffdda5';ctx.font='bold 39px Georgia';ctx.fillText(title,W/2,427);
-    ctx.fillStyle='#f2e7d8';ctx.font='24px Georgia';
-    wrapText(ctx,text,1050).forEach((line,i)=>ctx.fillText(line,W/2,482+i*32));
-    ctx.fillStyle='#edc585';ctx.font='20px Georgia';
+    ctx.fillStyle='#f2e7d8';ctx.font=input.largeText?'32px Georgia':'24px Georgia';
+    wrapText(ctx,text,1130).forEach((line,i)=>ctx.fillText(line,W/2,477+i*(input.largeText?39:32)));
+    ctx.fillStyle='#edc585';ctx.font=input.largeText?'26px Georgia':'20px Georgia';
     ctx.fillText(`Sceaux ${this.player.sigils.length}/5    •    Souvenirs ${this.player.memories}/5    •    ${this.formatTime(this.state.playtime)}`,W/2,611);
-    ctx.fillStyle='#e9ddd3';ctx.fillText(input.touchCapable?'Touchez pour retourner à l’Atelier':'Entrée / A pour retourner à l’Atelier',W/2,671);
+    ctx.fillStyle='#e9ddd3';ctx.fillText(input.touchCapable?'Touchez pour retourner à l’Atelier':input.label('interact')+' / A pour retourner à l’Atelier',W/2,671);
     this.renderToasts();
     ctx.restore();
   }
@@ -3738,7 +5073,7 @@ class Game {
     ctx.fillStyle='#fba19b';ctx.font='45px Georgia';ctx.letterSpacing='3px';ctx.fillText('LE VISAGE SE FISSURE',640,391);
     ctx.letterSpacing='0px';this.filament(322,425,636);
     ctx.fillStyle='#f4e3db';ctx.font='24px Georgia';ctx.fillText('L’Anonyme se recoud au dernier point de couture.',640,482);
-    ctx.fillStyle='#f1cb88';ctx.font='21px Georgia';ctx.fillText(input.touchCapable?'Touchez pour recommencer':'Entrée / A   Recommencer       Échap   Titre',640,577);
+    ctx.fillStyle='#f1cb88';ctx.font='21px Georgia';ctx.fillText(input.touchCapable?'Touchez pour recommencer':input.label('interact')+' / A   Recommencer       Échap   Titre',640,577);
     ctx.restore();
   }
   formatTime(sec){sec=Math.floor(sec||0);const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return h?`${h} h ${String(m).padStart(2,'0')} min`:`${m} min ${String(s).padStart(2,'0')} s`;}

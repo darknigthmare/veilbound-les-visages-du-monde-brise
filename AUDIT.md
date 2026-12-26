@@ -1,4 +1,4 @@
-# VEILBOUND 1.3.0 · Audit et validation
+# VEILBOUND 1.4.0 · Audit et validation
 
 L’audit commence au commit `d2918fb`. La reprise intègre la branche `main` jusqu’à `40a9539`, dont la bible déjà présente dans le dépôt. La base du moteur est restée identique entre ces deux révisions. La [grille de progression](docs/PROGRESSION.md) lie les livraisons à la bible et distingue le contenu disponible des pistes du [cahier d’auteur](docs/VELMORA.md).
 
@@ -82,6 +82,34 @@ Les statuts ci-dessous décrivent le constat initial et le critère de fermeture
 | Fichier local sans réseau | Chromium 153, préférence de mouvement réduit, navigation Tab, 17 planches décodées, rendu des sept cartes, activation des huit dons, reprise du Spectre et atlas. |
 
 Les parcours Chromium utilisent des profils isolés. Les tests Web Audio simulent l’horloge et les nœuds. L’écoute comparative reste à réaliser. Le positionnement près de certains objets, les dégâts et l’accès aux scènes tardives sont programmés pour exercer les transitions. Les essais ne couvrent ni une campagne chronométrée sans assistance, ni une manette physique, ni les navigateurs mobiles natifs, ni une navigation spatiale complète au lecteur d’écran.
+
+## Vérification de la 1.4.0
+
+Base contrôlée sur `main` et sur GitHub avant les changements, `b37d1f6`. L’alias Vercel pointait encore sur `d2918fb`. Le statut Vercel du commit 1.3.0 indiquait une limite de déploiements. Les résultats ci-dessous portent sur le contenu local de la 1.4.0.
+
+| Priorité | Risque observé en 1.3.0 | Travail et preuve en 1.4.0 |
+|---|---|---|
+| P0 | Après une victoire, des changements de terrain et des récompenses supplémentaires peuvent invalider une reprise existante. | Schéma v2 conservé, indicateurs facultatifs. Les [tests de reconstruction](tests/aftermath.test.mjs) couvrent les trois conclusions, la migration d’une partie sans Éloi, l’interruption des roseaux, les récompenses uniques, le quota saturé et les passages. |
+| P1 | Les diagonales réutilisaient le profil. Le corps au repos pouvait conserver la pose d’un coup. | 216 poses parcourues en test sur huit formes et huit directions. Cap verrouillé pendant une frappe ou une ruée. Distance parcourue utilisée pour les pas, réinitialisation en changeant de zone. |
+| P1 | La vie des gardiens modifiait leur rythme sans montrer de nouvelle silhouette. | Six introductions et douze nouvelles formes. [26 tests des phases](tests/guardian-phases.test.mjs), dont les interruptions et un évitement de chaque attaque finale à pied depuis une position contrôlée. |
+| P1 | Aucun moyen de remplacer une touche ou d’agrandir les répliques indépendamment du mouvement. | Six [tests de préférences](tests/accessibility.test.mjs). Correction du chevauchement de la jauge de stabilité avec le bandeau de phase en grands caractères. |
+| P2 | Des effets identiques dans des régions différentes et peu de signes visibles après le choix. | Sept climats, rameaux et roseaux, reflets sur les plans d’eau et sept refuges. Environnements peints en arrière-plan des arènes, éclairage des tirs limité à 24 sources par image. Les marques d’impact et les consignes restent visibles en mouvement réduit. |
+
+### Essais exécutés
+
+| Contrôle | Résultat observé |
+|---|---|
+| `npm run build` puis `npm run qa` | 116 tests réussis, zéro échec, zéro test ignoré. 32 fichiers dans `dist/`. Fichier autonome synchronisé de 11 560 849 octets. |
+| Ressources | 23 WebP et trois icônes pour 8 583 958 octets. 362 cases illustrées, dont les 216 poses du joueur. Les huit visages utilisent cinq angles peints et trois directions en miroir. |
+| Chromium 153, 1 280 × 720 | Introduction interrompue au troisième tableau, reprise, Atlas, miroir, son, Garde, grille, défaite, nouvelle tentative, victoire, Corneille, témoignage, éveil, trois décisions finales et retour à l’Atelier. Rechargement hors réseau après installation de 30 ressources dans `veilbound-shell-1.4.0`. |
+| Chromium, réglages | K refusé parce que le don l’utilise. T affecté à la frappe et vérifié après rechargement. J ignoré, T déclenche une attaque. Restauration confirmée depuis la pause en gardant les grands caractères. |
+| Chromium, combats et après-fin | Affichage des 18 formes, vérification des six passages de I à II puis III, eau des Marais, 21 gestes de Libérer, sept bâtiments et reprise aux coordonnées du refuge du Palais après rechargement. |
+| Chromium, 1 920 × 1 080 | Frappe anticipée, esquive parfaite, décors et lumières des sept cartes, choix public pour Éloi, journal et reprise. Mesure ponctuelle de 42,6 images/s sur 36 intervalles dans l’Atelier avant la dernière passe sur l’encadrement des arènes. Ce prélèvement ne garantit aucun débit sur un appareil donné. |
+| Tactile émulé, 844 × 390 | Dialogue, Atlas, actions, joystick, pause automatique en portrait, retour paysage, changement de masque, sauvegarde, reprise, défaite et fin Briser dans Chromium. Introduction du Maréchal passée par toucher. Le bandeau du gardien change de place pour dégager le haut de l’arène. |
+| Microsoft Edge | Commandes sur ordinateur et écrans tactiles émulés de 844 × 390 et 667 × 320. Conflit de touche, sélection tactile et rechargement. La disposition AZERTY a aussi son test simulé. |
+| HTML distribué, hors réseau | Chromium 153.0.8010.12. Navigation par Tab, mouvement réduit, décodage des 23 planches, sept régions et huit dons. Reprise avec le Spectre. Autre profil, décision privée pour Éloi et relecture dans le journal après rechargement. |
+
+Ces parcours automatisés utilisent des navigateurs réels et des profils vierges. Pour les scènes tardives, ils règlent directement certains états, positions ou dégâts. Les essais ne mesurent pas la difficulté d’une campagne sans assistance. Restent à essayer en conditions réelles le téléphone, la manette et le lecteur d’écran. L’écoute à l’aveugle des timbres et la compréhension sans son de toutes les attaques restent à évaluer avec des joueurs.
 
 ## Publication et reprise
 
