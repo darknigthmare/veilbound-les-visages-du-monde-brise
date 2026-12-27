@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_VERSION = '1.8.0';
+const CACHE_VERSION = '1.9.0';
 const CACHE_PREFIX = 'veilbound-shell-';
 const CACHE_NAME = `${CACHE_PREFIX}${CACHE_VERSION}`;
 const APP_SHELL = [

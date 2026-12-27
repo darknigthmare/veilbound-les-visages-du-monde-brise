@@ -1,12 +1,19 @@
 VEILBOUND — Les Visages du Monde Brisé
 ======================================
 
-VERSION 1.8.0 — CAMPAGNE COMPLÈTE, MOBILE ET HORS LIGNE
+VERSION 1.9.0 — CAMPAGNE COMPLÈTE, MOBILE ET HORS LIGNE
 
 VERSION EN LIGNE
 https://veilbound-les-visages-du-monde-bris.vercel.app
 
-NOUVEAUTÉS 1.8.0 — LES SEPT GESTES
+NOUVEAUTÉS 1.9.0 — LES CARILLONS DU CIEL
+Frappez une coque de porcelaine, puis approchez-vous de la cloche.
+Pause → Heures → Écouter les carillons pour retrouver vos découvertes.
+Esquivez au dernier moment puis attaquez dans les 1,2 seconde pour riposter.
+Avec un compagnon, frappez sous deux visages en 3 secondes sur une même cible.
+Commandes → Lecture pour activer le son mono et consulter la fluidité.
+
+LES SEPT GESTES
 Pause → Gestes pour répéter un passage avec un masque déjà acquis.
 Commandes → Oreille pour écouter les dons et vous tester sans indice visuel.
 Les alertes de combat indiquent le geste à faire même quand le son est coupé.

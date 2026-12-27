@@ -183,7 +183,11 @@ body[data-large-text="true"] #settings { font-size: clamp(20px, 1.9vw, 24px); }
 #settings-ear [hidden] { display: none; }
 #settings-ear h3 { margin-top: 0; }
 #settings-ear #ear-status { color: #ffdd9e; min-height: 1.4em; }
-#settings-ear #ear-best { color: #a2edda; }
+#settings-ear #ear-best, #settings-ear #space-note { color: #a2edda; }
+#settings-ear #ear-review { color: #ffdd9e; line-height: 1.55; }
+#settings #frame-stats { border-left: 2px solid #d5ab76; padding: 6px 12px; font-variant-numeric: tabular-nums; }
+#settings #ear-space { border-top: 1px solid #76583f; margin-top: 1rem; }
+#settings #mono { margin-top: 10px; width: 100%; }
 #settings-ear #ear-list button { text-align: left; padding-left: 1em; border-left: 3px solid #ca9c64; }
 #settings-ear button:disabled { opacity: .56; }
 @media (max-width: 470px) {

@@ -626,13 +626,25 @@ class LightPass {
     if(gl.getError()!==gl.NO_ERROR)throw Error('Échec de préparation des textures');
     this.scene=scene;this.checkDraw=true;
   }
-  objects(game){
+  // Limiter les prismes à la projection réelle de la carte d'ombre, avec sa
+  // marge de 160 unités. Inclure les deux extrémités de l'ombre oblique.
+  objects(game,x=0,y=0,w=Infinity,h=Infinity,tx=0,ty=0){
     const gl=this.gl,{fixed,mutable}=this.data,a=this.rows;
-    let n=fixed.length;
+    const view=Number.isFinite(w)&&Number.isFinite(h);
+    const keep=(cx,cy,r,d,height)=>{
+      const dx=tx*height,dy=ty*height;
+      return cx+r+Math.max(0,dx)>=x-162&&cx-r+Math.min(0,dx)<=x+w+162
+        &&cy+d+Math.max(0,dy)>=y-162&&cy-d+Math.min(0,dy)<=y+h+162;
+    };
+    let n=view?0:fixed.length;
     const add=(x,y,w,d,h,k=1)=>{
+      if(view&&!keep(x,y,w,d,h))return;
       if(n+6>a.length)return;
       a[n++]=x;a[n++]=y;a[n++]=w;a[n++]=d;a[n++]=h;a[n++]=k;
     };
+    if(view)for(let i=0;i<fixed.length;i+=6)
+      add(fixed[i],fixed[i+1],fixed[i+2],fixed[i+3],fixed[i+4],fixed[i+5]);
+    const staticCount=n;
     for(const {x,y} of mutable){
       const tile=game.map.tiles[y][x];
       if(tile==='B'||tile==='G'&&!game.state.flags.boss_city)add(40*x+20,40*y+20,20,16,39,0);
@@ -642,7 +654,10 @@ class LightPass {
     if(game.follower)add(game.follower.x,game.follower.y,12,8,31);
     add(game.player.x,game.player.y,12,8,35);
     gl.bindBuffer(gl.ARRAY_BUFFER,this.buffer);
-    gl.bufferSubData(gl.ARRAY_BUFFER,fixed.byteLength,a,fixed.length,n-fixed.length);
+    // Sans caméra la première partie est déjà en mémoire graphique.
+    const start=view?0:fixed.length;
+    if(n>start)gl.bufferSubData(gl.ARRAY_BUFFER,start*4,a,start,n-start);
+    this.omitted=(fixed.length-staticCount)/6;
     return n/6;
   }
   glow(game,accent,x,y,w,h){
@@ -690,7 +705,7 @@ class LightPass {
         if(u.samples)gl.uniform1i(u.samples,eco?5:10);
         return u;
       };
-      this.instances=this.objects(game);
+      this.instances=this.objects(game,x,y,w,h,tx,ty);
       gl.bindFramebuffer(gl.FRAMEBUFFER,this.depth);gl.viewport(0,0,this.depthSize,this.depthSize);
       gl.enable(gl.DEPTH_TEST);gl.clear(gl.DEPTH_BUFFER_BIT);
       use(this.shadow);gl.bindVertexArray(this.shadowVA);

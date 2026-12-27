@@ -4,7 +4,7 @@
 
 ![L’Anonyme et le fil doré](assets/dusk.webp)
 
-**Édition 1.8.0 · Sauvegarde v2 avec migration v1**
+**Édition 1.9.0 · Sauvegarde v2 avec migration v1**
 
 La Cité ne laisse entrer que ses gardes. Les morts des Archives ne parlent qu’à leurs semblables. Votre visage a disparu, et c’est précisément ce qui vous permet d’en porter plusieurs. Recousez les cinq Sceaux de Velmora et décidez qui aura le droit de choisir son rôle.
 
@@ -19,6 +19,14 @@ Dans la pause, les compteurs sous le paysage suivent les découvertes facultativ
 Le fil doré de l’Atelier rejoint le prochain portail. Dans la Cité, retrouvez le livre du Guetteur et écoutez la Sentinelle en Garde-Cloche après la chute du Maréchal. La corde de la place et la porte au nord-ouest vous permettront de décider du sort du nom d’Éloi. Le choix reste inscrit dans le journal. Revenez après le Palais.
 
 Les huit portraits accompagnent les conversations. En pause, le panorama rappelle votre région et le compteur indique votre progression dans l’Atlas.
+
+## Les Carillons du ciel · nouveautés de la 1.9.0
+
+À droite de l’entrée de l’Atelier, une petite coque de porcelaine protège une cloche. Brisez-la et approchez-vous. Revenez quand le ciel change pour découvrir un autre timbre. **Pause → Heures → Écouter les carillons** ouvre le carnet des sept régions. Il conserve 21 coques et 28 airs indépendamment des 37 étapes de campagne.
+
+En combat, une esquive parfaite ouvre la riposte pendant 1,2 seconde. Le losange doré signale une exécution possible. Avec un compagnon, frappez deux fois la même cible sous deux visages différents en moins de trois secondes pour déclencher son relais. Chaque transformation a sa propre trajectoire d’éclats.
+
+Dans **Commandes → Lecture**, réglez le son mono et consultez la fluidité de la dernière scène. **Oreille** permet de comparer cinq positions de cloche et de revoir les confusions entre les huit dons. [Guide des Carillons et des trois techniques](docs/CARILLONS.md).
 
 ## Les Sept Gestes · nouveautés de la 1.8.0
 
@@ -62,7 +70,7 @@ Retrouvez Lise dans l’Atelier et lisez l’ordre à gauche du métier en Garde
 
 - **Votre partie** se consulte dans l’Atlas avec M ou CARTE. Les 37 étapes comprennent sept masques, sept éveils, six gardiens, cinq souvenirs, onze coffres et une décision finale. Une seule des trois fins suffit. Les cinq témoignages restent facultatifs.
 - **Les Lendemains** ajoutent 21 gestes et sept refuges comptés à part. Les sept habitants, les itinéraires et les enseignes évoluent avec vos choix.
-- **Le développement** se mesure avec les [40 critères de la bible](docs/PROGRESSION.md). La version 1.8.0 en remplit 38 sur 40 (95 %). Deux restent partiels. Les 468 images des 34 fichiers WebP comprennent 216 poses pour les huit formes.
+- **Le développement** se mesure avec les [40 critères de la bible](docs/PROGRESSION.md). La version 1.9.0 en remplit 38 sur 40 (95 %). Deux restent partiels. Les 468 images des 34 fichiers WebP comprennent 216 poses pour les huit formes.
 
 ## Commandes
 

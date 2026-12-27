@@ -62,6 +62,18 @@ test('Ombres · carte des matières, fusion des murs et mise à jour des obstacl
   assert.equal(calls[1][1],data.fixed.byteLength);
   assert.equal(calls[1][4],6);
 });
+
+test('Ombres · éviter les prismes lointains mais conserver les deux sens de projection',()=>{
+  const {api}=environment(),l=new api.LightPass(false);
+  const a=[-226,60,8,6,80,0],b=[350,60,8,6,80,0];
+  l.data={fixed:Float32Array.from([...a,...b,420,500,35,25,25,1]),mutable:[]};
+  l.gl={bindBuffer(){},bufferSubData(){}};l.rows=new Float32Array(24);
+  const g={player:{x:50,y:45},enemies:[],map:{}};
+  assert.equal(l.objects(g,0,0,100,100,1,0),2);
+  assert.equal(l.rows[0],-226);assert.equal(l.omitted,2);
+  assert.equal(l.objects(g,0,0,100,100,-1.2,0),2);assert.equal(l.rows[0],350);
+  assert.equal(l.objects(g,0,0,100,100,0,0),1);assert.equal(l.rows[0],50);
+});
 test('Matières · les sept cartes tiennent dans un lot et conservent leurs données',()=>{
   const g=game(),{api}=environment();
   for(const id of ['hub','city','forest','marsh','forge','archives','palace']){

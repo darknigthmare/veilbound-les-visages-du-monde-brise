@@ -195,7 +195,11 @@ body[data-large-text="true"] #settings { font-size: clamp(20px, 1.9vw, 24px); }
 #settings-ear [hidden] { display: none; }
 #settings-ear h3 { margin-top: 0; }
 #settings-ear #ear-status { color: #ffdd9e; min-height: 1.4em; }
-#settings-ear #ear-best { color: #a2edda; }
+#settings-ear #ear-best, #settings-ear #space-note { color: #a2edda; }
+#settings-ear #ear-review { color: #ffdd9e; line-height: 1.55; }
+#settings #frame-stats { border-left: 2px solid #d5ab76; padding: 6px 12px; font-variant-numeric: tabular-nums; }
+#settings #ear-space { border-top: 1px solid #76583f; margin-top: 1rem; }
+#settings #mono { margin-top: 10px; width: 100%; }
 #settings-ear #ear-list button { text-align: left; padding-left: 1em; border-left: 3px solid #ca9c64; }
 #settings-ear button:disabled { opacity: .56; }
 @media (max-width: 470px) {
@@ -307,6 +311,7 @@ body[data-large-text="true"] #settings { font-size: clamp(20px, 1.9vw, 24px); }
           <button type="button" id="spoken" aria-pressed="false">Voix françaises</button>
           <button type="button" id="speech-demo">Écouter un extrait</button>
         </div>
+        <button type="button" id="mono" aria-pressed="false">Effets sonores en mono</button>
         <p id="voice-help">Les sous-titres restent visibles. Les scènes sont préenregistrées en français. Les répliques variables utilisent les voix locales de l’appareil.</p>
         <p>Les grands caractères agrandissent les récits, les choix et les aides. Le mouvement réduit atténue les secousses et affiche les répliques d’un seul coup.</p>
         <h3>Éclairage de Velmora</h3>
@@ -318,12 +323,18 @@ body[data-large-text="true"] #settings { font-size: clamp(20px, 1.9vw, 24px); }
           <option value="classic">Classique · Canvas 2D</option>
         </select>
         <p id="graphics-info" role="status">Le mode automatique adapte les effets au navigateur.</p>
+        <p id="frame-stats"></p>
         <h3>Le théâtre des échos</h3>
         <p>Dans l’Atelier, examinez le livre lumineux sur le tapis, à gauche du miroir. De nouvelles scènes se dévoilent après les choix et les victoires.</p>
         <h3>Explorer Velmora</h3>
         <p>Déplacez-vous avec les flèches, le stick ou le joystick tactile. Utilisez AGIR pour parler ou franchir un portail. Ouvrez CARTE pour retrouver votre objectif et PAUSE puis SOUVENIRS pour relire le journal.</p>
         <p>Sur manette, A / Croix attaque, X / Carré lance le don, B / Rond esquive et Y / Triangle interagit. Start ouvre la pause, Select ouvre l’atlas. Sur écran tactile, utilisez ATQ, DON, ESQ et AGIR.</p>
-        <p>Une esquive juste avant l’impact rend 12 points de stabilité et réduit de moitié le délai de la prochaine esquive.</p>
+        <h3>Trois gestes de combat</h3>
+        <p>Esquivez juste avant l’impact pour retrouver 12 points de stabilité et réduire de moitié le délai de la prochaine esquive. Attaquez dans les 1,2 s pour riposter.</p>
+        <p>Un losange doré signale une exécution possible. Attaquez cet adversaire pour l’achever et récupérer 6 points de stabilité.</p>
+        <p>Avec un compagnon et deux visages, frappez une cible, changez de visage puis touchez la même cible dans les 3 s. Le losange du compagnon se vide à mesure que le temps passe.</p>
+        <h3>Carillons du ciel</h3>
+        <p>Frappez une coque blanche puis passez près de la cloche. Revenez sous un autre ciel pour découvrir son deuxième timbre. Dans Pause puis Heures, vous pouvez attendre en lieu sûr et écouter vos découvertes.</p>
       </section>
       <section id="settings-keys" aria-label="Touches de jeu" hidden>
         <p>Choisissez une action pour changer ses touches. Les flèches, Entrée et Échap restent disponibles pour naviguer, valider et revenir.</p>
@@ -345,6 +356,13 @@ body[data-large-text="true"] #settings { font-size: clamp(20px, 1.9vw, 24px); }
         <p id="ear-status" role="status" aria-live="polite" aria-atomic="true">Écoute libre · Choisissez un don.</p>
         <div class="setting-grid" id="ear-list"></div>
         <p id="ear-best"></p>
+        <p id="ear-review" hidden></p>
+        <div id="ear-space">
+          <h3>La cloche dans l’espace</h3>
+          <p>Comparez les cinq positions. Le mur assourdit la cloche. Le réglage mono dans Lecture recentre les sons.</p>
+          <div class="setting-grid" id="space-list"></div>
+          <p id="space-note" role="status" aria-live="polite"></p>
+        </div>
         <p>En combat, le même souffle et le même avertissement de charge accompagnent chaque don. Les scores restent sur cet appareil, séparés de votre partie.</p>
       </section>
       <section id="settings-capture" aria-labelledby="capture-title" hidden>
@@ -1175,13 +1193,25 @@ class LightPass {
     if(gl.getError()!==gl.NO_ERROR)throw Error('Échec de préparation des textures');
     this.scene=scene;this.checkDraw=true;
   }
-  objects(game){
+  // Limiter les prismes à la projection réelle de la carte d'ombre, avec sa
+  // marge de 160 unités. Inclure les deux extrémités de l'ombre oblique.
+  objects(game,x=0,y=0,w=Infinity,h=Infinity,tx=0,ty=0){
     const gl=this.gl,{fixed,mutable}=this.data,a=this.rows;
-    let n=fixed.length;
+    const view=Number.isFinite(w)&&Number.isFinite(h);
+    const keep=(cx,cy,r,d,height)=>{
+      const dx=tx*height,dy=ty*height;
+      return cx+r+Math.max(0,dx)>=x-162&&cx-r+Math.min(0,dx)<=x+w+162
+        &&cy+d+Math.max(0,dy)>=y-162&&cy-d+Math.min(0,dy)<=y+h+162;
+    };
+    let n=view?0:fixed.length;
     const add=(x,y,w,d,h,k=1)=>{
+      if(view&&!keep(x,y,w,d,h))return;
       if(n+6>a.length)return;
       a[n++]=x;a[n++]=y;a[n++]=w;a[n++]=d;a[n++]=h;a[n++]=k;
     };
+    if(view)for(let i=0;i<fixed.length;i+=6)
+      add(fixed[i],fixed[i+1],fixed[i+2],fixed[i+3],fixed[i+4],fixed[i+5]);
+    const staticCount=n;
     for(const {x,y} of mutable){
       const tile=game.map.tiles[y][x];
       if(tile==='B'||tile==='G'&&!game.state.flags.boss_city)add(40*x+20,40*y+20,20,16,39,0);
@@ -1191,7 +1221,10 @@ class LightPass {
     if(game.follower)add(game.follower.x,game.follower.y,12,8,31);
     add(game.player.x,game.player.y,12,8,35);
     gl.bindBuffer(gl.ARRAY_BUFFER,this.buffer);
-    gl.bufferSubData(gl.ARRAY_BUFFER,fixed.byteLength,a,fixed.length,n-fixed.length);
+    // Sans caméra la première partie est déjà en mémoire graphique.
+    const start=view?0:fixed.length;
+    if(n>start)gl.bufferSubData(gl.ARRAY_BUFFER,start*4,a,start,n-start);
+    this.omitted=(fixed.length-staticCount)/6;
     return n/6;
   }
   glow(game,accent,x,y,w,h){
@@ -1239,7 +1272,7 @@ class LightPass {
         if(u.samples)gl.uniform1i(u.samples,eco?5:10);
         return u;
       };
-      this.instances=this.objects(game);
+      this.instances=this.objects(game,x,y,w,h,tx,ty);
       gl.bindFramebuffer(gl.FRAMEBUFFER,this.depth);gl.viewport(0,0,this.depthSize,this.depthSize);
       gl.enable(gl.DEPTH_TEST);gl.clear(gl.DEPTH_BUFFER_BIT);
       use(this.shadow);gl.bindVertexArray(this.shadowVA);
@@ -1287,7 +1320,7 @@ const W = canvas.width;
 const H = canvas.height;
 const TILE = 40;
 const TAU = Math.PI * 2;
-const GAME_VERSION = '1.8.0';
+const GAME_VERSION = '1.9.0';
 const SAVE_VERSION = 2;
 const SAVE_KEY = 'veilbound_save_v2';
 const SAVE_BACKUP_KEY = 'veilbound_save_v2_backup';
@@ -1384,6 +1417,9 @@ class AudioEngine {
     this.effects = new Set();
     this.effectNoise = null;
     this.nextWarning = new Map();
+    this.nextWorld = new Map();
+    this.mono = false;
+    try { this.mono = localStorage.getItem('veilbound_mono_v1') === '1'; } catch {}
     this.alertUntil = this.nextStep = 0;
     this.foot = 1;
     this.ambience = null;
@@ -1570,10 +1606,129 @@ class AudioEngine {
   ready() {
     return this.ctx?.state === 'running' && !document.hidden && !this.muted;
   }
+  setMono(enabled) {
+    this.mono = !!enabled;
+    for (const fx of this.effects) {
+      if (fx.side) fx.side.pan.setTargetAtTime(this.mono ? 0 : fx.pan, this.ctx.currentTime, .008);
+    }
+    try { localStorage.setItem('veilbound_mono_v1', this.mono ? '1' : '0'); return true; }
+    catch { return false; }
+  }
+  // Trajet direct dans le plan de la carte, évalué seulement au départ d'un son.
+  // Une porte déverrouillée laisse passer le son comme les projectiles.
+  space(x,y,listener,warning=false) {
+    if (!this.ready() || !listener) return null;
+    const dx=x-listener.x, dy=y-listener.y, distance=Math.hypot(dx,dy);
+    if (!Number.isFinite(distance) || (!warning && distance>=900)) return null;
+    let wall=false;
+    const game=listener.game;
+    if (game?.map && game.blocksProjectile && distance>20) {
+      const n=Math.min(48,Math.ceil(distance/20));
+      for (let i=1;i<n;i++) {
+        if (game.blocksProjectile(listener.x+dx*i/n,listener.y+dy*i/n,'sound')) {
+          wall=true;break;
+        }
+      }
+    }
+    // Ne jamais sacrifier une alerte au réalisme acoustique.
+    const attenuation=(wall?.48:1)/(1+(Math.max(0,distance-64)/300)**2);
+    return {
+      pan:dx/Math.max(160,distance),
+      gain:warning?Math.max(.66,attenuation):attenuation,
+      cutoff:wall?(warning?2700:880):0
+    };
+  }
+  previewSpace(side) {
+    const samples={left:[-160,0],right:[160,0],wall:[0,160],far:[0,570],near:[0,160]};
+    if (!Object.hasOwn(samples,side) || this.muted || document.hidden) return false;
+    this.ensure();
+    this.stopEffects();
+    return this.worldFX('chime',...samples[side],{x:0,y:0,game:{map:true,blocksProjectile:()=>side==='wall'}});
+  }
+  worldFX(kind,x,y,listener) {
+    const waits={break:.06,rain:.17,wind:.46,chime:.18};
+    if (!Object.hasOwn(waits,kind) || !this.ready() || this.ctx.currentTime<(this.nextWorld.get(kind)||0)) return false;
+    const space=this.space(x,y,listener);
+    if (!space) return false;
+    let heard=false;
+    switch (kind) {
+      case 'break': // Craquement sec, puis deux chutes de petits débris.
+        heard=this.noise(.17,.24,3100,{space,to:250,hold:.012});
+        this.tone(169,.15,'triangle',.13,-103,{space,attack:.004});
+        this.noise(.14,.16,980,{space,delay:.095,q:1.6,to:290});
+        this.noise(.075,.11,1700,{space,delay:.19,q:1.2,to:520});
+        break;
+      case 'wind':
+        heard=this.noise(.74,.19,340,{space,q:1.8,to:1930,attack:.16,hold:.09});
+        this.noise(.41,.1,3300,{space,delay:.12,q:.9,to:940,attack:.095});
+        break;
+      case 'rain':
+        heard=this.noise(.24,.18,5100,{space,q:1.2,to:1240,attack:.012});
+        this.tone(610,.075,'sine',.06,760,{space,delay:.055});
+        break;
+      case 'chime':
+        heard=this.tone(660,.6,'sine',.125,-8,{space,attack:.004});
+        this.tone(1770,.46,'sine',.077,-23,{space,delay:.008,attack:.003});
+        this.noise(.07,.16,5400,{space,to:950});
+        break;
+    }
+    if (heard) this.nextWorld.set(kind,this.ctx.currentTime+waits[kind]);
+    return heard;
+  }
+  // Timbre de métal unique par région. L'humidité, la tension et le grain
+  // des quatre ciels altèrent les partiels simultanés d'une même frappe.
+  bellTone(region,sky,x=0,y=0,listener=null) {
+    if(!Number.isInteger(region)||region<0||region>6||!Number.isInteger(sky)||sky<0||sky>3)return false;
+    this.ensure();
+    if(!this.ready())return false;
+    const space=listener?this.space(x,y,listener):null;
+    if(listener&&!space)return false;
+    if(!listener)this.stopEffects();
+    const fundamental=[573,412,786,329,218,663,506][region];
+    const [stretch,length,grain]=[[1,.68,1470],[1.08,1.05,4500],[.87,.42,710],[.97,1.44,2430]][sky];
+    const f=fundamental*stretch,edge={space,priority:1,attack:.004};
+    if(!this.tone(f,length,'sine',.157,-6,edge))return false;
+    this.tone(f*(2.15+.09*region),length*.8,'sine',.078,-13,edge);
+    this.tone(f*(3.92-.22*sky),length*.32,'sine',.045,11,edge);
+    this.noise(.09,.15,grain,{...edge,to:250,q:1.6});
+    return true;
+  }
+  combatArt(kind,x,y,listener) {
+    const space=this.space(x,y,listener);
+    if (!space) return false;
+    const edge={space,priority:1,attack:.004};
+    switch (kind) {
+      case 'counter':
+        if (!this.tone(1460,.19,'triangle',.116,-1210,edge)) return false;
+        this.noise(.135,.23,4950,{space,q:1.4,to:540});
+        this.tone(2830,.19,'sine',.054,-112,{space,delay:.026});
+        break;
+      case 'finish':
+        if (!this.tone(201,.38,'triangle',.23,-163,{...edge,hold:.038})) return false;
+        this.noise(.31,.29,2300,{space,to:170,hold:.04});
+        this.noise(.31,.19,560,{space,q:1.2,to:3900,delay:.088,attack:.045});
+        break;
+      case 'link':
+        if (!this.tone(382,.18,'triangle',.128,515,edge)) return false;
+        this.tone(887,.24,'sine',.129,-509,{space,delay:.093,attack:.006});
+        this.noise(.26,.12,860,{space,q:.7,to:4170,attack:.05});
+        break;
+      default:return false;
+    }
+    return true;
+  }
+  // Creuser brièvement le mix des effets en cours quand une alerte commence.
+  duck(effect) {
+    const now=this.ctx.currentTime;
+    effect.cancelScheduledValues?.(now);
+    effect.setTargetAtTime(.42,now,.008);
+    effect.setTargetAtTime(1,this.alertUntil,.072);
+  }
   stopEffects() {
     for (const fx of this.effects) fx.release(true);
     this.alertUntil = this.nextStep = 0;
     this.nextWarning.clear();
+    this.nextWorld.clear();
   }
   // 16 sources usuelles, quatre places réservées aux dons et quatre aux alertes.
   // Une alerte peut reprendre une voix ordinaire même pendant une rafale d'impacts.
@@ -1587,24 +1742,36 @@ class AudioEngine {
     return false;
   }
   // Enveloppe commune sur l'horloge Web Audio. Un arrêt interrompt aussi les accents différés.
-  playSource(source, output, start, duration, volume, { priority=0, attack=.01, hold=0, pan=0 }) {
+  playSource(source, output, start, duration, volume, { priority=0, attack=.01, hold=0, pan=0, space }) {
     const ctx = this.ctx, amp = ctx.createGain(), end = start + duration;
     const peak = start + Math.min(duration * .8, attack);
-    const level = Math.max(.0002, volume * (!priority && start < this.alertUntil ? .44 : 1));
+    const level = Math.max(.0002, volume * (space?.gain ?? 1) * (!space && !priority && start < this.alertUntil ? .44 : 1));
     amp.gain.setValueAtTime(.0001, start);
     if (attack > .07) amp.gain.linearRampToValueAtTime(level, peak);
     else amp.gain.exponentialRampToValueAtTime(level, peak);
     if (hold) amp.gain.setValueAtTime(level, Math.min(peak + hold, end));
     amp.gain.exponentialRampToValueAtTime(.0001, end);
+    let tail=amp;
     output.connect(amp);
-    const side = pan && ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+    const wall=space?.cutoff ? ctx.createBiquadFilter() : null;
+    if (wall) {
+      wall.type='lowpass';wall.frequency.value=space.cutoff;wall.Q.value=.15;
+      tail.connect(wall);tail=wall;
+    }
+    const trim=space && !priority ? ctx.createGain() : null;
+    if (trim) {
+      if (ctx.currentTime<this.alertUntil) this.duck(trim.gain);
+      tail.connect(trim);tail=trim;
+    }
+    // Ne jamais envoyer une alerte entièrement dans une seule oreille.
+    const position=.78*Math.max(-1,Math.min(1,space?.pan ?? pan));
+    const side = (space||position) && ctx.createStereoPanner ? ctx.createStereoPanner() : null;
     if (side) {
-      // Ne jamais envoyer une alerte entièrement dans une seule oreille.
-      side.pan.value = .78 * Math.max(-1, Math.min(1, pan));
-      amp.connect(side);
-      side.connect(this.master);
-    } else amp.connect(this.master);
-    const fx = { priority, release: cancel => {
+      side.pan.value=this.mono ? 0 : position;
+      tail.connect(side);tail=side;
+    }
+    tail.connect(this.master);
+    const fx = { priority, side, pan:position, trim, release: cancel => {
       if (!this.effects.delete(fx)) return;
       source.onended = null;
       if (cancel) source.stop(ctx.currentTime);
@@ -1612,6 +1779,8 @@ class AudioEngine {
       if (output !== source) output.disconnect();
       amp.disconnect();
       side?.disconnect();
+      wall?.disconnect();
+      trim?.disconnect();
     }};
     this.effects.add(fx);
     source.onended = () => fx.release(false);
@@ -1726,7 +1895,7 @@ class AudioEngine {
     }
     return true;
   }
-  warning(kind, pan=0, delay=0) {
+  warning(kind, pan=0, delay=0, space=null) {
     if (!this.ready()) return false;
     const attacks = {
       charge:[138,.275,'sawtooth',.086,410],
@@ -1739,8 +1908,9 @@ class AudioEngine {
     const now = this.ctx.currentTime;
     if (now < (this.nextWarning.get(kind) || 0)) return false;
     this.nextWarning.set(kind, now + .095);
-    this.alertUntil = now + delay + .26;
-    const options = {priority:2, pan, delay, attack:.004, hold:.024};
+    this.alertUntil = Math.max(this.alertUntil,now + delay + (kind==='volley'?.38:.26));
+    for (const fx of this.effects) if (fx.trim) this.duck(fx.trim.gain);
+    const options = {priority:2, pan, delay, attack:.004, hold:.024, space};
     if (!this.tone(...attacks[kind],options)) return false;
     if (kind === 'volley' || kind === 'area') {
       this.tone(...attacks[kind],{...options,delay:delay+.12});
@@ -1765,7 +1935,7 @@ class AudioEngine {
     if (kind === 'forge') this.tone(1340,.12,'sine',.021,-80,{delay:.015});
     return started;
   }
-  cue(name) {
+  cue(name,space=null) {
     const table = {
       move: [90, .04, 'triangle', .025, 20],
       attack: [190, .08, 'sawtooth', .12, -80],
@@ -1790,7 +1960,7 @@ class AudioEngine {
       defeat: [237, .95, 'triangle', .16, -183],
     };
     const t = Object.hasOwn(table,name) ? table[name] : table.select;
-    if (!this.tone(...t)) return;
+    if (!this.tone(...t,{space})) return;
     if (name === 'heavy' || name === 'hurt') this.noise(.09,.08,500);
     if (name === 'parry') {
       this.tone(2630,.112,'sine',.078,-140,{attack:.002});
@@ -1982,12 +2152,17 @@ class InputManager {
     stick.addEventListener('pointerup', stop); stick.addEventListener('pointercancel', stop); stick.addEventListener('lostpointercapture', stop);
   }
   pollGamepad() {
-    const gp = Array.from(navigator.getGamepads?.()||[]).find(Boolean);
+    let gp;
+    // Un navigateur intégré peut interdire l’API Gamepad. Garder clavier et toucher.
+    try{gp=Array.from(navigator.getGamepads?.()||[]).find(Boolean);}catch{gp=null;}
+    this.padLost=!!this.gp&&!gp&&this.padUsed;
+    if(!gp)this.padUsed=false;
     this.gpPressed.clear();
     if (!gp) { this.gpDown.clear(); this.gp = null; return; }
     const next = new Set();
     gp.buttons.forEach((b, i) => { if (b.pressed) next.add(i); });
     for (const i of next) if (!this.gpDown.has(i)) this.gpPressed.add(i);
+    if(next.size||Math.hypot(gp.axes[0]||0,gp.axes[1]||0)>.24)this.padUsed=true;
     this.gpDown = next;
     this.gp = gp;
   }
@@ -2491,6 +2666,7 @@ function buildAftermath(m,state){
 // Le cadran est indépendant du temps de jeu. Une garde dure 150 secondes de marche.
 const WATCHES=['Aube','Midi','Crépuscule','Nuit'];
 const WATCH_HOURS=['06 h','12 h','18 h','00 h'];
+const CHIME_BUTTON={x:47,y:179,w:401,h:67};
 const HOUR_BUTTON={x:390,y:650,w:275,h:60};
 const GESTURES_BUTTON={x:328,y:46,w:342,h:70};
 const TRY_GESTURE={x:610,y:628,w:591,h:70};
@@ -2544,6 +2720,35 @@ const DISTRICTS=[
    ['Je ferme les rideaux de la salle de bal.','Je compte mes pas en silence.','Je choisis les fleurs du bal.','Je danse parmi les invités sans visage.'],
    ['Je bêche les carrés de roses.','Je taille les buis du Conservateur.','Je balaie la galerie.','Je garde une danse pour les fleurs.']]
 ];
+// Trois coques par région, hors des routes obligatoires et des arènes.
+// Les positions en cases restent fixes à travers les saisons et les Lendemains.
+const WIND_BELLS=[
+  [[21,19],[12,12],[26,11]],
+  [[7,10],[18,12],[35,14]],
+  [[6,13],[25,12],[39,13]],
+  [[6,11],[26,11],[41,13]],
+  [[6,11],[24,13],[46,12]],
+  [[6,11],[22,14],[43,11]],
+  [[6,14],[29,14],[59,12]]
+];
+const SKY_NAMES=[
+  ['fil des matins','or du métier','voile de nacre','lampe des veilleurs'],
+  ['buée du beffroi','éclaircie des boulangers','eau des toits','voix dans la brume'],
+  ['rosée des racines','feuille volante','pluie des cimes','graine de ciel'],
+  ['souffle des noyés','pluie du bac','vent des roseaux','feu du passeur'],
+  ['cendre froide','souffle du four','cœur du brasier','suie légère'],
+  ['nom dans la brume','page envolée','poussière des rayons','encre de minuit'],
+  ['rose du bal','soleil des jardins','eau des verrières','poussière du trône']
+];
+const SKY_LINES=[
+  ['Le fil des clochettes traverse mes ourlets.','Le métier bat au rythme du ciel.'],
+  ['Un carillon qui ne donne aucun ordre. Écoutez-le.','Ma pâte se lève au premier son.'],
+  ['Ce tintement réveille les graines de ciel.','Les racines se tournent vers la musique.'],
+  ['Le bac retrouve la rive à l’oreille.','Les reflets n’imitent pas ce son.'],
+  ['Enfin une note que le marteau n’a pas dictée.','Les bols résonnent encore sur l’étagère.'],
+  ['Une note a rendu son nom à un livre.','J’ai dessiné le bruit de la mer.'],
+  ['La rose bat la mesure. À vous de danser.','Les statues ont tourné la tête.']
+];
 const LOCAL_SKIES=[
   ['Soie du matin','Poussière d’or','Vent de nacre','Lucioles'],
   ['Bruine','Éclaircie','Averse','Brouillard'],
@@ -2556,7 +2761,7 @@ const LOCAL_SKIES=[
 const COMPANY_BUTTON={x:696,y:650,w:510,h:60};
 const COMPANIONS=[
   {
-    name:'Ysée',role:'Éclaireuse',color:'#a9e3ad',skill:'Flèche de lisière',delay:5,
+    name:'Ysée',relay:'Tir renforcé',role:'Éclaireuse',color:'#a9e3ad',skill:'Flèche de lisière',delay:5,
     aid:'Tire sur le danger le plus proche à moins de six dalles.',
     quest:'Le chemin des petites bottes',
     intro:'Je guidais les enfants par les toits. La nuit des masques, la cloche a sonné avant que je puisse les compter.',
@@ -2570,7 +2775,7 @@ const COMPANIONS=[
       {title:'CODER',text:'Dans un chant. La flèche étourdit brièvement.',line:'Ils ont caché le nom du village dans la dernière note. Je ne la siffle que pour ceux qui me la demandent.'}
     ]
   },{
-    name:'Baran',role:'Forgeron',color:'#ffbb82',skill:'Enclume jumelle',delay:12,
+    name:'Baran',relay:'Étourdit les ennemis',role:'Forgeron',color:'#ffbb82',skill:'Enclume jumelle',delay:12,
     aid:'Absorbe la moitié d’un coup ennemi. Les pièges restent dangereux.',
     quest:'Le métal qui respire',
     intro:'J’ai forgé des masques pendant vingt ans. Une fillette m’a demandé pourquoi le sien ne laissait pas passer les larmes.',
@@ -2584,7 +2789,7 @@ const COMPANIONS=[
       {title:'RESSORTS',text:'Libérer les mains. La parade recharge l’esquive.',line:'Avec le ressort sous le menton, un simple sourire suffit à ouvrir le masque.'}
     ]
   },{
-    name:'Lin',role:'Relieuse des Archives',color:'#9fd7ff',skill:'Marge blanche',delay:9,
+    name:'Lin',relay:'8 de stabilité',role:'Relieuse des Archives',color:'#9fd7ff',skill:'Marge blanche',delay:9,
     aid:'Après un don, restitue 12 de stabilité si vous avez dépensé au moins 12.',
     quest:'Une page pour deux',
     intro:'Ma sœur et moi portions le même nom. Le jour du recensement, on nous a donné une seule chaise.',
@@ -2598,7 +2803,7 @@ const COMPANIONS=[
       {title:'DÉPLIER',text:'Un grand feuillet. La marge rend 24 de stabilité.',line:'Nous avons déplié la page d’un bout à l’autre de la rue. Les voisins ont apporté leurs chaises.'}
     ]
   },{
-    name:'Quatre',role:'Corbeau mécanique',color:'#ffdc83',skill:'Aile de cuivre',delay:7,
+    name:'Quatre',relay:'Esquive rechargée',role:'Corbeau mécanique',color:'#ffdc83',skill:'Aile de cuivre',delay:7,
     aid:'Intercepte un projectile ennemi qui approche à moins de deux dalles.',
     quest:'Le quatrième coup',
     intro:'Trois coups pour livrer un ordre. Quatre pour l’annuler. Mon maître a limé la dernière dent de ma roue.',
@@ -3138,6 +3343,32 @@ function normalizeSave(input) {
   return state;
 }
 
+// Oscillation analytique amortie au point d'appui. Les collisions restent sur la simulation.
+function recoil(actor,x,y,force){
+  if(actor.game.reducedMotion||!force)return;
+  const length=Math.hypot(x,y);
+  if(!length)return;
+  const mass=actor.bossKind?3.4:actor.mask==='colosse'?2.3:actor.mask==='garde'?1.5:1;
+  actor.impact={x:x/length,y:y/length,amplitude:Math.min(1.3,force)/mass,age:0};
+}
+function settle(actor,dt){
+  if(actor.impact&&(actor.game.reducedMotion||(actor.impact.age+=dt)>=.34))actor.impact=null;
+}
+function lean(actor){
+  const k=actor.impact;
+  if(!k||actor.game.reducedMotion)return;
+  const impulse=1.68*k.amplitude*Math.sin(k.age*26)*Math.exp(-k.age*11);
+  ctx.translate(impulse*k.x*3,impulse*k.y*3);
+  ctx.rotate(impulse*k.x*.18);
+}
+
+// Les pans du fil s'inclinent autour de l'attache au col. Les profils décrivent
+// le rayon de l'orbite, la hauteur, le nombre de pans et la vitesse angulaire.
+const RITES={
+  anonyme:[38,33,6,1],garde:[40,28,8,.6],corneille:[51,31,9,1.3],phalene:[48,43,10,.7],
+  crapaud:[41,32,7,.55],colosse:[54,23,7,.45],horloger:[46,32,12,.9],spectre:[44,45,8,-.85]
+};
+
 class Player {
   constructor(game, saved) {
     this.game = game;
@@ -3156,7 +3387,7 @@ class Player {
     this.attackCD = 0; this.powerCD = 0; this.dashCD = 0;
     this.duoTime=0;this.duoCD=0;
     this.strikeTime=0; this.running=false;
-    this.strikeBuffer=0; this.dodgeWindow=0;
+    this.strikeBuffer=0; this.dodgeWindow=0; this.counterTime=0;
     this.dashTimer = 0; this.dashDir = { x:1, y:0 }; this.dashHit = new Set();
     this.invuln = 0; this.block = 0; this.phase = 0; this.stun = 0;
     this.lastDamage = 99; this.lastPower = 99; this.maskLock = 0;
@@ -3201,8 +3432,9 @@ class Player {
       for(const point of this.trail)point.life-=dt;
       while(this.trail.length&&this.trail[0].life<=0)this.trail.shift();
     }
-    this.dodgeWindow-=dt;this.strikeBuffer-=dt;
+    this.dodgeWindow-=dt;this.strikeBuffer-=dt;this.counterTime=Math.max(0,this.counterTime-dt);
     this.invuln -= dt; this.block -= dt; this.phase -= dt; this.stun -= dt; this.maskLock -= dt;
+    settle(this,dt);
     this.transformFlash -= dt; this.lastDamage += dt; this.lastPower += dt;
     if (this.poison > 0) {
       this.poison -= dt*(this.brooch===5?2:1); this.poisonTick -= dt;
@@ -3341,25 +3573,28 @@ class Player {
     this.strikeTime=this.strikeLength;
     this.strikeBuffer=0;this.strikeAngle=Math.atan2(this.facing.y,this.facing.x);
     const mult = this.damageMultiplier();
+    // Le tir garde le visage et la riposte du départ, même après un changement de masque.
+    const strike={mask:this.mask,counter:this.counterTime>0};
+    this.counterTime=0;
     const fx = this.x + this.facing.x * 30;
     const fy = this.y + this.facing.y * 30;
     switch (this.mask) {
       case 'anonyme':
-        this.attackCD = this.talent(1)?.24:.28; this.game.melee(this, fx, fy, this.talent(0)?43:34, 1.15 * mult, 150, MASKS.anonyme.accent); audio.cue('attack'); break;
+        this.attackCD = this.talent(1)?.24:.28; this.game.melee(this, fx, fy, this.talent(0)?43:34, 1.15 * mult, 150, MASKS.anonyme.accent,{strike}); audio.cue('attack'); break;
       case 'garde':
-        this.attackCD = .48; this.game.melee(this,fx,fy,this.talent(3)?54:45,1.9*mult*(this.block>0&&this.talent(5)?1.25:1),this.talent(4)?350:250,MASKS.garde.accent); audio.cue('heavy'); break;
+        this.attackCD = .48; this.game.melee(this,fx,fy,this.talent(3)?54:45,1.9*mult*(this.block>0&&this.talent(5)?1.25:1),this.talent(4)?350:250,MASKS.garde.accent,{strike}); audio.cue('heavy'); break;
       case 'corneille':
-        this.attackCD = .22; this.game.melee(this,fx,fy,this.talent(0)?39:32,mult,130,MASKS.corneille.accent,{slow:this.talent(1)?.7:0,finish:this.talent(2)}); audio.cue('attack'); break;
+        this.attackCD = .22; this.game.melee(this,fx,fy,this.talent(0)?39:32,mult,130,MASKS.corneille.accent,{strike,slow:this.talent(1)?.7:0,finish:this.talent(2)}); audio.cue('attack'); break;
       case 'phalene':
-        this.attackCD = .38; this.game.projectile(this, this.x + this.facing.x*20, this.y + this.facing.y*20, this.facing.x*430, this.facing.y*430, 8, 1.05*mult, 1.2, { color:MASKS.phalene.accent, kind:'dust', stun:this.talent(0)?.55:.35, pierce:this.talent(1)?1:0, bonus:this.talent(2)?'stun':null }); audio.cue('attack'); break;
+        this.attackCD = .38; this.game.projectile(this, this.x + this.facing.x*20, this.y + this.facing.y*20, this.facing.x*430, this.facing.y*430, 8, 1.05*mult, 1.2, { strike, color:MASKS.phalene.accent, kind:'dust', stun:this.talent(0)?.55:.35, pierce:this.talent(1)?1:0, bonus:this.talent(2)?'stun':null }); audio.cue('attack'); break;
       case 'crapaud':
-        this.attackCD = .46; this.game.projectile(this, this.x + this.facing.x*18, this.y + this.facing.y*18, this.facing.x*520, this.facing.y*520, 7, 1.35*mult, this.talent(0)?.7:.55, { color:MASKS.crapaud.accent, kind:'tongue', poison:2, slow:this.talent(1)?1.2:0, bonus:this.talent(2)?'poison':null }); audio.cue('attack'); break;
+        this.attackCD = .46; this.game.projectile(this, this.x + this.facing.x*18, this.y + this.facing.y*18, this.facing.x*520, this.facing.y*520, 7, 1.35*mult, this.talent(0)?.7:.55, { strike, color:MASKS.crapaud.accent, kind:'tongue', poison:2, slow:this.talent(1)?1.2:0, bonus:this.talent(2)?'poison':null }); audio.cue('attack'); break;
       case 'colosse':
-        this.attackCD = this.talent(1)?.64:.72; this.game.melee(this,fx,fy,this.talent(0)?68:58,2.8*mult,390,MASKS.colosse.accent,{opener:this.talent(2)}); this.game.shake = Math.max(this.game.shake, 7); audio.cue('heavy'); break;
+        this.attackCD = this.talent(1)?.64:.72; this.game.melee(this,fx,fy,this.talent(0)?68:58,2.8*mult,390,MASKS.colosse.accent,{strike,opener:this.talent(2)}); this.game.shake = Math.max(this.game.shake, 7); audio.cue('heavy'); break;
       case 'horloger':
-        this.attackCD = .4; this.game.projectile(this, this.x + this.facing.x*20, this.y + this.facing.y*20, this.facing.x*450, this.facing.y*450, 7, 1.15*mult, 1.3, { color:MASKS.horloger.accent, kind:'clock', slow:this.talent(0)?2.6:1.8, pierce:this.talent(1)?1:0, bonus:this.talent(2)?'frozen':null }); audio.cue('attack'); break;
+        this.attackCD = .4; this.game.projectile(this, this.x + this.facing.x*20, this.y + this.facing.y*20, this.facing.x*450, this.facing.y*450, 7, 1.15*mult, 1.3, { strike, color:MASKS.horloger.accent, kind:'clock', slow:this.talent(0)?2.6:1.8, pierce:this.talent(1)?1:0, bonus:this.talent(2)?'frozen':null }); audio.cue('attack'); break;
       case 'spectre':
-        this.attackCD = .34; this.game.projectile(this, this.x + this.facing.x*20, this.y + this.facing.y*20, this.facing.x*380, this.facing.y*380, 9, 1.25*mult*(this.phase>0&&this.talent(2)?1.2:1), 1.45, { color:MASKS.spectre.accent, kind:'soul', pierce:this.talent(0)?4:2,slow:this.talent(1)?.9:0 }); audio.cue('attack'); break;
+        this.attackCD = .34; this.game.projectile(this, this.x + this.facing.x*20, this.y + this.facing.y*20, this.facing.x*380, this.facing.y*380, 9, 1.25*mult*(this.phase>0&&this.talent(2)?1.2:1), 1.45, { strike, color:MASKS.spectre.accent, kind:'soul', pierce:this.talent(0)?4:2,slow:this.talent(1)?.9:0 }); audio.cue('attack'); break;
     }
     if(this.duoTime>0)this.releaseDuo();
   }
@@ -3504,7 +3739,7 @@ class Player {
     if(this.game.mode!=='playing')return false;
     if(this.invuln>0){
       if(this.dodgeWindow>0&&this.dashTimer>0&&!environmental&&source){
-        this.dodgeWindow=0;
+        this.dodgeWindow=0;this.counterTime=1.2;
         this.stability=Math.min(this.maxStability,this.stability+12);
         this.dashCD*=.5;
         if(this.mask==='anonyme'&&this.talent(5))this.powerCD=this.attackCD=0;
@@ -3525,6 +3760,8 @@ class Player {
     }
     if(!environmental&&source&&amount>0)amount=this.game.companyGuard(amount);
     this.hp -= amount;
+    if(source&&Number.isFinite(source.x)&&Number.isFinite(source.y))
+      recoil(this,this.x-source.x,this.y-source.y,.72+amount*.25);
     this.lastDamage = 0;
     if (this.mask !== 'anonyme') this.stability = Math.max(0, this.stability - amount * (this.brooch===2?4:8));
     this.invuln = environmental ? .55 : .85;
@@ -3668,11 +3905,12 @@ class ColossalArena {
         g.spawnBurst(a.x,a.y-15,color,a.health?5:13,a.health?100:170);
         g.spawnRing(a.x,a.y,color,a.health?25:55);
       }
-      if(a.health)audio.noise(.09,.06,770);
+      const space=audio.space(a.x,a.y,g.player);
+      if(a.health)audio.noise(.09,.06,770,{space});
       else {
         const hz=this.material.tone;
-        audio.tone(hz,.29,'triangle',.135,-hz*.46);
-        audio.noise(.18,.08,580);
+        audio.tone(hz,.29,'triangle',.135,-hz*.46,{space});
+        audio.noise(.18,.08,580,{space});
       }
       if(shot)break;
     }
@@ -3750,6 +3988,7 @@ class Enemy {
   }
   update(dt) {
     if (this.dead || this.game.mode !== 'playing') return;
+    settle(this,dt);
     this.attackTimer -= dt; this.stateTimer -= dt; this.invuln -= dt; this.stun -= dt; this.hitFlash -= dt; this.slow -= dt; this.controlLock -= dt;
     if (this.frozen > 0) { this.frozen -= dt; return; }
     if (this.poison > 0) {
@@ -3814,7 +4053,7 @@ class Enemy {
   // La visée est verrouillée à l'annonce. Seule la simulation active avance le délai.
   prepare(kind, duration, angles, color, range, release) {
     this.windup = {kind, duration, remaining:duration, angles, color, range, release};
-    audio.warning(kind,clamp((this.x-this.game.player.x)/480,-1,1));
+    audio.warning(kind,0,0,audio.space(this.x,this.y,this.game.player,true));
   }
   advanceWindup(dt) {
     const w = this.windup;
@@ -3845,7 +4084,8 @@ class Enemy {
       this.game.projectile(this, this.x, this.y, Math.cos(a)*speed, Math.sin(a)*speed, opts.r||7, this.damage*mult, opts.life||2.2, {
         owner:'enemy', color, kind:opts.kind||this.kind, drain:this.kind==='maskhunter'?10:0
       });
-      audio.tone(this.kind === 'wisp' ? 420 : 170, .1, 'triangle', .05, -80);
+      const space=audio.space(this.x,this.y,this.game.player);
+      if(space)audio.tone(this.kind === 'wisp' ? 420 : 170, .1, 'triangle', .05, -80,{space});
     });
   }
   updateBoss(dt) {
@@ -4173,12 +4413,14 @@ class Enemy {
     if(effect.stun)this.applyControl('stun',effect.stun);
     if(effect.slow)this.slow=Math.max(this.slow,effect.slow);
     if(effect.poison)this.poison=Math.max(this.poison,effect.poison===true?2:effect.poison);
+    if(!effect.silent)recoil(this,kx,ky,.46+Math.hypot(kx,ky)/220);
     if(!this.bossKind){ this.game.moveActor(this,kx*.025,ky*.025); }
     this.game.floatText(this.x,this.y-this.r-8,amount.toFixed(amount%1?1:0),'#fff0b0');
     this.game.spawnBurst(this.x,this.y,effect.shadow?'#8064aa':this.color,5,90);
     if(!effect.silent){
       if(!this.game.reducedMotion)this.game.spray?.emit('spark',this.x,this.y-3,kx,ky);
-      audio.cue('hit');
+      const space=audio.space(this.x,this.y,this.game.player);
+      if(space)audio.cue('hit',space);
     }
     if(this.hp<=0)this.die();
   }
@@ -4532,12 +4774,44 @@ class Game {
     requestAnimationFrame(t => this.loop(t));
     setTimeout(() => { loading.classList.add('hidden'); loading.setAttribute('aria-hidden','true'); }, 150);
   }
+  // Mesures de rendu locales. N'accumuler ni menus, ni onglets masqués,
+  // ni identifiant d'appareil et ne rien écrire dans les parties.
+  sampleFrame(elapsed){
+    if(!(elapsed>0&&elapsed<.3)||this.mode!=='playing'||document.hidden)return;
+    const preset=this.lit?this.lighting.level:'classic';
+    const sample=this.frameSample;
+    if(!sample||sample.preset!==preset||sample.region!==this.map.id){
+      this.frameSample={preset,region:this.map.id,title:this.map.title,times:[],count:0};
+    }
+    const m=this.frameSample;
+    m.times[m.count++%180]=elapsed*1000;
+    if(this.lit)this.lighting.budget(elapsed);
+  }
+  deviceSummary(){
+    const m=this.frameSample;
+    const pad=input.gp?'manette détectée':'aucune manette détectée';
+    const screen=input.touchCapable?'écran tactile':'clavier et souris';
+    const target=screen+' · '+pad+' · '+canvas.width+' × '+canvas.height;
+    if(!m?.count)return target+'. Jouez pour mesurer la fluidité.';
+    const sorted=m.times.slice().sort((a,b)=>a-b),n=sorted.length;
+    const fps=Math.round(1000*n/sorted.reduce((a,b)=>a+b));
+    const label={fine:'détaillé',eco:'léger',classic:'classique'}[m.preset];
+    const p95=sorted[Math.ceil(n*.95)-1].toFixed(1).replace('.',',');
+    return target+'. '+m.title+' · '+label+' · '+n+(n===1?' image':' images')+' · '+fps+' i/s. 95 % des intervalles ≤ '+p95+' ms.';
+  }
   loop(now) {
     const elapsed=(now-this.last)/1000;
-    if(this.mode==='playing'&&this.lit&&!document.hidden)this.lighting.budget(elapsed);
+    if(this.wasPlaying)this.sampleFrame(elapsed);
+    this.wasPlaying=this.mode==='playing';
     const raw = Math.min(.05,elapsed||.016);
     this.last = now; this.dt = raw; this.time += raw;
     input.pollGamepad();
+    if(input.padLost&&this.mode==='practice')this.showGestures();
+    if(input.padLost&&this.mode==='playing'){
+      this.mode='pause';this.pauseIndex=0;
+      input.endFrame();this.saveGame(false);
+      this.toast('Manette déconnectée · Partie en pause');this.announce('Manette déconnectée. Partie en pause.');
+    }
     this.update(raw);
     this.render();
     input.endFrame();
@@ -4728,6 +5002,7 @@ class Game {
   }
   clearWorldFX() {
     this.giftTrace=null;
+    this.artBeat=null;this.relay=null;this.relayReady=0;this.player.counterTime=0;
     this.spray?.clear();
     this.projectiles.length = 0; this.puddles.length = 0; this.particles.length = 0; this.rings.length = 0;
     this.warnings.length = 0; this.lines.length = 0; this.floaters.length = 0; this.toasts.length = 0;
@@ -4741,6 +5016,9 @@ class Game {
     this.state.mapId = id;
     this.map = MAP_BUILDERS[id](this.state);
     this.scheduleTown();
+    this.bells=WIND_BELLS[REGIONS.indexOf(id)].map(([tx,ty],i)=>({
+      ...pos(tx,ty),key:'bell_'+id+'_'+i,split:-1
+    }));
     this.vault=null;
     if(!fromLoad)delete this.state.flags.vault_inside;
     const vault=VAULTS[id];
@@ -4765,9 +5043,10 @@ class Game {
     this.player.dashTimer=0; this.player.poison=0; this.player.maskLock=0;
     this.player.strikeTime=0;this.player.running=false;this.player.threadHit=null;this.giftTrace=null;
     this.player.duoTime=0;
-    this.player.lastDamage=99;
+    this.player.lastDamage=99;this.player.impact=null;
     this.player.trail.length=0;this.player.gait=0;this.player.transformFlash=0;
     this.player.strikeBuffer=0;this.player.dodgeWindow=0;this.scene=null;this.fabric=null;
+    this.frameSample=null;this.wasPlaying=false;
     this.sky=this.climate();
     if(this.lighting)this.lighting.scene=null;
     this.safeGround={...this.map.spawn}; this.checkFooting();
@@ -4990,6 +5269,8 @@ class Game {
     this.bossActive?.arena.update(dt);
     if(this.mode!=='playing')return;
     this.checkFooting();
+    if(this.mode!=='playing')return;
+    this.listenBell();
     for(const e of this.enemies){e.update(dt);if(this.mode!=='playing')return;}
     this.enemies=this.enemies.filter(e=>!e.remove);
     this.updateCompany(dt);
@@ -5081,8 +5362,9 @@ class Game {
   unlockMask(mask,onComplete=null) {
     if(!this.player.unlocked.includes(mask))this.player.unlocked.push(mask);
     if(this.state.cycle&&this.state.flags['inherited_'+mask])this.player.upgrades[mask]=true;
-    this.player.beginTransformation(this.player.mask,.45);
-    this.player.mask=mask;this.player.stability=this.player.maxStability;
+    const previous=this.player.mask;
+    this.player.mask=mask;
+    this.player.beginTransformation(previous,.45);this.player.stability=this.player.maxStability;
     this.state.flags[`mask_${mask}`]=true;
     this.maskUnlock={mask,onComplete};this.mode='maskUnlock';
     this.spawnBurst(this.player.x,this.player.y,MASKS[mask].accent,36,260);audio.cue('mask');this.saveGame(false);
@@ -5171,7 +5453,7 @@ class Game {
   }
   refreshCompany(){
     const map=this.map,i=this.activeCompanion();
-    this.follower=null;
+    this.follower=null;this.relay=null;
     this.lastInteract=null;this.interactPrompt='';
     map.entities=map.entities.filter(e=>!e.pledge);
     if(i<0)return;
@@ -5316,6 +5598,89 @@ class Game {
       e.x=lerp(e.x,x,k);e.y=lerp(e.y,y,k);
     }
   }
+  bellLedger(id=this.map.id){
+    let seals=0,notes=0;
+    for(let i=0;i<3;i++)if(this.state.destroyed['bell_'+id+'_'+i])seals++;
+    for(let i=0;i<4;i++)if(seals&&this.state.flags['sky_'+id+'_'+i])notes++;
+    return {seals,notes};
+  }
+  bellSummary(){
+    const {seals,notes}=this.bellLedger();
+    let opened=0,heard=0;
+    for(const id of REGIONS){
+      const region=this.bellLedger(id);
+      opened+=region.seals;heard+=region.notes;
+    }
+    return 'Ici '+seals+'/3 coques · '+notes+'/4 airs   /   Monde '+opened+'/21 · '+heard+'/28 · '+this.completion(opened+heard,49);
+  }
+  strikeBell(x,y,r,shot=null){
+    if(!this.bells||this.mode!=='playing'||this.bossActive)return;
+    for(const bell of this.bells){
+      if(this.state.destroyed[bell.key]||distXY(x,y,bell.x,bell.y)>r+15)continue;
+      // La mêlée et les ondes ne traversent ni un mur ni une porte verrouillée.
+      // Le moteur a déjà vérifié la trajectoire de chaque projectile.
+      if(!shot){
+        const p=this.player,steps=Math.ceil(dist(bell,p)/12);
+        let blocked=false;
+        for(let i=1;i<steps;i++){
+          const tile=this.tileAtWorld(lerp(p.x,bell.x,i/steps),lerp(p.y,bell.y,i/steps));
+          if(this.tileSolid(tile,p)){blocked=true;break;}
+        }
+        if(blocked)continue;
+      }
+      this.state.destroyed[bell.key]=true;
+      bell.split=this.state.playtime;
+      const n=this.bellLedger().seals;
+      if(n===3)this.player.shards++;
+      const saved=this.saveGame(false);
+      const note='Coques '+n+'/3 · '+(n===3?' +1 éclat':'Touchez la clochette')+(saved?'':' · Sauvegarde impossible');
+      this.toast(note,'#f9d59b');this.announce(note);
+      audio.worldFX?.('break',bell.x,bell.y,this.player);
+      if(!this.reducedMotion)this.spawnBurst(bell.x,bell.y-12,'#ffecbc',9,115);
+    }
+  }
+  listenBell(){
+    if(!this.bells||this.bossActive||this.mode!=='playing'||this.player.hp<=0)return;
+    const p=this.player;
+    for(const bell of this.bells){
+      if(!this.state.destroyed[bell.key]||dist(p,bell)>33)continue;
+      const {region,sky,weather}=this.hourInfo(),key='sky_'+this.map.id+'_'+sky;
+      if(this.state.flags[key])return;
+      this.state.flags[key]=true;
+      const n=this.bellLedger().notes;
+      if(n===4)p.shards++;
+      const rainfall=['Bruine','Averse','Pluie fine','Pluie chaude','Rosée'].includes(weather);
+      const wind=/[Vv]ent|Suie|Cendre|Pétales/.test(weather);
+      const warmth=['Chaleur','Braises','Soleil','Éclaircie'].includes(weather);
+      let reply;
+      if(rainfall){
+        p.poison=0;p.hp=Math.min(p.maxHp,p.hp+1);reply='Soin et purification';
+      }else if(wind){
+        p.dashCD=0;p.powerCD=0;reply='Esquive et don prêts';
+      }else if(warmth){
+        p.block=Math.max(p.block,2);reply='Égide · 2 s';
+      }else{
+        p.stability=Math.min(p.maxStability,p.stability+30);reply='Stabilité restaurée';
+      }
+      const saved=this.saveGame(false);
+      const note='Airs '+n+'/4 · '+SKY_NAMES[region][sky]+(n===4?' · +1 éclat':'')+(saved?'':' · Sauvegarde impossible');
+      this.toast(note,'#ffdf97');this.announce(note+'. '+reply);
+      this.floatText(bell.x,bell.y-48,reply,'#c6ffe7');
+      if(!this.reducedMotion)this.spawnRing(bell.x,bell.y,'#9bffcf',68);
+      audio.bellTone(region,sky,bell.x,bell.y,p);
+      if(rainfall||wind)audio.worldFX(rainfall?'rain':'wind',bell.x,bell.y,p);
+      return;
+    }
+  }
+  localWeather(e,info){
+    const {seals,notes}=this.bellLedger(),name=SKY_NAMES[info.region][info.sky];
+    const hint=!seals?'Frappez les trois coques blanches, puis touchez une clochette.':
+      !this.state.flags['sky_'+this.map.id+'_'+info.sky]?'Touchez une clochette ouverte pour capter un nouvel air.':
+      notes<4?'Revenez sous un autre ciel. Dans les Heures, surveillez la prévision.':
+      seals<3?'Il reste de la porcelaine à fendre.':'Ici, tous les airs sont libres.';
+    const line=notes?SKY_LINES[info.region][e.role]:'Le ciel a son air à lui, le « '+name+' ».';
+    return info.weather+' · '+line+' '+hint+'  ('+seals+'/3 · '+notes+'/4)';
+  }
   mailCount(){return REGIONS.filter(id=>this.state.flags['errand_'+id]).length;}
   meetLocal(e){
     if(this.mode!=='playing'||!this.locals.includes(e)||dist(e,this.player)>=72)return;
@@ -5337,12 +5702,98 @@ class Game {
       this.spawnRing(e.x,e.y,'#ffde91',86);audio.cue('pickup');
     }else{
       const changed=this.state.flags['dawn_'+id]?' La maison de relève veille sur nous.':'';
-      this.startDialogue(e.name,[line,info.delivered?d[9]:info.task+' Consultez les Heures en pause.'+changed]);
+      this.startDialogue(e.name,[line,info.delivered?d[9]:info.task+' Consultez les Heures en pause.'+changed,this.localWeather(e,info)]);
     }
+  }
+  // Le carnet ne lit que les timbres réellement acquis sur cette sauvegarde.
+  openChimes(){
+    if(this.mode!=='hours')return;
+    this.songPage=REGIONS.indexOf(this.map.id);
+    this.songIndex=this.hourInfo().sky;
+    this.songNote='';
+  }
+  heard(id,sky){
+    return this.bellLedger(id).seals>0&&!!this.state.flags['sky_'+id+'_'+sky];
+  }
+  songButtons(){
+    const id=REGIONS[this.songPage];
+    const rows=LOCAL_SKIES[this.songPage].map((weather,index)=>({
+      label:weather+'   ·   '+(this.heard(id,index)?SKY_NAMES[this.songPage][index]:'À recueillir'),
+      x:600,y:179+index*85,w:606,h:78
+    }));
+    return [...rows,{x:52,y:578,w:246,h:82,label:'‹   Région'},
+      {x:306,y:578,w:246,h:82,label:'Région   ›'},{x:600,y:578,w:606,h:82,label:'Retour aux Heures'}];
+  }
+  playBell(i){
+    if(this.mode!=='hours'||this.songPage==null||!Number.isInteger(i)||i<0||i>6)return;
+    if(i===6){
+      this.songPage=null;audio.stopEffects();return;
+    }
+    if(i>=4){
+      this.songPage=(this.songPage+(i===4?6:1))%7;
+      this.songNote='';audio.stopEffects();return;
+    }
+    this.songIndex=i;
+    const id=REGIONS[this.songPage];
+    const note=!this.heard(id,i)?'Approchez une clochette ouverte par ce temps.':
+      audio.muted?'Son coupé. Rétablissez le son dans le jeu.':
+      audio.bellTone(this.songPage,i)?'Écoute · '+SKY_NAMES[this.songPage][i]:'Son indisponible. Réessayez.';
+    this.songNote=note;this.announce(note);
+  }
+  updateChimes(){
+    if(input.actionPressed('pause')||input.gpPressed.has(1)||input.actionPressed('power'))return this.playBell(6);
+    if(input.pointer.clicked){
+      const i=this.songButtons().findIndex(r=>pointInRect(input.pointer.x,input.pointer.y,r));
+      if(i>=0)this.playBell(i);
+      return;
+    }
+    if(input.directionPressed('left')||input.gpPressed.has(14))return this.playBell(4);
+    if(input.directionPressed('right')||input.gpPressed.has(15))return this.playBell(5);
+    const step=Number(input.directionPressed('down')||input.gpPressed.has(13))-Number(input.directionPressed('up')||input.gpPressed.has(12));
+    if(step){this.songIndex=(this.songIndex+step+4)%4;this.songNote='';}
+    if(input.actionPressed('attack')||input.actionPressed('interact'))this.playBell(this.songIndex);
+  }
+  renderChimes(){
+    const i=this.songPage,r=this.atlasRegions()[i],ledger=this.bellLedger(r.id);
+    const ink='#ffecc7',gold='#e4b66d',aqua='#a9f1dc';
+    ctx.save();ctx.fillStyle='#0c0914';ctx.fillRect(0,0,W,H);
+    paint('world',i,0,0,W,H);
+    const shade=ctx.createLinearGradient(0,0,0,H);
+    shade.addColorStop(0,'#100d1cda');shade.addColorStop(.51,'#0e061342');shade.addColorStop(1,'#0a0811fb');
+    ctx.fillStyle=shade;ctx.fillRect(0,0,W,H);
+    this.panel(569,43,670,635,.92);
+    ctx.textAlign='left';ctx.fillStyle=gold;ctx.font='bold 22px Georgia';ctx.letterSpacing='3px';
+    ctx.fillText('LES CARILLONS DU CIEL',56,70,488);ctx.letterSpacing='0px';
+    ctx.fillStyle=ink;ctx.font='bold 34px Georgia';ctx.fillText(r.title,55,121,480);
+    ctx.save();ctx.translate(288,310);
+    this.glow(0,0,202,gold,.4);
+    ctx.fillStyle='#130d22db';ctx.beginPath();ctx.arc(0,0,145,0,TAU);ctx.fill();
+    for(let k=0;k<4;k++){
+      ctx.strokeStyle=this.heard(r.id,k)?aqua:'#a4825f';ctx.lineWidth=k===this.songIndex?6:2;
+      ctx.beginPath();ctx.arc(0,0,139,-Math.PI/2+k*Math.PI/2+.065,k*Math.PI/2-.065);ctx.stroke();
+    }
+    ctx.strokeStyle=gold;ctx.lineWidth=1;ctx.beginPath();ctx.arc(0,0,127,0,TAU);ctx.stroke();
+    paint('ornaments',i*2,-108,-108,216,216);
+    ctx.restore();
+    ctx.fillStyle=ink;ctx.font='bold 25px Georgia';ctx.textAlign='center';
+    ctx.fillText(ledger.seals+'/3 coques    ·    '+ledger.notes+'/4 airs    ·    '+this.completion(ledger.seals+ledger.notes,7),299,521,493);
+    ctx.textAlign='left';ctx.fillStyle=gold;ctx.font='bold 22px Georgia';ctx.fillText('RÉGION   '+(i+1)+' / 7',604,86);
+    ctx.fillStyle=ink;ctx.font='23px Georgia';
+    ctx.fillText(input.touchCapable?'Touchez un air recueilli pour l’entendre.':'← →   Région       ↑ ↓   Air       '+input.label('attack')+'   Écouter',604,134,606);
+    ctx.fillStyle=aqua;ctx.fillText(this.songNote||'Chaque ciel donne un timbre à la cloche.',602,550,606);
+    this.songButtons().forEach((b,k)=>{
+      const selected=this.songIndex===k,known=k<4&&this.heard(r.id,k);
+      ctx.fillStyle=selected?'#53373b':'#1a1424';ctx.fillRect(b.x,b.y,b.w,b.h);
+      ctx.strokeStyle=selected?gold:'#876747';ctx.lineWidth=selected?2:1;
+      ctx.strokeRect(b.x,b.y,b.w,b.h);
+      ctx.fillStyle=known?aqua:ink;ctx.textAlign='center';ctx.font='bold '+(input.largeText?28:24)+'px Georgia';
+      ctx.fillText(b.label,b.x+b.w/2,b.y+b.h/2+8,b.w-30);
+    });
+    ctx.restore();
   }
   openHours(){
     if(this.mode!=='pause')return;
-    this.mode='hours';this.hourIndex=1;this.hourNote='';
+    this.mode='hours';this.hourIndex=1;this.hourNote='';this.songPage=null;
   }
   canWait(){
     return !(this.bossActive||this.warnings.length||this.projectiles.some(s=>!s.remove)||
@@ -5359,7 +5810,7 @@ class Game {
     }))].map(b=>({...b,y:605,h:79}));
   }
   hourAction(i){
-    if(this.mode!=='hours'||!Number.isInteger(i)||i<0||i>4)return;
+    if(this.mode!=='hours'||this.songPage!=null||!Number.isInteger(i)||i<0||i>4)return;
     if(!i){this.mode='pause';return;}
     if(!this.canWait()){
       this.hourNote='Attendez sur la terre ferme, loin des ennemis et des tirs.';this.announce(this.hourNote);return;
@@ -5373,6 +5824,8 @@ class Game {
     this.announce(this.hourNote);audio.cue('save');
   }
   updateHours(){
+    if(this.songPage!=null)return this.updateChimes();
+    if(input.actionPressed('power')||input.pointer.clicked&&pointInRect(input.pointer.x,input.pointer.y,CHIME_BUTTON))return this.openChimes();
     if(input.actionPressed('pause')||input.gpPressed.has(1))return this.hourAction(0);
     if(input.pointer.clicked){
       const n=this.hourButtons().findIndex(r=>pointInRect(input.pointer.x,input.pointer.y,r));
@@ -5397,9 +5850,10 @@ class Game {
     const current=this.hourInfo(),next=this.hourIndex?this.hourInfo(this.map.id,this.hourIndex):null;
     return ['Jour '+current.day+' · '+WATCHES[current.phase]+' · '+current.weather,current.task,
       next?'Attendre · '+WATCHES[next.phase]+' · '+next.weather+'. '+next.task:'Retour à la pause',
-      ...this.cityLedger().map(([name,n,total])=>name+' '+n+' sur '+total+', '+this.completion(n,total)),this.hourNote].join('. ');
+      'Carillons du ciel. '+this.bellSummary(),...this.cityLedger().map(([name,n,total])=>name+' '+n+' sur '+total+', '+this.completion(n,total)),this.hourNote].join('. ');
   }
   renderHours(){
+    if(this.songPage!=null)return this.renderChimes();
     const current=this.hourInfo(),large=input.largeText||input.touchCapable;
     const next=this.hourIndex?this.hourInfo(this.map.id,this.hourIndex):current;
     const ink='#fff2d6',gold='#ffd995';
@@ -5412,6 +5866,20 @@ class Game {
     ctx.fillStyle=gold;ctx.font='bold 24px Georgia';ctx.letterSpacing='3px';
     ctx.fillText('LES HEURES DE VELMORA',54,56);ctx.letterSpacing='0px';
     ctx.textAlign='right';ctx.fillStyle=ink;ctx.font='bold 26px Georgia';ctx.fillText(this.map.title,1226,56,618);
+    ctx.fillStyle='#160f20d6';ctx.fillRect(44,95,744,71);
+    ctx.textAlign='left';ctx.fillStyle=gold;ctx.font='bold 20px Georgia';
+    ctx.fillText('Carillons du ciel   ·   '+this.bellSummary(),56,121,720);
+    ctx.fillStyle=ink;ctx.font='20px Georgia';
+    const {seals,notes}=this.bellLedger();
+    const hint=!seals?'Frappez une coque de porcelaine, puis touchez la clochette.':
+      !this.state.flags['sky_'+this.map.id+'_'+current.sky]?'Touchez une clochette ouverte pour entendre cet air.':
+      notes<4?'Un autre temps fera chanter la même clochette.':
+      seals<3?'Tous les airs sont libres. Retrouvez les coques restantes.':'Les trois clochettes de cette région chantent ensemble.';
+    ctx.fillText(hint,56,150,720);
+    const btn=CHIME_BUTTON;
+    this.panel(btn.x,btn.y,btn.w,btn.h,.88);
+    ctx.fillStyle=gold;ctx.font='bold 24px Georgia';
+    ctx.fillText('Écouter les carillons'+(input.touchCapable?'   ›':'    '+input.label('power')+' / X'),btn.x+16,btn.y+42,btn.w-32);
     this.drawAutomaton(986,307,2.1,this.reducedMotion?0:this.time,0);
     ctx.textAlign='left';ctx.font='bold 57px Georgia';ctx.fillStyle=ink;
     ctx.fillText(WATCHES[current.phase],54,297,600);
@@ -5624,6 +6092,22 @@ class Game {
   }
   setupEar(get){
     const status=get('ear-status'),report=get('ear-best'),choices=get('ear-list');
+    const stage=get('ear-space'),feedback=get('ear-review');
+    for(const [side,label] of Object.entries({left:'À gauche',right:'À droite',near:'Tout près',far:'Au loin',wall:'Derrière le mur'})){
+      const sample=document.createElement('button');
+      sample.type='button';sample.dataset.space=side;sample.textContent=label;
+      sample.addEventListener('click',async()=>{
+        if(trial)return;
+        const token=++pending;
+        this.voice.stop();audio.ensure();
+        if(audio.resuming)await audio.resuming;
+        if(token!==pending||this.mode!=='controls'||this.controlPage!=='ear')return;
+        const note=audio.muted?'Son coupé.':audio.previewSpace(side)?
+          label+(audio.mono?' · Sortie mono.':' · Sortie stéréo.'):'Son indisponible.';
+        get('space-note').textContent=note;
+      });
+      get('space-list').append(sample);
+    }
     const quiet=get('ear-quiet'),battle=get('ear-battle'),again=get('ear-replay'),leave=get('ear-leave');
     const key='veilbound_ear_v1',best=[null,null];
     try{
@@ -5643,7 +6127,8 @@ class Game {
       return b;
     });
     const display=()=>{
-      quiet.hidden=battle.hidden=!!trial;
+      quiet.hidden=battle.hidden=stage.hidden=!!trial;
+      if(trial)feedback.hidden=true;
       again.hidden=leave.hidden=!trial;
       again.textContent=trial?.answered?'Son suivant':'Réécouter';
       for(const button of buttons)button.disabled=!!trial&&(!trial.played||trial.answered);
@@ -5674,7 +6159,7 @@ class Game {
         const j=Math.floor(Math.random()*(i+1));
         [order[i],order[j]]=[order[j],order[i]];
       }
-      trial={battle:combat,index:0,correct:0,order,played:false,answered:false};
+      trial={battle:combat,index:0,correct:0,misses:[],order,played:false,answered:false};
       display();again.focus();play(order[0]);
     };
     const choose=id=>{
@@ -5682,6 +6167,7 @@ class Game {
       if(!trial.played||trial.answered)return;
       const target=trial.order[trial.index],ok=id===target;
       if(ok)trial.correct++;
+      else trial.misses.push(MASKS[target].name+' entendu comme '+MASKS[id].name);
       const note=ok?'Juste. ':'C’était '+MASKS[target].name+'. ';
       if(trial.index<7){
         trial.answered=true;display();again.focus();
@@ -5692,6 +6178,8 @@ class Game {
       best[n]=Math.max(best[n]??0,trial.correct);
       let message=note+(n?'Combat':'Calme')+' · '+result(trial.correct);
       try{localStorage.setItem(key,JSON.stringify(best));}catch{message+=' · Score temporaire.';}
+      feedback.hidden=false;
+      feedback.textContent=trial.misses.length?'À réécouter · '+trial.misses.join(' • '):'Huit timbres reconnus sur huit.';
       reset(message);scores();(n?battle:quiet).focus();
     };
     quiet.addEventListener('click',()=>start(false));
@@ -5715,6 +6203,8 @@ class Game {
     const refresh = () => {
       get('large-text').setAttribute('aria-pressed',String(input.largeText));
       get('reduce-motion').setAttribute('aria-pressed',String(input.reducedMotion));
+      get('mono').setAttribute('aria-pressed',String(audio.mono));
+      get('frame-stats').textContent=this.deviceSummary();
       for (const [action,{key}] of buttons) key.textContent=input.label(action,true);
     };
     const save = message => {
@@ -5795,6 +6285,11 @@ class Game {
     get('large-text').addEventListener('click',()=>{
       input.largeText=!input.largeText;
       save(input.largeText?'Grands caractères activés.':'Taille standard rétablie.');
+    });
+    get('mono').addEventListener('click',()=>{
+      const saved=audio.setMono(!audio.mono);
+      status.textContent=(audio.mono?'Effets recentrés en mono.':'Stéréo rétablie.')+(saved?'':' Réglage temporaire.');
+      refresh();
     });
     get('reduce-motion').addEventListener('click',()=>{
       input.reducedMotion=!input.reducedMotion;
@@ -6268,15 +6763,71 @@ class Game {
     }
     if(count){audio.cue('repair');this.toast('Pont temporel entièrement restauré',MASKS.horloger.accent);this.saveGame(false);}
   }
+  canFinish(e){
+    return !e.bossKind&&!e.dead&&e.invuln<=0&&e.hp>0&&e.hp<=e.maxHp*.22;
+  }
+  activeRelay(){
+    const a=this.relay;
+    return a&&!a.enemy.dead&&a.until>this.state.playtime?a:null;
+  }
+  artHint(){
+    const p=this.player;
+    if(p.counterTime>0)return 'Riposte · Attaquez';
+    if(this.enemies.some(e=>this.canFinish(e)&&dist(e,p)<250))return 'Exécution · Attaquez';
+    const a=this.activeRelay();
+    if(a)return a.mask===p.mask?'Relais · Changez de visage':'Relais · Même cible';
+    return '';
+  }
+  strikeTarget(e,damage,kx,ky,effect){
+    if(e.dead||e.invuln>0||this.mode!=='playing'||e.bossKind&&!this.playerInsideBossArena())return;
+    const strike=effect.strike;
+    // Un tir renvoyé, un don et la flèche d’Ysée ne sont pas une attaque manuelle.
+    if(!strike){e.takeDamage(damage,kx,ky,effect);return;}
+    const p=this.player,now=this.state.playtime,ally=this.activeCompanion();
+    const counter=strike.counter,finish=!strike.executed&&this.canFinish(e);
+    const previous=this.activeRelay();
+    const link=ally>=0&&previous?.enemy===e&&previous.mask!==strike.mask;
+    // Un tir perforant ne dépense qu’une seule riposte et ne récompense qu’une exécution.
+    if(counter){strike.counter=false;damage*=e.bossKind?1.3:1.6;}
+    if(link){
+      const bond=this.companionBond(ally);
+      this.relay=null;this.relayReady=now+5;
+      damage+=(ally===0?1.5:.85)+.1*(bond.rank-1);
+      if(ally===1)effect={...effect,stun:Math.max(effect.stun||0,.8)};
+      if(ally===2)p.stability=Math.min(p.maxStability,p.stability+8);
+      if(ally===3)p.dashCD=0;
+    }else if(ally>=0&&now>=this.relayReady&&damage<e.hp&&!finish&&p.unlocked.length>1){
+      // La première cible viable de la salve garde la marque jusqu’à la prochaine attaque.
+      if(!strike.marked){
+        this.relay={mask:strike.mask,enemy:e,until:now+3};
+        strike.marked=true;
+      }
+    }
+    if(finish){
+      strike.executed=true;damage=e.hp;
+      p.stability=Math.min(p.maxStability,p.stability+6);
+    }
+    if(link||finish||counter){
+      const type=link?'link':finish?'finish':'counter';
+      const label=[counter?'Riposte':'',link?'Relais · '+COMPANIONS[ally].name:'',finish?'Exécution':''].filter(Boolean).join(' + ');
+      const origin=link&&this.follower||p;
+      this.artBeat={type,label,ally:link?ally:-1,mask:strike.mask,x:e.x,y:e.y-e.r*.65,
+        ox:origin.x,oy:origin.y-24,start:now,finish,counter};
+      audio.combatArt?.(type,e.x,e.y,p);
+      this.announce(label);
+    }
+    e.takeDamage(damage,kx,ky,effect);
+  }
   melee(source,x,y,r,damage,knock,color,effect={}) {
     this.rings.push({x,y,r:8,target:r,life:.16,max:.16,color,fill:true});
     if(source===this.player){
+      this.strikeBell(x,y,r);
       this.bossActive?.arena.impact(x,y,r,(effect.mask??source.mask)==='colosse');
       for(const e of this.enemies){
         if(e.dead||distXY(x,y,e.x,e.y)>r+e.r)continue;
         const a=Math.atan2(e.y-source.y,e.x-source.x);
         const bonus=effect.finish&&e.hp<e.maxHp*.35?1.35:effect.opener&&e.hp===e.maxHp?1.25:1;
-        e.takeDamage(damage*bonus,Math.cos(a)*knock,Math.sin(a)*knock,effect);
+        this.strikeTarget(e,damage*bonus,Math.cos(a)*knock,Math.sin(a)*knock,effect);
       }
     }
   }
@@ -6288,10 +6839,11 @@ class Game {
     this.projectiles.push({
       x,y,vx,vy,r,damage,life,maxLife:life,owner:opts.owner||(source===this.player?'player':'enemy'),source,
       color:opts.color||'#fff',kind:opts.kind||'bolt',stun:opts.stun||0,slow:opts.slow||0,poison:opts.poison||0,
-      bonus:opts.bonus,drain:opts.drain||0,pierce:opts.pierce||0,hit:new Set(),remove:false,trail:0
+      strike:opts.strike,bonus:opts.bonus,drain:opts.drain||0,pierce:opts.pierce||0,hit:new Set(),remove:false,trail:0
     });
   }
   areaEffect(x,y,r,damage,opts={}) {
+    this.strikeBell(x,y,r);
     this.bossActive?.arena.impact(x,y,r,true);
     for(const e of this.enemies)if(!e.dead&&distXY(x,y,e.x,e.y)<r+e.r){
       const a=Math.atan2(e.y-y,e.x-x);e.takeDamage(damage,Math.cos(a)*(opts.knock||180),Math.sin(a)*(opts.knock||180),opts);
@@ -6309,7 +6861,7 @@ class Game {
   }
   areaWarning(x,y,r,t,callback,color='#e77878',source=null) {
     this.warnings.push({x,y,r,t,max:t,callback,color,source,fired:false});
-    audio.warning('area',clamp((x-this.player.x)/480,-1,1));
+    audio.warning('area',0,0,audio.space(x,y,this.player,true));
   }
   spawnLine(x1,y1,x2,y2,color,life=.4){this.lines.push({x1,y1,x2,y2,color,life,max:life});}
   spawnEnemy(kind,x,y){
@@ -6384,11 +6936,12 @@ class Game {
           if(p.owner==='enemy'){p.remove=true;break;}
         }
         if(p.owner==='player'){
+          this.strikeBell(p.x,p.y,p.r,p);
           for(const e of this.enemies){
             if(e.dead||p.hit.has(e)||!circleHit(p,e))continue;
             // La cible doit déjà subir l’effet avant que ce tir ne l’applique.
             const bonus=p.bonus&&e[p.bonus]>0?(p.bonus==='frozen'?1.4:1.3):1;
-            p.hit.add(e);e.takeDamage(p.damage*bonus,p.vx*.45,p.vy*.45,{stun:p.stun,slow:p.slow,poison:p.poison});
+            p.hit.add(e);this.strikeTarget(e,p.damage*bonus,p.vx*.45,p.vy*.45,{strike:p.strike,stun:p.stun,slow:p.slow,poison:p.poison});
             if(this.mode!=='playing')return;
             if(p.pierce>0)p.pierce--;else{p.remove=true;break;}
           }
@@ -7067,9 +7620,10 @@ class Game {
     const memories=Object.keys(MEMORY_LORE).filter(id=>this.state.collected[id]);
     const objective=this.map?this.getObjective():'';
     const cue=this.dangerCue();
+    const artHint=this.mode==='playing'?this.artHint():'';
     const noticeActive=!!this.accessibilityNotice&&performance.now()<this.accessibilityNoticeUntil;
     const signature=JSON.stringify([
-      this.mode==='hours'?[this.hourIndex,this.hourNote,this.state.worldTime]:null,
+      this.mode==='hours'?[this.hourIndex,this.hourNote,this.state.worldTime,this.songPage,this.songIndex,this.songNote]:null,
       this.mode==='companions'?[this.companyIndex,this.companyNote]:null,
       this.mode==='loom'?[this.loomRow,this.loomFace,this.loomPick,this.loomNote]:null,this.player.duoTime>0,
       this.mode==='talents'?[this.talentIndex,this.talentNote]:null,
@@ -7080,7 +7634,7 @@ class Game {
       this.dialogue?.index,this.maskUnlock?.mask,this.choice?.title,this.victory?.timer<=0,this.ending?.kind,
       this.map?.id,this.lastInteract?.id||this.lastInteract?.type,this.player.mask,shownLife(this.player.hp),Math.floor(this.player.stability/20),this.player.shards,this.player.memories,
       this.player.sigils.join(','),this.player.unlocked.join(','),Object.keys(this.player.upgrades).filter(k=>this.player.upgrades[k]).join(','),
-      memories.join(','),audio.muted,this.hasSave,noticeActive,this.accessibilityNoticeId,cue?.kind,cue?.near
+      memories.join(','),audio.muted,this.hasSave,noticeActive,this.accessibilityNoticeId,cue?.kind,cue?.near,artHint
     ]);
     if(signature===this.lastAccessibilitySignature)return;
     this.lastAccessibilitySignature=signature;
@@ -7119,6 +7673,7 @@ class Game {
       if(this.lastInteract)add(this.interactPrompt||'Interagir',()=>this.interact(this.lastInteract));
       const ally=this.activeCompanion();
       if(ally>=0)status+=' Avec '+COMPANIONS[ally].name+'. '+this.companionBond(ally).next;
+      if(artHint)status+=' '+artHint+'.';
       if(this.player.duoTime>0)status+=' Duo prêt. Attaquez pour le déclencher.';
       if(this.bossActive&&this.playerInsideBossArena())status+=' '+this.bossActive.arena.summary()+'.';
       add('Attaquer',()=>{if(this.player.canAct())this.player.attack();});
@@ -7166,15 +7721,21 @@ class Game {
       add('Compagnons',()=>this.openCompanions());
       add('Les Heures de Velmora',()=>this.openHours());
       add('Les sept gestes · '+this.practiceScore(),()=>this.openGestures());
+    }else if(this.mode==='hours'&&this.songPage!=null){
+      title='Carillons du ciel · '+this.atlasRegions()[this.songPage].title;
+      const list=this.songButtons();
+      status=list[this.songIndex].label+'. '+this.songNote;
+      list.forEach((b,i)=>add(b.label,()=>this.playBell(i)));
     }else if(this.mode==='hours'){
       title='Les Heures de Velmora';
+      add('Écouter les carillons',()=>this.openChimes());
       status=this.hourSummary();
       if(!this.canWait())status+=' Attente impossible ici.';
       this.hourButtons().forEach((b,i)=>add(i?'Attendre · '+b.label:'Retour à la pause',()=>this.hourAction(i),!!i&&!this.canWait()));
     }else if(this.mode==='companions'){
       const {c,bond,active,detail}=this.companionInfo();
       title='Compagnons · '+c.name;
-      status=c.role+'. Affinité '+bond.rank+' sur 4. '+(active?'En équipe. ':'')+c.skill+' toutes les '+String(bond.delay).replace('.',',')+' secondes. '+c.aid+' '+detail+' '+c.quest+'. '+bond.next+' '+this.companyNote;
+      status=c.role+'. Affinité '+bond.rank+' sur 4. '+(active?'En équipe. ':'')+c.skill+' toutes les '+String(bond.delay).replace('.',',')+' secondes. '+c.aid+' Relais en frappant une cible sous deux visages en trois secondes. '+c.relay+'. '+detail+' '+c.quest+'. '+bond.next+' '+this.companyNote;
       COMPANIONS.forEach((ally,index)=>add(ally.name,()=>this.browseCompany(index)));
       this.companyButtons().forEach((b,index)=>add(b.label,()=>this.companyAction(index),!!b.disabled));
     }else if(this.mode==='loom'){
@@ -7715,7 +8276,14 @@ class Game {
         growth.push({x:x*TILE+6,y:y*TILE+TILE*.72,seed:seed*125});
       }
     }
-    this.scene={base,props,lights,growth,water};
+    // Indexer les dalles animées par ligne. Lire la tuile actuelle au rendu
+    // pour tenir compte d'une porte ouverte ou d'un pont réparé.
+    const active=this.map.tiles.map(row=>{
+      const columns=[];
+      for(let x=0;x<row.length;x++)if('VvQ~GCBS!Rr'.includes(row[x]))columns.push(x);
+      return columns;
+    });
+    this.scene={base,props,lights,growth,water,active};
   }
   glow(x,y,r,color,alpha){
     const cache=this.lightTextures??=new Map();
@@ -7772,8 +8340,9 @@ class Game {
   updateCloth(dt){
     const p=this.player;
     if(this.reducedMotion){this.fabric=null;return;}
-    const f=this.fabric??={x:p.x,y:p.y,hem:0,tip:0,v:0,w:0};
+    const f=this.fabric??={x:p.x,y:p.y,hem:0,tip:0,v:0,w:0,rise:0,d:0};
     const speed=dt>0?clamp((f.x-p.x)/(dt*280),-1.6,1.6):0;
+    const vertical=dt>0?clamp((f.y-p.y)/(dt*280),-1.6,1.6):0;
     f.x=p.x;f.y=p.y;
     const wind=this.sky?.wind||0;
     const spring=(s,key,d,target,k)=>{
@@ -7784,6 +8353,7 @@ class Game {
     for(let i=0;i<steps;i++){
       spring(f,'hem','v',speed+wind*.53,155);
       spring(f,'tip','w',f.hem+wind*.24,74);
+      spring(f,'rise','d',.8*Math.abs(vertical)+.16*Math.abs(speed)+(p.dashTimer>0?.55:0),106);
       for(const a of this.locals){
         a.locks??={s:0,v:0};
         spring(a.locks,'s','v',wind*4+Math.sin(this.state.playtime*3+a.frame)*.85,64);
@@ -8082,6 +8652,7 @@ class Game {
       if(++lit===24)break;
     }
     const drawables=[];
+    for(const bell of this.bells||[])if(visible(bell))drawables.push({y:bell.y,kind:'bell',obj:bell});
     for(const p of this.scene?.props||[])if(visible(p))drawables.push({y:p.y-8,kind:'prop',obj:p});
     for(const e of this.map.entities)if(visible(e)&&(e.type!=='pickup'||!this.state.collected[e.id]))drawables.push({y:e.y,kind:'entity',obj:e});
     if(this.follower)drawables.push({y:this.follower.y,kind:'ally',obj:this.follower});
@@ -8097,6 +8668,7 @@ class Game {
     // Les télégraphes restent visibles par-dessus les silhouettes et les effets.
     for(const d of drawables){
       if(d.kind==='prop')this.drawProp(d.obj);
+      else if(d.kind==='bell')this.drawWindBell(d.obj);
       else if(d.kind==='entity')this.drawEntity(d.obj);
       else if(d.kind==='enemy')this.drawEnemy(d.obj);
       else if(d.kind==='ally')this.drawCompanion(d.obj);
@@ -8113,19 +8685,24 @@ class Game {
     const t=THEMES[this.map.theme];
     const minX=Math.max(0,Math.floor(this.camera.x/TILE)-1),maxX=Math.min(this.map.w-1,Math.ceil((this.camera.x+W/this.zoom)/TILE)+1);
     const minY=Math.max(0,Math.floor(this.camera.y/TILE)-1),maxY=Math.min(this.map.h-1,Math.ceil((this.camera.y+H/this.zoom)/TILE)+1);
-    for(let y=minY;y<=maxY;y++)for(let x=minX;x<=maxX;x++){
-      const tile=this.map.tiles[y][x],px=x*TILE,py=y*TILE,n=hash2(x,y,this.map.id.length);
-      if(tile==='#'){if(this.scene)continue;this.drawFloorTile(px,py,t,n);this.drawWallTile(px,py,t,n);continue;}
-      if(tile==='V'||tile==='v'||tile==='Q'){this.drawVoidTile(px,py,t,tile,x,y);continue;}
-      if(tile==='~'){this.drawWaterTile(px,py,t,x,y);continue;}
-      if(!this.scene)this.drawFloorTile(px,py,t,n,tile);
-      if(tile==='G')this.drawGateTile(px,py,t);
-      else if(tile==='C')this.drawCrowGateTile(px,py,t);
-      else if(tile==='B')this.drawBreakTile(px,py,t,x,y);
-      else if(tile==='S')this.drawSpectralTile(px,py,t,x,y);
-      else if(tile==='!')this.drawHazardTile(px,py,t,x,y);
-      else if(tile==='R')this.drawRepairTile(px,py,t,x,y,false);
-      else if(tile==='r')this.drawRepairTile(px,py,t,x,y,true);
+    for(let y=minY;y<=maxY;y++){
+      const row=this.scene?.active?.[y];
+      for(let i=row?0:minX;i<=(row?row.length-1:maxX);i++){
+        const x=row?row[i]:i;
+        if(x<minX||x>maxX)continue;
+        const tile=this.map.tiles[y][x],px=x*TILE,py=y*TILE,n=this.scene?0:hash2(x,y,this.map.id.length);
+        if(tile==='#'){if(this.scene)continue;this.drawFloorTile(px,py,t,n);this.drawWallTile(px,py,t,n);continue;}
+        if(tile==='V'||tile==='v'||tile==='Q'){this.drawVoidTile(px,py,t,tile,x,y);continue;}
+        if(tile==='~'){this.drawWaterTile(px,py,t,x,y);continue;}
+        if(!this.scene)this.drawFloorTile(px,py,t,n,tile);
+        if(tile==='G')this.drawGateTile(px,py,t);
+        else if(tile==='C')this.drawCrowGateTile(px,py,t);
+        else if(tile==='B')this.drawBreakTile(px,py,t,x,y);
+        else if(tile==='S')this.drawSpectralTile(px,py,t,x,y);
+        else if(tile==='!')this.drawHazardTile(px,py,t,x,y);
+        else if(tile==='R')this.drawRepairTile(px,py,t,x,y,false);
+        else if(tile==='r')this.drawRepairTile(px,py,t,x,y,true);
+      }
     }
   }
   drawFloorTile(x,y,t,n,tile='.'){
@@ -8280,6 +8857,11 @@ class Game {
     paragraph(detail,404,c.color);
     label(c.quest,487,479,742,'bold 27px Georgia','#ffda92');
     paragraph(bond.next,516,'#fff4df');
+    ctx.fillStyle='#0c0a18ef';ctx.fillRect(43,511,388,81);
+    ctx.textAlign='center';
+    label('RELAIS · Deux visages sur une cible',237,541,365,'bold 21px Georgia',c.color);
+    label('En 3 s · '+c.relay,237,574,367,'21px Georgia','#fff4df');
+    ctx.textAlign='left';
     const help=input.touchCapable?'Touchez un portrait pour consulter son histoire.':
       '← →  Choisir     '+input.label('power')+' / X  Parler     Entrée / A  Équipe     Échap / B  Retour';
     label(this.companyNote||help,487,588,735,large?'23px Georgia':'20px Georgia',this.companyNote?'#ffd89d':'#d7c6d6');
@@ -8327,7 +8909,8 @@ class Game {
   drawTassel(pose,size){
     if(!art.armature?.naturalWidth)return;
     const p=this.player,t=this.reducedMotion?0:this.state.playtime;
-    const swing=this.reducedMotion?0:p.dashTimer>0?1.26:p.running?.58+.27*Math.sin(p.gait*TAU):0;
+    const swing=this.reducedMotion?0:(p.dashTimer>0?1.26:p.running?.58+.27*Math.sin(p.gait*TAU):0)
+      +(this.fabric?.tip||0)*.26+(this.fabric?.rise||0)*.4;
     ctx.save();ctx.scale(size/100,size/100);
     ctx.translate(pose.row===2?-13:12,-48);
     const wind=this.sky?.wind||0;
@@ -8338,12 +8921,88 @@ class Game {
     }
     paint('armature',7,-11,-6,22,22);ctx.restore();
   }
+  drawWindBell(bell){
+    const {region,t,wind}=this.sky,age=this.state.playtime-bell.split;
+    const broken=this.state.destroyed[bell.key],sky=this.hourInfo().sky;
+    const heard=this.state.flags['sky_'+this.map.id+'_'+sky],near=dist(bell,this.player)<91;
+    const ink=['#ffcc7b','#8bc6ff','#c6f995','#87f7ee','#ff9562','#c9afff','#ffb9cf'][region];
+    ctx.save();ctx.translate(bell.x,bell.y);
+    ctx.fillStyle='#10081899';ctx.beginPath();ctx.ellipse(0,7,18,6,0,0,TAU);ctx.fill();
+    paint('ornaments',region*2,-19,-22,38,38);
+    if(broken){
+      // Deux éclats restent au pied de la cloche. Leur chute est calculée en temps de jeu.
+      const k=this.reducedMotion?1:clamp(age/.41,0,1);
+      for(const side of [-1,1]){
+        ctx.save();ctx.translate(side*(7+11*k),-14+20*k*k-10*Math.sin(Math.PI*k));
+        ctx.rotate(side*1.25*k);ctx.fillStyle='#fff0cd';ctx.strokeStyle='#76442c';
+        ctx.beginPath();ctx.moveTo(-2,5);ctx.lineTo(-2,-6);ctx.lineTo(3,-2);ctx.lineTo(1,2);
+        ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+      }
+    }
+    const a=broken?(heard?.12:.49):.23;
+    this.glow(0,-17,42,ink,a);
+    ctx.lineWidth=1.5;ctx.strokeStyle=heard?'#b58158':'#ffce87';
+    ctx.beginPath();ctx.moveTo(-15,4);ctx.lineTo(-15,-21);ctx.quadraticCurveTo(0,-46,15,-21);
+    ctx.lineTo(15,4);ctx.stroke();ctx.save();ctx.translate(0,-32);
+    ctx.rotate(this.reducedMotion?0:wind*.37+Math.sin(t*2.35+bell.x)*.11);
+    const metal=ctx.createLinearGradient(-10,0,10,0);
+    metal.addColorStop(0,'#57252b');metal.addColorStop(.33,'#fff2b6');metal.addColorStop(.85,'#b36a2d');metal.addColorStop(1,'#ffec9f');
+    ctx.fillStyle=metal;ctx.strokeStyle='#43233d';ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(-3,3);ctx.lineTo(3,3);ctx.quadraticCurveTo(6,5,7,13);
+    ctx.lineTo(10,17);ctx.lineTo(-10,17);ctx.lineTo(-7,13);ctx.quadraticCurveTo(-6,5,-3,3);
+    ctx.fill();ctx.stroke();
+    ctx.fillStyle=heard?'#bf9168':ink;ctx.beginPath();ctx.arc(0,19,3,0,TAU);ctx.fill();
+    ctx.fillRect(-1,0,2,4);ctx.restore();
+    if(!broken){
+      const porcelain=ctx.createLinearGradient(-14,-29,14,-4);
+      porcelain.addColorStop(0,'#efe0c9');porcelain.addColorStop(.31,'#fffcef');porcelain.addColorStop(1,'#71647d');
+      ctx.fillStyle=porcelain;ctx.strokeStyle='#513343';
+      ctx.beginPath();ctx.ellipse(0,-16,13,16,0,0,TAU);ctx.fill();ctx.stroke();
+      ctx.beginPath();ctx.moveTo(-4,-31);ctx.lineTo(1,-22);ctx.lineTo(-3,-14);ctx.lineTo(5,-11);ctx.lineTo(2,-1);
+      ctx.moveTo(-3,-14);ctx.lineTo(-10,-12);ctx.stroke();
+      ctx.fillStyle='#482539';ctx.fillRect(-8,-20,4,3);ctx.fillRect(4,-20,4,3);
+    }else if(!heard){
+      const q=this.reducedMotion?.6:(t*.8)%1;
+      ctx.globalAlpha=1-q*.73;ctx.strokeStyle=ink;
+      ctx.beginPath();ctx.ellipse(0,6,20+q*12,6+q*5,0,0,TAU);ctx.stroke();ctx.globalAlpha=1;
+    }
+    if(near&&(!broken||!heard)&&!this.warnings.length&&!this.enemies.some(e=>e.windup)){
+      ctx.textAlign='center';ctx.font='bold 14px Georgia';ctx.shadowColor='#080514';ctx.shadowBlur=6;
+      ctx.fillStyle='#fff2ca';ctx.fillText(broken?'Touchez':'Frappez',0,-43,85);
+    }
+    ctx.restore();
+  }
+  drawLocalSky(e,info,ready){
+    const {rain,wind,t}=this.sky;
+    if(rain){
+      // La main gauche tient la hampe. Le bord de l’ombrelle reste derrière l’icône du pli.
+      ctx.strokeStyle='#ddaa68';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(20,-15);ctx.lineTo(20,-69);ctx.stroke();
+      ctx.save();ctx.translate(12,-52);ctx.rotate(wind*.09);
+      const silk=ctx.createLinearGradient(-28,-20,28,2);
+      silk.addColorStop(0,'#341d48');silk.addColorStop(.5,e.role?'#be5764':'#4379a2');silk.addColorStop(1,'#281d3a');
+      ctx.fillStyle=silk;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-28,0);
+      ctx.quadraticCurveTo(-20,-18,0,-18);ctx.quadraticCurveTo(20,-18,28,0);
+      for(let i=28;i>-28;i-=14)ctx.quadraticCurveTo(i-7,-6,i-14,0);
+      ctx.fill();ctx.stroke();ctx.restore();
+    }
+    // Après chaque air, les deux artisans portent une nouvelle perle.
+    const count=this.bellLedger().notes;
+    if(!count)return;
+    const hit=this.state.flags['sky_'+this.map.id+'_'+info.sky];
+    const y=ready?-43:-45;
+    ctx.fillStyle=hit?'#fce29b':'#9cb6cf';
+    for(let i=0;i<count;i++){
+      const x=-25+wind*i*4;
+      ctx.beginPath();ctx.arc(x,y+i*7+Math.sin(t*2+i),2.6,0,TAU);ctx.fill();
+    }
+  }
   drawLocal(e){
     const info=this.hourInfo(),ready=e.role?info.carrying:info.ready;
     const t=this.sky.t,night=this.sunlight().dark;
     ctx.save();ctx.translate(e.x,e.y);
     ctx.fillStyle='#07031780';ctx.beginPath();ctx.ellipse(0,10,19,6,0,0,TAU);ctx.fill();
     if(ready||night>.3)this.glow(-7,-17,67,'#ffb754',.18+night*.22);
+    this.drawLocalSky(e,info,ready);
     const sway=this.reducedMotion?0:Math.sin(t*2+e.frame);
     const size=e.frame===1||e.frame===5?57:69;
     // Mèches visibles des habitants sans coiffe. Conserver intact le portrait de face.
@@ -8370,7 +9029,7 @@ class Game {
     }
     if(dist(this.player,e)<100){
       ctx.fillStyle='#ffeab9';ctx.font='bold 15px Georgia';ctx.shadowColor='#080514';ctx.shadowBlur=5;
-      ctx.textAlign='center';ctx.fillText(e.name,0,ready?-86:-64,126);
+      ctx.textAlign='center';ctx.fillText(e.name,0,ready||this.sky.rain?-86:-64,126);
     }
     ctx.restore();
   }
@@ -8565,14 +9224,14 @@ class Game {
     ctx.save();ctx.translate(e.x,e.y-6+Math.sin(this.time*2+e.x)*4);let c='#e8c77c';if(e.kind==='heart')c='#e87986';if(e.kind==='stability')c='#7ed0d0';if(e.kind==='memory')c='#b99bd3';ctx.fillStyle=c;ctx.shadowColor=c;ctx.shadowBlur=12;ctx.rotate(this.time*.7);ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(7,0);ctx.lineTo(0,10);ctx.lineTo(-7,0);ctx.closePath();ctx.fill();ctx.restore();
   }
   drawMotionPose(pose){
-    const p=this.player,m=p.mask;
+    const p=this.player,m=pose.action==='release'?p.previousMask:p.mask;
     const weight=m==='colosse'?91:m==='phalene'||m==='spectre'?84:74;
     const low=pose.action==='dash'||pose.action==='appear'||pose.action==='hit'||pose.action==='pass'&&pose.frame%16>7;
     const wide=pose.row===2&&low;
     const size=weight*(wide?1.18:pose.action==='hit'?1.09:1);
     const x=Math.cos(pose.angle)*pose.reach;
     const y=20+Math.sin(pose.angle)*pose.reach-pose.lift+(wide?10:low?3:0);
-    ctx.save();ctx.translate(x,y);
+    ctx.save();ctx.translate(x,y);lean(p);
     if(pose.flip)ctx.scale(-1,1);
     const items=this.worn(m),decorated=items[3]||items[5]||items[2];
     if(decorated)this.drawOutfit(items,pose,size,false);
@@ -8581,10 +9240,53 @@ class Game {
     if(this.state.flags.errand_hub&&this.mailCount()===7)this.drawTassel(pose,size);
     ctx.restore();
   }
+  // Les fragments passent derrière les épaules, puis devant sur la même orbite.
+  // Une rupture libère les morceaux de l'ancien visage au lieu de les réunir.
+  drawFacets(front,q){
+    const p=this.player,broken=p.maskLock>0&&p.mask==='anonyme',m=broken?p.previousMask:p.mask;
+    const [radius,height,count,turn]=RITES[m],def=MASKS[m];
+    const a=broken?q:Math.sin(Math.PI*q),strength=Math.sin(q*Math.PI);
+    const color=q<.42&&!broken?MASKS[p.previousMask].accent:def.accent;
+    ctx.save();ctx.globalAlpha*=strength;
+    for(let i=0;i<count;i++){
+      const seed=hash2(i,count),phase=TAU*(i/count+q*turn),depth=Math.sin(phase);
+      if((depth>=0)!==front)continue;
+      const r=10+a*radius*(.86+.25*seed);
+      let x=Math.cos(phase)*r,y=-24+depth*r*.42;
+      let angle=phase+Math.PI*.5,w=2,h=7;
+      if(broken){
+        x=Math.cos(i*TAU/count)*(12+q*60);
+        y=-35-65*q*(.5+seed)+99*q*q;
+        angle+=q*6;w=4;h=8;
+      }else switch(m){
+        case 'garde':y-=a*14;w=4;h=10;angle=0;break;
+        case 'corneille':y-=a*height*seed;x-=q*a*17*p.facing.x;h=13;angle+=.58;break;
+        case 'phalene':y-=a*height*(.45+.49*Math.cos(2*phase));w=4;h=11;angle=phase+.37*Math.sin(q*TAU*3);break;
+        case 'crapaud':y-=height*q*(.7+seed);w=h=2+seed*3;break;
+        case 'colosse':y+=5-a*height*(.4+seed);w=4+3*seed;h=w*1.17;angle+=q*2;break;
+        case 'horloger':x=Math.cos(phase)*r;y=-24+depth*r*.84;angle=phase+Math.PI*.5;w=1.7;h=i%3?4:9;break;
+        case 'spectre':y-=q*height*(.6+seed);angle=.25*Math.sin(phase);h=14;break;
+        default:y-=a*height*.3;h=10;
+      }
+      ctx.save();ctx.translate(x,y);ctx.rotate(angle);
+      ctx.scale(.88+.17*depth,.88+.17*depth);
+      ctx.strokeStyle=color;ctx.fillStyle=def.color;ctx.lineWidth=1.15;
+      ctx.beginPath();
+      if(m==='crapaud'&&!broken)ctx.arc(0,0,w,0,TAU);
+      else{
+        ctx.moveTo(0,-h);ctx.lineTo(w,h*.25);ctx.lineTo(-.25*w,h);ctx.lineTo(-w,-h*.19);ctx.closePath();
+      }
+      ctx.fill();ctx.stroke();
+      ctx.fillStyle='#ffefc2';ctx.fillRect(-.7,-h*.71,1.5,h*.69);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
   drawThreadRite(pose,front){
     const p=this.player;
     if(p.transformFlash<=0||this.reducedMotion)return;
     const q=clamp(1-p.transformFlash/p.ritualLength,0,1);
+    this.drawFacets(front,q);
     const spread=22+Math.sin(q*Math.PI)*20;
     ctx.save();ctx.lineWidth=1.5;
     ctx.globalAlpha*=Math.sin(q*Math.PI)*.82;
@@ -8716,7 +9418,9 @@ class Game {
     if(art.foes?.naturalWidth&&frame>=0){
       const s=Math.max(55,e.r*4.05);
       const top=e.r*1.25-s;
+      ctx.save();lean(e);
       this.paintActor(e,'foes',frame,-s/2,top,s,s);
+      ctx.restore();
       if(e.windup){
         ctx.fillStyle='#400f1d';ctx.beginPath();ctx.arc(0,top-20,12,0,TAU);ctx.fill();
         ctx.fillStyle='#fff1ad';ctx.textAlign='center';ctx.font='bold 20px Georgia';ctx.fillText('!',0,top-13);
@@ -8910,6 +9614,7 @@ class Game {
     const {frame,color}=e.guardian;
     const sheet=form===3?(this.state.cycle&&art.eclipse?.naturalWidth?'eclipse':'crowned'):form===2?'ascended':'foes';
     ctx.save();ctx.scale(size/100,size/100);
+    lean(e);
     ctx.lineJoin='round';ctx.lineCap='round';
     this.drawGuardianRegalia(e,form,time,tension,color);
     if(e.bossKind==='conservator'&&form>1)this.drawAutomaton(0,-58,.58,this.reducedMotion?0:time,tension);
@@ -9193,7 +9898,64 @@ class Game {
     }
     ctx.restore();
   }
+  drawCombatArt(){
+    const a=this.activeRelay();
+    ctx.save();
+    // L’or signale l’exécution. Le losange ouvert reprend la couleur du compagnon.
+    for(const e of this.enemies){
+      const finish=this.canFinish(e);
+      if(!finish&&a?.enemy!==e)continue;
+      if(dist(this.player,e)>650)continue;
+      const x=e.x,y=e.y-e.r*(e.bossKind?3:2.9)-8;
+      ctx.save();ctx.translate(x-32,y);
+      ctx.strokeStyle='#24122d';ctx.lineWidth=3;
+      ctx.fillStyle=finish?'#ffe192':COMPANIONS[this.activeCompanion()]?.color||'#fff';
+      ctx.beginPath();ctx.moveTo(-10,0);ctx.lineTo(0,-11);ctx.lineTo(10,0);ctx.lineTo(0,11);ctx.closePath();
+      ctx.stroke();ctx.fill();
+      if(finish){ctx.beginPath();ctx.moveTo(-4,-2);ctx.lineTo(0,3);ctx.lineTo(4,-2);ctx.stroke();}
+      else{
+        ctx.fillStyle='#24122d';ctx.fillRect(-3,-3,6,6);
+        ctx.strokeStyle=ctx.fillStyle='#fff4c4';ctx.lineWidth=2;
+        ctx.beginPath();ctx.arc(0,0,14,-Math.PI/2,TAU*(a.until-this.state.playtime)/3-Math.PI/2);ctx.stroke();
+      }
+      ctx.restore();
+    }
+    const b=this.artBeat,t=b?(this.state.playtime-b.start)/.48:1;
+    if(t<1&&!this.reducedMotion){
+      const accent=COMPANIONS[b.ally]?.color||MASKS[b.mask].accent;
+      const reach=1-Math.pow(1-t,3);
+      ctx.globalAlpha=Math.min(1,(1-t)*2);
+      ctx.globalCompositeOperation='screen';
+      if(b.ally>=0){
+        // Deux fils entrelacés relient le compagnon à la cible.
+        for(const side of [-1,1]){
+          ctx.strokeStyle=side<0?accent:MASKS[b.mask].accent;ctx.lineWidth=3;
+          ctx.beginPath();ctx.moveTo(b.ox,b.oy);
+          ctx.bezierCurveTo(lerp(b.ox,b.x,.25),b.oy+side*54,lerp(b.ox,b.x,.75),b.y-side*62,b.x,b.y);ctx.stroke();
+        }
+      }
+      ctx.translate(b.x,b.y);
+      ctx.rotate(Math.atan2(b.y-b.oy,b.x-b.ox));
+      const size=19+reach*(b.finish?50:35);
+      ctx.strokeStyle=accent;ctx.lineWidth=3;
+      ctx.beginPath();ctx.arc(0,0,size*.76,0,TAU);ctx.stroke();
+      // Les deux lames du sceau se séparent après l’impact.
+      for(const side of [-1,1]){
+        ctx.save();ctx.rotate(side*(b.counter?.58:.93));
+        ctx.fillStyle=side===1?'#fff5d5':accent;
+        ctx.beginPath();ctx.moveTo(-size,0);ctx.quadraticCurveTo(0,side*17,size,0);
+        ctx.quadraticCurveTo(0,side*4,-size,0);ctx.fill();
+        if(b.finish){
+          ctx.translate(0,side*reach*29);ctx.rotate(side*t*.6);
+          ctx.beginPath();ctx.moveTo(-15,0);ctx.lineTo(0,side*21);ctx.lineTo(15,0);ctx.closePath();ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+  }
   drawWorldEffects(){
+    this.drawCombatArt();
     if(!this.reducedMotion)this.spray?.draw(ctx);
     for(const l of this.lines){ctx.save();ctx.globalAlpha=clamp(l.life/l.max,0,1)*.8;ctx.strokeStyle=l.color;ctx.lineWidth=4;ctx.setLineDash([12,8]);ctx.beginPath();ctx.moveTo(l.x1,l.y1);ctx.lineTo(l.x2,l.y2);ctx.stroke();ctx.restore();}
     for(const p of this.projectiles){ctx.save();ctx.translate(p.x,p.y);ctx.save();ctx.rotate(Math.atan2(p.vy,p.vx));ctx.globalAlpha=.63;ctx.fillStyle=p.color;ctx.beginPath();ctx.moveTo(-26,0);ctx.lineTo(0,-p.r);ctx.lineTo(0,p.r);ctx.fill();ctx.restore();ctx.fillStyle=p.color;ctx.shadowColor=p.color;ctx.shadowBlur=12;ctx.beginPath();ctx.arc(0,0,p.r,0,TAU);ctx.fill();ctx.fillStyle='#fff8e4';ctx.beginPath();ctx.arc(0,0,p.r*.48,0,TAU);ctx.fill();if(p.kind==='clock'){ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-p.r);ctx.stroke();}ctx.restore();}
@@ -9278,6 +10040,13 @@ class Game {
     const short=p.stability<p.powerCost();
     ctx.fillStyle=p.powerCD>0||short?'#ffaca2':'#9ed3c7';ctx.fillText(p.powerCD<=0&&short?'Stab.':cooldown(p.powerCD),308,119,51);
     ctx.fillStyle=p.dashCD>0?'#ec9494':'#e9c384';ctx.fillText(input.label('dash')+'  '+cooldown(p.dashCD),364,119,116);
+    const art=this.artCaption();
+    if(art){
+      const y=items[1]?154:128;
+      this.panel(114,y,328,30,.88);
+      ctx.font=input.largeText?'bold 20px Georgia':'bold 17px Georgia';ctx.fillStyle='#ffe2a0';
+      ctx.fillText(art,125,y+21,306);
+    }
     if(items[1]){
       const partner=MASK_ORDER[items[1]-1];
       ctx.fillStyle=p.duoTime>0?'#ffe89a':'#abdedb';ctx.font=input.largeText?'bold 20px Georgia':'bold 16px Georgia';
@@ -9328,6 +10097,12 @@ class Game {
     }
     keys.mute?.setAttribute('aria-pressed',String(audio.muted));
   }
+  artCaption(){
+    const b=this.artBeat,p=this.player,age=b?this.state.playtime-b.start:Infinity;
+    if(p.counterTime>0)return 'Riposte · '+(input.touchCapable?'ATQ':input.label('attack'))+' · '+p.counterTime.toFixed(1).replace('.',',')+' s';
+    if(age<1.05)return b.label;
+    return this.artHint();
+  }
   renderTouchHUD(cue){
     this.touchRecovery();
     const p=this.player,d=MASKS[p.mask];
@@ -9341,7 +10116,9 @@ class Game {
     ctx.textAlign='left';ctx.fillStyle='#fce7bf';ctx.font=input.largeText?'bold 27px Georgia':'bold 22px Georgia';
     ctx.fillText(d.name,284,46,256);
     ctx.fillStyle='#f1d7ae';ctx.font='21px Georgia';
-    if(p.duoTime>0){ctx.fillStyle='#ffde89';ctx.fillText('ATQ · Duo '+p.duoTime.toFixed(1)+' s',284,83,268);}
+    const art=this.artCaption();
+    if(art&&(p.counterTime>0||p.duoTime<=0)){ctx.fillStyle='#ffde89';ctx.fillText(art,284,83,268);}
+    else if(p.duoTime>0){ctx.fillStyle='#ffde89';ctx.fillText('ATQ · Duo '+p.duoTime.toFixed(1)+' s',284,83,268);}
     else if(p.partner()&&p.duoCD>0){ctx.fillStyle='#e3c9b3';ctx.fillText('Duo dans '+p.duoCD.toFixed(1)+' s',284,83,268);}
     else ctx.fillText(`Éclats ${p.shards}     Sceaux ${p.sigils.length}/5`,284,83,268);
     this.gauge(576,33,236,p.hp/p.maxHp,'#df7582',p.maxHp);
@@ -9479,6 +10256,7 @@ class Game {
     const side=pose.row===0||pose.row===4?0:-1;
     const drag=(pose.flip?-1:1)*(this.reducedMotion?0:this.fabric?.tip||0);
     const flow=side*(low?.42:.26)+.06*Math.sin(t*3)+drag*.18;
+    const rise=this.reducedMotion?0:this.fabric?.rise||0;
     const behind=pose.row===4||(pose.row===3&&!idle);
     ctx.save();ctx.scale(size/100,size/100);
     // Le manteau reste attaché à l'épaule. Seul l’ourlet suit le vent et les appuis.
@@ -9489,7 +10267,7 @@ class Game {
       silk.addColorStop(0,dark);silk.addColorStop(.35,light);silk.addColorStop(.67,dark);silk.addColorStop(.89,light);silk.addColorStop(1,dark);
       for(const wing of [-1,1]){
         const end=(behind?27:42)*wing+flow*90;
-        const tip=-6-Math.abs(flow)*46-Math.cos(t*2.7+wing)*3-Math.min(7,Math.abs(drag)*4);
+        const tip=-6-Math.abs(flow)*46-Math.cos(t*2.7+wing)*3-Math.min(7,Math.abs(drag)*4)-rise*13;
         ctx.fillStyle=silk;ctx.lineWidth=1.5;ctx.strokeStyle=trim;
         ctx.beginPath();ctx.moveTo(-3*wing,y);
         ctx.bezierCurveTo(32*wing,y-12,end*.95,tip-29,end,tip);

@@ -12,7 +12,7 @@ test('la version du jeu, le cache et le nom du manifeste restent synchronisés',
   const packageJson = JSON.parse(read('package.json'));
   const manifest = JSON.parse(read('manifest.webmanifest'));
   const serviceWorker = read('sw.js');
-  assert.equal(packageJson.version, '1.8.0');
+  assert.equal(packageJson.version, '1.9.0');
   assert.ok(read('game.js').includes(`'${packageJson.version}'`));
   assert.equal(manifest.name, 'VEILBOUND — Les Visages du Monde Brisé');
   assert.match(serviceWorker, new RegExp(`CACHE_VERSION\\s*=\\s*["']${packageJson.version.replaceAll('.', '\\.')}`));

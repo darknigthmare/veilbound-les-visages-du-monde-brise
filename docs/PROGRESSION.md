@@ -1,6 +1,6 @@
-# VEILBOUND · Suivi du développement 1.8.0 · Les Sept Gestes
+# VEILBOUND · Suivi du développement 1.9.0 · Les Carillons du ciel
 
-**38 critères sur 40 sont couverts, soit 95 %.** Les deux points partiels concernent l’identification des dons par des joueurs à l’aveugle et la campagne sur matériel réel. Le parcours de répétition et les alertes muettes ajoutent cinq points de couverture depuis la 1.7.0.
+**38 critères sur 40 sont couverts, soit 95 %.** Les deux points partiels concernent l’identification des dons par des joueurs à l’aveugle et la campagne sur matériel réel. Les nouveautés de la 1.9.0 enrichissent des lignes déjà couvertes. Le dénominateur historique reste à 40.
 
 Deux mesures coexistent. Ce document suit **le développement** au regard des neuf sections de la [bible du jeu](BIBLE_JEU.md). L’Atlas de Velmora suit **une sauvegarde** sur 37 étapes. Finir l’histoire, compléter sa collection et terminer le développement répondent à trois questions différentes.
 
@@ -58,7 +58,7 @@ Les noms de fonctions renvoient à [game.js](../game.js). Les preuves **Campagne
 | 7.4 | Illustrer le titre, les quatre temps du prologue et les trois dénouements | Livré | [Titre](../assets/dusk.webp), [prologue](../assets/cinema.webp), [conclusions](../assets/ends.webp). |
 | 7.5 | Afficher vie, stabilité, objectif et état du son | Livré | `renderHUD`, `renderTitle`, `AudioEngine.toggle` et interface textuelle. |
 | 7.6 | Reconnaître la forme par sa gestuelle dans toutes les directions | Livré | `Player.motionPose` dirige la marche, la frappe, la ruée et le changement de masque. [Tests des 64 combinaisons](../tests/animation.test.mjs), 216 poses effectivement parcourues. |
-| 7.7 | Identifier chacun des huit visages par le seul timbre de son don | Partiel | [Oreille](GESTES.md) propose deux séries de huit dons. Deux tirages par ambiance reconnus par des assistants audio. Il manque des écoutes humaines en aveugle sur des haut-parleurs différents. |
+| 7.7 | Identifier chacun des huit visages par le seul timbre de son don | Partiel | [Oreille](GESTES.md) propose deux séries de huit dons et la liste des timbres confondus. La comparaison de cinq positions et le mono sont vérifiés dans Chromium. Il reste à faire écouter les dons à des joueurs. |
 | 7.8 | Donner une ambiance sonore propre aux sept lieux | Livré | `AudioEngine.updateAmbience` module souffle et accents selon le lieu. Le danger réduit le niveau à 22 %. [Tests audio](../tests/ambience.test.mjs) sur sept lieux, transitions, silence et reprises. |
 | 8.1 | Piloter déplacement, combat et changement de masque au clavier et à la manette | Livré | `axis`, `pollGamepad`, `actionPressed` et `handleMaskInput`. Validation physique distincte en 9.3. |
 | 8.2 | Prévoir les commandes tactiles en paysage et une consigne en portrait | Livré | [Boutons](../index.html), [styles](../styles.css), `setupTouch` et Mobile. |
@@ -68,7 +68,7 @@ Les noms de fonctions renvoient à [game.js](../game.js). Les preuves **Campagne
 | 8.6 | Remapper les commandes et agrandir séparément le texte | Livré | Depuis Commandes, réglages indépendants de lecture et de mouvement, affectation clavier, conflits et réinitialisation. [Tests des préférences](../tests/accessibility.test.mjs). |
 | 9.1 | Relier les capacités, les gardiens, les accès et les fins à leurs conditions | Livré | Tables des sections 4 et 5 de la [bible](BIBLE_JEU.md), et inventaire par région ci-dessous. |
 | 9.2 | Rendre la validation locale reproductible | Livré | [Scripts npm](../package.json), [contrôles](../scripts/check-source.mjs), Campagne et Distribution. |
-| 9.3 | Confirmer l’apprentissage et la campagne sur les dispositifs réels | Partiel | Scénarios automatisés disponibles. Documenter pour chaque appareil le tutoriel, une séquence de combat, la reprise et un choix final sans raccourci de test. |
+| 9.3 | Confirmer l’apprentissage et la campagne sur les dispositifs réels | Partiel | Parcours en émulation tactile, retrait et reconnexion de manette simulés, diagnostic local sur 180 intervalles. Téléphone et manette physiques à tester de l’introduction à la fin, sans préparation des états. |
 
 ## Ce que compte l’Atlas de Velmora
 
@@ -161,6 +161,12 @@ Les [huit effets de rendu](LUMIERES.md) enrichissent les sept régions. Les test
 ### Les Sept Gestes · 1.8.0
 
 Le joueur retrouve les pourcentages de **sa partie** dans l’Atlas et la pause. Pour chaque famille, le compteur divise les objectifs accomplis par le nombre d’objectifs du groupe. L’Atlas additionne les 37 étapes avant de calculer son taux global. L’entraînement des sept gestes et les deux meilleurs scores d’Oreille sur huit restent indépendants. Une sauvegarde ancienne conserve ses acquis et commence sans répétitions validées.
+
+### Les Carillons du ciel · 1.9.0
+
+[Le carnet](CARILLONS.md) additionne trois coques de porcelaine et quatre airs par région, soit 7 × 7 = 49 objectifs. Les quatre airs dépendent du ciel. Pour obtenir 100 % dans une région, briser ses trois coques puis entendre chacun des quatre timbres, dans l’ordre voulu. La sauvegarde enregistre 21 indicateurs de destruction et 28 indicateurs de découverte par cycle. Aucune découverte ne réduit le 37/37 déjà obtenu.
+
+Les tests [de combat](../tests/combat-arts.test.mjs), [de mouvement](../tests/motion19.test.mjs), [du carnet](../tests/chimes.test.mjs), [du son](../tests/sound-space.test.mjs) et [du rendu](../tests/rendering.test.mjs) accompagnent les cinq chantiers. Les comparaisons de pixels et d’audio disposent de mesures séparées dans l’[audit](../AUDIT.md).
 
 ### Mise à jour du suivi
 

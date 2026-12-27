@@ -57,6 +57,7 @@
           <button type="button" id="spoken" aria-pressed="false">Voix françaises</button>
           <button type="button" id="speech-demo">Écouter un extrait</button>
         </div>
+        <button type="button" id="mono" aria-pressed="false">Effets sonores en mono</button>
         <p id="voice-help">Les sous-titres restent visibles. Les scènes sont préenregistrées en français. Les répliques variables utilisent les voix locales de l’appareil.</p>
         <p>Les grands caractères agrandissent les récits, les choix et les aides. Le mouvement réduit atténue les secousses et affiche les répliques d’un seul coup.</p>
         <h3>Éclairage de Velmora</h3>
@@ -68,12 +69,18 @@
           <option value="classic">Classique · Canvas 2D</option>
         </select>
         <p id="graphics-info" role="status">Le mode automatique adapte les effets au navigateur.</p>
+        <p id="frame-stats"></p>
         <h3>Le théâtre des échos</h3>
         <p>Dans l’Atelier, examinez le livre lumineux sur le tapis, à gauche du miroir. De nouvelles scènes se dévoilent après les choix et les victoires.</p>
         <h3>Explorer Velmora</h3>
         <p>Déplacez-vous avec les flèches, le stick ou le joystick tactile. Utilisez AGIR pour parler ou franchir un portail. Ouvrez CARTE pour retrouver votre objectif et PAUSE puis SOUVENIRS pour relire le journal.</p>
         <p>Sur manette, A / Croix attaque, X / Carré lance le don, B / Rond esquive et Y / Triangle interagit. Start ouvre la pause, Select ouvre l’atlas. Sur écran tactile, utilisez ATQ, DON, ESQ et AGIR.</p>
-        <p>Une esquive juste avant l’impact rend 12 points de stabilité et réduit de moitié le délai de la prochaine esquive.</p>
+        <h3>Trois gestes de combat</h3>
+        <p>Esquivez juste avant l’impact pour retrouver 12 points de stabilité et réduire de moitié le délai de la prochaine esquive. Attaquez dans les 1,2 s pour riposter.</p>
+        <p>Un losange doré signale une exécution possible. Attaquez cet adversaire pour l’achever et récupérer 6 points de stabilité.</p>
+        <p>Avec un compagnon et deux visages, frappez une cible, changez de visage puis touchez la même cible dans les 3 s. Le losange du compagnon se vide à mesure que le temps passe.</p>
+        <h3>Carillons du ciel</h3>
+        <p>Frappez une coque blanche puis passez près de la cloche. Revenez sous un autre ciel pour découvrir son deuxième timbre. Dans Pause puis Heures, vous pouvez attendre en lieu sûr et écouter vos découvertes.</p>
       </section>
       <section id="settings-keys" aria-label="Touches de jeu" hidden>
         <p>Choisissez une action pour changer ses touches. Les flèches, Entrée et Échap restent disponibles pour naviguer, valider et revenir.</p>
@@ -95,6 +102,13 @@
         <p id="ear-status" role="status" aria-live="polite" aria-atomic="true">Écoute libre · Choisissez un don.</p>
         <div class="setting-grid" id="ear-list"></div>
         <p id="ear-best"></p>
+        <p id="ear-review" hidden></p>
+        <div id="ear-space">
+          <h3>La cloche dans l’espace</h3>
+          <p>Comparez les cinq positions. Le mur assourdit la cloche. Le réglage mono dans Lecture recentre les sons.</p>
+          <div class="setting-grid" id="space-list"></div>
+          <p id="space-note" role="status" aria-live="polite"></p>
+        </div>
         <p>En combat, le même souffle et le même avertissement de charge accompagnent chaque don. Les scores restent sur cet appareil, séparés de votre partie.</p>
       </section>
       <section id="settings-capture" aria-labelledby="capture-title" hidden>

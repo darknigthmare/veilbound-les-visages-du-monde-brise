@@ -1,6 +1,6 @@
 # VEILBOUND — Les Visages du Monde Brisé · Bible du jeu
 
-Édition 1.8.0 · Les Sept Gestes · Texte initial du 13 décembre 2026, révisé à partir du moteur de jeu.
+Édition 1.9.0 · Les Carillons du ciel · Texte initial du 13 décembre 2026, révisé à partir du moteur de jeu.
 
 [Avancement du développement et critères de validation](PROGRESSION.md) · [Velmora, le jour où la cloche a menti](VELMORA.md) · [Commandes et installation](../README.md)
 
@@ -78,6 +78,12 @@ Les habitants ont leurs propres horaires. Une journée dure dix minutes de jeu a
 
 Dans chaque région, un habitant au nord confie un pli à une heure précise. La personne au sud l’accepte à toute heure. Chaque remise rapporte deux éclats une seule fois. La septième accorde le balancier d’or et dix points de stabilité maximale, dans la limite de 400. Une tournée peut attendre le lendemain. Aucun accès de campagne ne dépend d’une heure ou de la météo.
 
+### Les Carillons du ciel
+
+À Velmora, certaines voix survivent à la perte d’un visage. Les artisans ont scellé trois cloches de chaque région sous des coques de porcelaine. La première fêlure découvre le métal. Le voyageur doit ensuite s’approcher. La même cloche prend quatre timbres selon le ciel. La pluie le soigne, le vent lui rend son élan et la chaleur offre un bref abri. Les autres ciels lui rendent de la stabilité.
+
+La collection garde la trace des coques brisées et des ciels entendus. Avec une cloche libre, les quatre airs du lieu sont accessibles. Les trois coques donnent ensemble un éclat et les quatre airs un second. Les quatorze artisans commentent le temps et la découverte. Dans les Heures, le voyageur peut parcourir les sept régions de mémoire et écouter ce qu’il a retrouvé. Les [49 objectifs du carnet](CARILLONS.md) restent facultatifs. Les trois fins, le choix du joueur et la place d’Éloi gardent le même sens.
+
 ### Les quatre serments
 
 Au fanion de l’Atelier, l’Anonyme peut recruter [Ysée, Baran, Lin et Quatre](COMPAGNONS.md). Une seule personne l’accompagne à la fois. Ysée ralentit un adversaire, Baran amortit un coup, Lin rend de la stabilité et Quatre intercepte un projectile. Leur délai de soutien est partagé et survit au changement de partenaire.
@@ -149,6 +155,10 @@ Une décision finale enregistrée autorise la première des [trois Éclipses](CY
 
 ## 6. Combat et conception des zones
 
+### Franchir la garde
+
+Après une esquive parfaite, le voyageur dispose de 1,2 seconde pour lancer une attaque de riposte. Un ennemi ordinaire très affaibli peut être achevé. Le gardien conserve ses phases, ses avertissements et sa résistance. Quand un compagnon accompagne le voyageur, un coup sous un premier masque appelle une réponse sous un autre dans les trois secondes. Le compagnon saisit cette ouverture pour exercer son métier. Ysée vise le point faible, Baran sonne l’ennemi, Lin renoue la stabilité et Quatre libère une esquive. Ce relais peut accompagner les duos appris au métier à tisser.
+
 ### Les deux mains
 
 Un [duo](EQUIPEMENT.md) naît quand l’attaque suit le don dans la fenêtre indiquée. La paire détermine l’effet commun. Le premier visage garde son geste propre. Le joueur choisit donc entre deux amorces pour chacun des 28 duos. Une broche module la dépense, le risque ou le rythme. Les tenues, traces et masques de cérémonie servent à reconnaître sa silhouette et ses choix, sans coût en éclats.
@@ -199,6 +209,10 @@ La direction de la lumière et la longueur des ombres suivent le cadran. Le jour
 Le journal associe à chaque souvenir une des [cinq peintures](../assets/journal.webp), de la corde du Guetteur au livre du Prince. Chaque tableau montre un geste. Le texte en donne le contexte et le témoignage facultatif en révèle une conséquence. Les [468 éléments répartis sur 34 fichiers WebP](PROGRESSION.md#inventaire-artistique) comprennent ces cinq scènes et les 216 poses.
 
 Le moteur Web Audio synthétise les pas, attaques, impacts, dons et signaux d’interface. L’ambiance sonore évolue selon la région. Dans la Cité, le carillon résonne quand le Garde sonne et le billet de la Corneille produit un froissement. Le dialogue décrit les deux gestes même si le son est coupé. Chaque don possède un timbre propre, obtenu en combinant une onde et un bruit filtré. La reconnaissance des huit sons à l’aveugle reste à tester. Le choix de couper le son est local et persistant. L’[inventaire](ILLUSTRATIONS.md) précise comment les poses forment les animations.
+
+### La matière des transformations
+
+Chaque passage d’un visage à l’autre lève des fragments du masque sur les deux plans de la silhouette. Les plumes de la Corneille partent dans le sillage de la course, les ailettes de la Phalène s’ouvrent de part et d’autre du corps et les douze marques de l’Horloger suivent un cadran. Une rupture de stabilité renverse le mouvement et laisse retomber la porcelaine. L’appui reste à sa place pendant l’oscillation d’un impact. Le manteau se soulève lors des déplacements verticaux.
 
 ### Lire et entendre les dons
 

@@ -1,4 +1,4 @@
-# VEILBOUND 1.8.0 · Audit et validation
+# VEILBOUND 1.9.0 · Audit et validation
 
 L’audit commence au commit `d2918fb`. La reprise intègre la branche `main` jusqu’à `40a9539`, dont la bible déjà présente dans le dépôt. La base du moteur est restée identique entre ces deux révisions. La [grille de progression](docs/PROGRESSION.md) lie les livraisons à la bible et distingue le contenu disponible des pistes du [cahier d’auteur](docs/VELMORA.md).
 
@@ -215,6 +215,32 @@ Les 38 fichiers de `assets/` sont inchangés. Sur l’écran titre à temps fixe
 Le 95e centile atteint 85,1 ms dans le premier relevé détaillé de l’Atelier. Les relevés incluent des à-coups et varient avec la charge. Ils ne permettent pas de promettre 60 images par seconde, ni de conclure sur l’autonomie mobile. Le réglage automatique conserve deux paliers de réduction de charge.
 
 Le [suivi détaillé](docs/PROGRESSION.md) atteint **38/40 (95 %)**. Le protocole des [Sept Gestes](docs/GESTES.md) documente les essais restant à faire avec des joueurs sur téléphone et manette physiques. La manette a été simulée. La QA préparée ne remplace pas une campagne humaine intégrale.
+
+## Les Carillons du ciel · 1.9.0
+
+Base locale et distante confirmée, `603e31a` (1.8.0). La production Vercel associait encore l’alias public à `038e58d` (1.6.0) avant cette publication. Une validation locale ou un push ne suffit pas à prouver le basculement de l’alias.
+
+| Priorité | Risque | Contrôle effectué |
+|---|---|---|
+| P0 | Perte de contrôle quand une manette utilisée est retirée ou quand l’API Gamepad est interdite. | Dans Chromium, retrait simulé, pause, reprise après reconnexion et maintien des autres commandes. Contrôle de l’API interdite dans la suite Node. |
+| P0 | Récompenses répétées, sauvegarde altérée par l’entraînement ou bonus après défaite. | 21 coques, 28 timbres, 14 éclats uniques, 49/49 après rechargement. Interdiction des effets en pause, hors jeu et à vie nulle. L’Atlas ne gagne aucune étape. Reprise des profils issus de cef3d04, 038e58d, 2951563 et 603e31a. |
+| P1 | Combat illisible ou exploitable par des tirs traversants. | Esquive, riposte, exécution et relais testés dans les deux formats sur états préparés. Contrôles de la première cible, de la fenêtre après pause, des quatre aides, de l’invulnérabilité et de la protection des gardiens. |
+| P1 | Timbres confondus ou perte d’alerte derrière un obstacle. | Oreille restitue les confusions. Web Audio hors ligne à 44,1 et 48 kHz, rapports RMS gauche/droite 5,73, proche/loin 3,16, libre/mur 1,94, mono 1,00. Les 28 timbres du carnet, cinq positions et sept bruitages ont également été rendus à 24 kHz. |
+| P2 | Oscillation décorative qui déplace les collisions. | Appui visuel séparé de la position de jeu, huit projections de fragments, chute à la rupture, retour du tissu et désactivation du mouvement. |
+| P2 | Ombres calculées hors champ. | Comparaison RGBA avec et sans sélection des ombres et des dalles dynamiques sur les sept régions. Trois vues par région, 19 353 600 pixels examinés, aucune différence. 2 746 instances projetées au lieu de 4 890 au total, soit 43,8 % de moins sur cet échantillon. |
+
+**Fidélité.** L’écran titre en mouvement réduit à 1 280 × 720 diffère de la version 1.8.0 sur 485 pixels situés dans le numéro de version. Les 38 fichiers de ressources restent identiques. Les comparaisons portent sur des rendus de ce jeu. Les nouvelles réactions et les dessins ajoutés ont leur propre aspect.
+
+**Fluidité.** Mesures ponctuelles de 135 intervalles après 34 images de chauffe par réglage dans Chromium 153 sans fenêtre, à 1 280 × 720. Chaque cellule donne les images par seconde et le 95e centile du temps entre images en millisecondes.
+
+| Scène | Détaillé | Léger | Classique |
+|---|---|---|---|
+| Atelier | 38 / 50,2 | 37 / 50,9 | 46 / 34,1 |
+| Cité près du gardien | 40 / 49,4 | 43 / 50,4 | 35 / 50,2 |
+
+La réduction du nombre de prismes est mesurable indépendamment de la cadence, qui fluctue. Une courte mesure en émulation tactile dans la Cité a donné 16 images/s sur 35 intervalles pendant la QA. L’échantillon ne certifie ni un téléphone physique ni un objectif permanent de 60 images/s.
+
+**Distribution.** `npm run build` puis `npm run qa` ont réussi avec 250 tests, 45 fichiers publics et un HTML autonome de 26 580 448 octets. L’application locale installée utilise `veilbound-shell-1.9.0` avec 43 entrées. Le parcours de validation a repris sans réseau et atteint les trois épilogues à partir de situations préparées. Les contrôles humains restent ouverts pour [les critères 7.7 et 9.3](docs/PROGRESSION.md). Les [règles du carnet](docs/CARILLONS.md) précisent la suite du protocole.
 
 ## Publication et reprise
 
