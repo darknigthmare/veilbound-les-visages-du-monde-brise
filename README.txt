@@ -1,10 +1,16 @@
 VEILBOUND — Les Visages du Monde Brisé
 ======================================
 
-VERSION 1.9.0 — CAMPAGNE COMPLÈTE, MOBILE ET HORS LIGNE
+VERSION 1.10.0 — CAMPAGNE COMPLÈTE, MOBILE ET HORS LIGNE
 
 VERSION EN LIGNE
 https://veilbound-les-visages-du-monde-bris.vercel.app
+
+NOUVEAUTÉS 1.10.0 — LES SENTIERS OUBLIÉS
+- Sept rosaces et sept énigmes à reprendre. Cherchez les indices sur la carte.
+- Neuf élites illustrées. Dans Souvenirs, ouvrez le bestiaire avec Don.
+- Six introductions en trois plans et sept entrées de région.
+- Quatre expressions par compagnon et un essai de manette dans Commandes.
 
 NOUVEAUTÉS 1.9.0 — LES CARILLONS DU CIEL
 Frappez une coque de porcelaine, puis approchez-vous de la cloche.
@@ -54,7 +60,7 @@ CONTENU
 - Quatre compagnons à recruter, huit indices et quatre serments à deux issues.
 - Six arènes à socles destructibles et six couronnes facultatives.
 - 175 répliques françaises de synthèse intégrées, crédits dans docs/VOIX.md.
-- 468 images sur 34 planches intégrées, dont 216 poses pour les huit formes.
+- 493 images sur 36 planches intégrées, dont 216 poses pour les huit formes.
 - Sept ambiances et des marques au sol pour anticiper les salves et les charges.
 - La treizième maison à découvrir après le témoignage de la Sentinelle dans la Cité.
 - Suivi du développement dans docs/PROGRESSION.md et bible dans docs/BIBLE_JEU.md.

@@ -4,7 +4,7 @@
 
 ![L’Anonyme et le fil doré](assets/dusk.webp)
 
-**Édition 1.9.0 · Sauvegarde v2 avec migration v1**
+**Édition 1.10.0 · Sauvegarde v2 avec migration v1**
 
 La Cité ne laisse entrer que ses gardes. Les morts des Archives ne parlent qu’à leurs semblables. Votre visage a disparu, et c’est précisément ce qui vous permet d’en porter plusieurs. Recousez les cinq Sceaux de Velmora et décidez qui aura le droit de choisir son rôle.
 
@@ -19,6 +19,15 @@ Dans la pause, les compteurs sous le paysage suivent les découvertes facultativ
 Le fil doré de l’Atelier rejoint le prochain portail. Dans la Cité, retrouvez le livre du Guetteur et écoutez la Sentinelle en Garde-Cloche après la chute du Maréchal. La corde de la place et la porte au nord-ouest vous permettront de décider du sort du nom d’Éloi. Le choix reste inscrit dans le journal. Revenez après le Palais.
 
 Les huit portraits accompagnent les conversations. En pause, le panorama rappelle votre région et le compteur indique votre progression dans l’Atlas.
+
+## Les Sentiers oubliés · nouveautés de la 1.10.0
+
+- Trouvez les **sept rosaces** grâce aux indices de la carte. Faites jouer la lumière, la marée ou le feu pour rendre un médaillon à chaque lieu. Vous pouvez reprendre une énigme après avoir fermé le jeu.
+- Observez les **neuf élites**. Depuis Pause puis Souvenirs, ouvrez le bestiaire avec Don ou son bouton tactile pour consulter leur histoire et préparer votre parade.
+- Découvrez trois plans par gardien et les sept entrées de région, avec effets sonores et mouvement réduit. Ysée, Baran, Lin et Quatre disposent de quatre expressions chacun.
+- Dans **Commandes → Lecture**, testez le stick et les douze boutons sans toucher à la partie. Le décor des conversations reste en mémoire pendant la lecture.
+
+Consultez le [guide des Sentiers](docs/SENTIERS.md) et le [suivi détaillé](docs/PROGRESSION.md).
 
 ## Les Carillons du ciel · nouveautés de la 1.9.0
 
@@ -70,7 +79,7 @@ Retrouvez Lise dans l’Atelier et lisez l’ordre à gauche du métier en Garde
 
 - **Votre partie** se consulte dans l’Atlas avec M ou CARTE. Les 37 étapes comprennent sept masques, sept éveils, six gardiens, cinq souvenirs, onze coffres et une décision finale. Une seule des trois fins suffit. Les cinq témoignages restent facultatifs.
 - **Les Lendemains** ajoutent 21 gestes et sept refuges comptés à part. Les sept habitants, les itinéraires et les enseignes évoluent avec vos choix.
-- **Le développement** se mesure avec les [40 critères de la bible](docs/PROGRESSION.md). La version 1.9.0 en remplit 38 sur 40 (95 %). Deux restent partiels. Les 468 images des 34 fichiers WebP comprennent 216 poses pour les huit formes.
+- **Le développement** se mesure avec les [40 critères de la bible](docs/PROGRESSION.md). La version 1.10.0 en remplit 38 sur 40 (95 %). Deux restent partiels. Les 493 images des 36 fichiers WebP comprennent 216 poses pour les huit formes.
 
 ## Commandes
 

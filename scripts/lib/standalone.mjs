@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const PROJECT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-export const ART_KEYS = ['title', 'world', 'floors', 'walls', 'actors', 'foes', 'items', 'masks', 'relics', 'cinema', 'ends', 'journal', 'dusk', 'compass', 'monuments', 'ornaments', 'voices', 'bearings', 'stride', 'duel', 'ascended', 'crowned', 'rebirth', 'vaults', 'regalia', 'eclipse', 'cast', 'echoes', 'colossi', 'allies', 'citizens', 'talents', 'hours', 'armature'];
+export const ART_KEYS = ['title', 'world', 'floors', 'walls', 'actors', 'foes', 'items', 'masks', 'relics', 'cinema', 'ends', 'journal', 'dusk', 'compass', 'monuments', 'ornaments', 'voices', 'bearings', 'stride', 'duel', 'ascended', 'crowned', 'rebirth', 'vaults', 'regalia', 'eclipse', 'cast', 'echoes', 'colossi', 'allies', 'citizens', 'talents', 'hours', 'armature', 'expressions', 'hunt'];
 export const STANDALONE = 'VEILBOUND_JEU_COMPLET.html';
 export const PUBLIC_FILES = [
   'index.html', 'game.js', 'rendering.js', 'styles.css', 'manifest.webmanifest', 'sw.js', STANDALONE,

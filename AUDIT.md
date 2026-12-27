@@ -1,4 +1,4 @@
-# VEILBOUND 1.9.0 · Audit et validation
+# VEILBOUND 1.10.0 · Audit et validation
 
 L’audit commence au commit `d2918fb`. La reprise intègre la branche `main` jusqu’à `40a9539`, dont la bible déjà présente dans le dépôt. La base du moteur est restée identique entre ces deux révisions. La [grille de progression](docs/PROGRESSION.md) lie les livraisons à la bible et distingue le contenu disponible des pistes du [cahier d’auteur](docs/VELMORA.md).
 
@@ -241,6 +241,25 @@ Base locale et distante confirmée, `603e31a` (1.8.0). La production Vercel asso
 La réduction du nombre de prismes est mesurable indépendamment de la cadence, qui fluctue. Une courte mesure en émulation tactile dans la Cité a donné 16 images/s sur 35 intervalles pendant la QA. L’échantillon ne certifie ni un téléphone physique ni un objectif permanent de 60 images/s.
 
 **Distribution.** `npm run build` puis `npm run qa` ont réussi avec 250 tests, 45 fichiers publics et un HTML autonome de 26 580 448 octets. L’application locale installée utilise `veilbound-shell-1.9.0` avec 43 entrées. Le parcours de validation a repris sans réseau et atteint les trois épilogues à partir de situations préparées. Les contrôles humains restent ouverts pour [les critères 7.7 et 9.3](docs/PROGRESSION.md). Les [règles du carnet](docs/CARILLONS.md) précisent la suite du protocole.
+
+## Les Sentiers oubliés · 1.10.0
+
+Base locale et distante vérifiée sur `d86ba7e`. Avant publication, l’alias Vercel pointait toujours vers `038e58d` en version 1.6.0. Le contrôle de publication doit porter sur le SHA de l’alias et les octets servis après le push.
+
+| Priorité | Risque constaté ou testé | Résolution et preuve |
+|---|---|---|
+| P0 | Blocage d’une rosace après reprise ou récompense doublée | Le journal borné est rejoué à la reprise. Les 28 départs, les 276 configurations accessibles, la panne de stockage et les sept récompenses uniques passent dans [la suite](tests/secrets.test.mjs). Au plus huit gestes guidés depuis un plateau accessible. |
+| P0 | Vieille sauvegarde privée d’un adversaire déjà écarté ou attaque d’élite à travers un mur | Le gardien vaincu révèle les fiches du lieu. Neuf variantes, aucun nouvel emplacement de butin. Les contrôles portent sur l’axe, le gel, la traversée spectrale et la protection des arènes. |
+| P1 | Bandeau absent au toucher et coût inutile du monde sous l’introduction | Les six gardiens ont chacun trois plans. Sept bandeaux confirmés dans Chromium sur ordinateur et en émulation tactile. L’alerte et la roue ont priorité. Les accents n’empiètent pas sur un signal de danger. |
+| P1 | Décor recalculé pendant une conversation et portraits immobiles | Une seule passe du monde sur 36 rafraîchissements observés dans chaque format. Les 16 expressions et les 9 illustrations du carnet sont réellement dessinées. Une nouvelle image ou un redimensionnement invalide la capture. |
+| P1 | Connexion de la manette pendant la lecture des commandes | Le diagnostic suit maintenant sa détection. Essai isolé de 12 boutons et 4 directions. Les 16 entrées ont été simulées. Ni le matériel physique ni le confort des joueurs ne sont certifiés. |
+| P2 | Des données locales anciennes masquent les ajouts | Le serveur démarré avant mise à jour de la liste des fichiers répondait 403 pour les deux planches. Après redémarrage, HTTP 200 sur les deux fichiers et vérification des cases réellement utilisées. Cache versionné et inclusions autonomes testés. |
+
+**Parcours.** Chromium sur ordinateur et en émulation tactile paysage 844 × 390. Introduction, Atlas, joystick, changement de masque, interruption par rotation, défaite, reprise, choix de fin et retour dans l’Atelier. Les trois dénouements sont exercés sur ordinateur. Le scénario du bestiaire déclenche le Glas, consulte le carnet et retrouve l’entrée après rechargement. Les tests de parcours préparent certaines positions, le niveau de vie de gardiens et des drapeaux narratifs. Ils ne constituent pas une campagne humaine sans assistance.
+
+**Fidélité.** Les 34 atlas existants restent inchangés. Sur le titre fixe 1280 × 720, la comparaison avec le fichier autonome 1.9.0 relève 653 pixels différents sur 921 600, tous dans la zone du numéro de version. Les 21 vues du monde en mouvement réduit sont identiques pixel par pixel avec et sans le filtrage des instances et des dalles. Ces deux contrôles portent sur des images précises.
+
+**Distribution.** `npm run build` et `npm run qa` ont réussi avec 265 tests, 47 fichiers publics et un HTML autonome de 28 217 349 octets. La nouvelle édition compte 493 cases sur 36 planches et conserve les 175 répliques audio. Voir le [guide](docs/SENTIERS.md) et les [40 critères](docs/PROGRESSION.md). La publication publique, le test d’écoute par des joueurs et la campagne sur matériel réel sont vérifiés séparément.
 
 ## Publication et reprise
 

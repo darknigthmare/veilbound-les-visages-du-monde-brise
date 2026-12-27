@@ -1,6 +1,6 @@
 # VEILBOUND — Les Visages du Monde Brisé · Bible du jeu
 
-Édition 1.9.0 · Les Carillons du ciel · Texte initial du 13 décembre 2026, révisé à partir du moteur de jeu.
+Édition 1.10.0 · Les Sentiers oubliés · Texte initial du 13 décembre 2026, révisé à partir du moteur de jeu.
 
 [Avancement du développement et critères de validation](PROGRESSION.md) · [Velmora, le jour où la cloche a menti](VELMORA.md) · [Commandes et installation](../README.md)
 
@@ -153,6 +153,12 @@ Quatre interprètes partagent seize poses peintes. Les changements d’expressio
 
 Une décision finale enregistrée autorise la première des [trois Éclipses](CYCLES.md). Chacune garde la trace de la conclusion précédente. Les formes sont à retrouver. Les éveils attendent le retour de leur porteur. Les six gardiens ont une nouvelle attaque et un aspect final propre aux Éclipses. Chacun abandonne un fil. Le miroir de l’Atelier donne un sens à la collection complète. Il reste toujours possible de retourner dans la campagne initiale. Les talents hérités s’appliquent à mesure que le joueur retrouve les visages. Les tournées, les liens avec les compagnons et les couronnes d’arène se gagnent à nouveau dans chaque Éclipse.
 
+### Les Sentiers oubliés
+
+À Velmora, un visage perdu peut laisser une trace dans la matière. Une lampe se rallume à contretemps, un bac revient sans passeur, une page refuse de rester à sa place. Chacune des sept rosaces donne accès à l’une de ces traces. Le ciel suggère un premier geste. Le joueur peut le défaire, obtenir un indice ou partir sans perdre son travail. Chaque résolution dévoile une histoire et rend un médaillon au lieu. Le septième complète la collection. Les sept énigmes et leurs récompenses sont facultatives.
+
+Les [Sentiers](SENTIERS.md) suivent une règle de lecture commune aux rencontres et aux dialogues. Le paysage situe la scène, le visage révèle une intention, le geste annonce ce qui va changer. Les six gardiens ont chacun trois plans. Les neuf élites livrent une histoire et une parade dans le bestiaire. Les quatre compagnons ont désormais une gamme de réactions peintes, jusque dans le choix de leur serment.
+
 ## 6. Combat et conception des zones
 
 ### Franchir la garde
@@ -206,7 +212,7 @@ Les huit formes ont chacune 27 poses dessinées. Le moteur distingue huit direct
 
 La direction de la lumière et la longueur des ombres suivent le cadran. Le jour, la période et le cycle déterminent la météo locale. Des filaments traversent l’Atelier, la pluie tombe sur la Cité, les feuilles quittent la Forêt, la brume couvre les Marais. La Forge rejette des braises, les Archives perdent des feuillets et des pétales tombent au Palais. Les roseaux et les branches suivent le vent. Le terrain mouillé reflète les silhouettes, les pas troublent l’eau. Les projectiles éclairent le sol. Les effets atmosphériques s’atténuent pendant les dangers et le temps s’apaise après chaque reconstruction. L’automate de l’Atelier reprend vie sur le cadran et pendant le rituel de transformation. Ses ailes, ses bras et son balancier pivotent autour d’articulations en 2D.
 
-Le journal associe à chaque souvenir une des [cinq peintures](../assets/journal.webp), de la corde du Guetteur au livre du Prince. Chaque tableau montre un geste. Le texte en donne le contexte et le témoignage facultatif en révèle une conséquence. Les [468 éléments répartis sur 34 fichiers WebP](PROGRESSION.md#inventaire-artistique) comprennent ces cinq scènes et les 216 poses.
+Le journal associe à chaque souvenir une des [cinq peintures](../assets/journal.webp), de la corde du Guetteur au livre du Prince. Chaque tableau montre un geste. Le texte en donne le contexte et le témoignage facultatif en révèle une conséquence. Les [493 éléments répartis sur 36 fichiers WebP](PROGRESSION.md#inventaire-artistique) comprennent ces cinq scènes et les 216 poses.
 
 Le moteur Web Audio synthétise les pas, attaques, impacts, dons et signaux d’interface. L’ambiance sonore évolue selon la région. Dans la Cité, le carillon résonne quand le Garde sonne et le billet de la Corneille produit un froissement. Le dialogue décrit les deux gestes même si le son est coupé. Chaque don possède un timbre propre, obtenu en combinant une onde et un bruit filtré. La reconnaissance des huit sons à l’aveugle reste à tester. Le choix de couper le son est local et persistant. L’[inventaire](ILLUSTRATIONS.md) précise comment les poses forment les animations.
 

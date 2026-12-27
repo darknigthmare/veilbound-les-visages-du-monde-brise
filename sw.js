@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_VERSION = '1.9.0';
+const CACHE_VERSION = '1.10.0';
 const CACHE_PREFIX = 'veilbound-shell-';
 const CACHE_NAME = `${CACHE_PREFIX}${CACHE_VERSION}`;
 const APP_SHELL = [
@@ -39,6 +39,8 @@ const APP_SHELL = [
   './assets/talents.webp',
   './assets/hours.webp',
   './assets/armature.webp',
+  './assets/expressions.webp',
+  './assets/hunt.webp',
   './assets/actors.webp',
   './assets/foes.webp',
   './assets/items.webp',

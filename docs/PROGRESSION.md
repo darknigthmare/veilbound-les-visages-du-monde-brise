@@ -1,6 +1,6 @@
-# VEILBOUND · Suivi du développement 1.9.0 · Les Carillons du ciel
+# VEILBOUND · Suivi du développement 1.10.0 · Les Sentiers oubliés
 
-**38 critères sur 40 sont couverts, soit 95 %.** Les deux points partiels concernent l’identification des dons par des joueurs à l’aveugle et la campagne sur matériel réel. Les nouveautés de la 1.9.0 enrichissent des lignes déjà couvertes. Le dénominateur historique reste à 40.
+**38 critères sur 40 sont couverts, soit 95 %.** Les deux points partiels concernent l’identification des dons par des joueurs à l’aveugle et la campagne sur matériel réel. Les nouveautés de la 1.10.0 enrichissent des lignes déjà couvertes. Le dénominateur historique reste à 40.
 
 Deux mesures coexistent. Ce document suit **le développement** au regard des neuf sections de la [bible du jeu](BIBLE_JEU.md). L’Atlas de Velmora suit **une sauvegarde** sur 37 étapes. Finir l’histoire, compléter sa collection et terminer le développement répondent à trois questions différentes.
 
@@ -68,7 +68,7 @@ Les noms de fonctions renvoient à [game.js](../game.js). Les preuves **Campagne
 | 8.6 | Remapper les commandes et agrandir séparément le texte | Livré | Depuis Commandes, réglages indépendants de lecture et de mouvement, affectation clavier, conflits et réinitialisation. [Tests des préférences](../tests/accessibility.test.mjs). |
 | 9.1 | Relier les capacités, les gardiens, les accès et les fins à leurs conditions | Livré | Tables des sections 4 et 5 de la [bible](BIBLE_JEU.md), et inventaire par région ci-dessous. |
 | 9.2 | Rendre la validation locale reproductible | Livré | [Scripts npm](../package.json), [contrôles](../scripts/check-source.mjs), Campagne et Distribution. |
-| 9.3 | Confirmer l’apprentissage et la campagne sur les dispositifs réels | Partiel | Parcours en émulation tactile, retrait et reconnexion de manette simulés, diagnostic local sur 180 intervalles. Téléphone et manette physiques à tester de l’introduction à la fin, sans préparation des états. |
+| 9.3 | Confirmer l’apprentissage et la campagne sur les dispositifs réels | Partiel | Parcours en émulation tactile, retrait et reconnexion de manette simulés, diagnostic local sur 180 intervalles et essai de 16 entrées. Téléphone et manette physiques à tester de l’introduction à la fin, sans préparation des états. |
 
 ## Ce que compte l’Atlas de Velmora
 
@@ -91,7 +91,7 @@ Les [cinq témoignages](BIBLE_JEU.md#les-cinq-témoignages-facultatifs) complèt
 
 ## Inventaire artistique
 
-Les [34 fichiers WebP](../assets/) contiennent **468 éléments graphiques** selon le découpage de production. Une case d’une planche est une image, même si plusieurs écrans la réemploient. Les icônes de l’application sont exclues. Les huit panoramas de `world` comprennent celui de l’Effacement. Les quatre vues de `hours` illustrent les heures de la journée.
+Les [36 fichiers WebP](../assets/) contiennent **493 éléments graphiques** selon le découpage de production. Une case d’une planche est une image, même si plusieurs écrans la réemploient. Les icônes de l’application sont exclues. Les huit panoramas de `world` comprennent celui de l’Effacement. Les quatre vues de `hours` illustrent les heures de la journée.
 
 | Fichiers | Éléments | Usage |
 |---|---:|---|
@@ -111,10 +111,23 @@ Les [34 fichiers WebP](../assets/) contiennent **468 éléments graphiques** sel
 | `citizens` et `hours` | 16 + 4 | Quatorze habitants, deux animaux et quatre panoramas du cadran |
 | `talents` et `allies` | 16 + 8 | Deux voies par visage, quatre portraits et quatre compagnons en chemin |
 | `colossi` et `armature` | 6 + 8 | Six tableaux de métamorphose et huit pièces articulées |
+| `expressions` et `hunt` | 16 + 9 | Quatre attitudes des quatre compagnons et neuf portraits d’élites |
 
-L’édition 1.5.0 comptait 410 cases dans 28 planches. Les six planches de la 1.6.0 ajoutent 58 cases. L’[inventaire détaillé](ILLUSTRATIONS.md) donne les dimensions et l’ordre de lecture des 34 fichiers.
+L’édition 1.5.0 comptait 410 cases dans 28 planches. Les six planches de la 1.6.0 ajoutent 58 cases. Les deux planches de la 1.10.0 ajoutent 25 portraits. L’[inventaire détaillé](ILLUSTRATIONS.md) donne les dimensions et l’ordre de lecture des 36 fichiers.
 
 Le contrôle de distribution vérifie l’intégrité des fichiers et la fidélité de leur inclusion dans le HTML autonome. Il ne suffit pas pour juger un cadrage, une silhouette en mouvement ou un contraste. À chaque changement de planche, contrôler aussi le rendu à la taille du jeu.
+
+### Les Sentiers oubliés · 1.10.0
+
+| Vérification des ajouts | Couverture du contenu |
+|---|---|
+| Gardiens et seuils | 6 introductions en 3 plans sur 6 et 7 titres sur 7, soit 100 % |
+| Bestiaire | 9 familles avec attaque signalée et fiche sur 9, soit 100 % |
+| Revers du ciel | 7 énigmes sur 7, chacune testée avec ses 4 départs, soit 28/28 et 100 % |
+| Expression | 16 poses sur 16 et 9 portraits sur 9, soit 100 % |
+| Essais physiques | Aucun essai documenté sur les trois configurations visées, soit 0/3 et 0 % |
+
+Le [guide des Sentiers](SENTIERS.md) distingue les indices du joueur, les conditions d’obtention et les contrôles techniques. La collection des rosaces va de 0 à 7 et le bestiaire de 0 à 9. Ni l’une ni l’autre ne retire de point aux anciennes parties.
 
 ## Priorités suivantes
 

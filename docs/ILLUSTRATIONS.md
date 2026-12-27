@@ -1,12 +1,12 @@
-# Inventaire des images de Velmora · 1.9.0
+# Inventaire des images de Velmora · 1.10.0
 
-Le [catalogue de l’édition 1.9.0](PROGRESSION.md) compte **468 éléments dans 34 fichiers WebP**, dont **216 poses** des huit formes jouables. Aux 410 images de la 1.5.0 s’ajoutent 58 images pour les Heures, les habitants, les compagnons, les talents, les transformations des gardiens et l’automate articulé. Chaque case compte une fois, même si le moteur la retourne ou la réemploie. Les deux icônes PNG de l’application reprennent le masque de l’Anonyme et sont exclues de ce décompte.
+Le [catalogue de l’édition 1.10.0](PROGRESSION.md) compte **493 éléments dans 36 fichiers WebP**, dont **216 poses** des huit formes jouables. Aux 410 images de la 1.5.0 s’ajoutent 58 images pour les Heures, les habitants, les compagnons, les talents, les transformations des gardiens et l’automate articulé. Les Sentiers ajoutent les 16 expressions des compagnons et 9 portraits d’élites. Chaque case compte une fois, même si le moteur la retourne ou la réemploie. Les deux icônes PNG de l’application reprennent le masque de l’Anonyme et sont exclues de ce décompte.
 
 La 1.7.0 réutilise les atlas de couleur des sols et murs. Les surfaces GPU de profondeur, de lumière et de composition sont générées pendant le jeu. Le [rendu des décors](LUMIERES.md) ne change donc pas le nombre de sprites ou de planches.
 
 Les illustrations originales ont été générées avec ImageGen, puis assemblées et conditionnées en WebP. La grille de chaque fichier reprend `ART_GRID` dans [game.js](../game.js). Les colonnes précèdent les rangées. L’indice zéro désigne la case supérieure gauche. On avance vers la droite puis à la ligne suivante.
 
-## Les 34 planches
+## Les 36 planches
 
 | Fichier | Grille | Cases | Taille d’une case en pixels | Contenu et usage |
 |---|---|---:|---|---|
@@ -44,6 +44,10 @@ Les illustrations originales ont été générées avec ImageGen, puis assemblé
 | [talents](../assets/talents.webp) | 4 × 4 | 16 | 208 × 208 | Deux emblèmes de voie par visage, de l’Anonyme au Spectre |
 | [hours](../assets/hours.webp) | 2 × 2 | 4 | 768 × 432 | Aube, midi, crépuscule et nuit sur le cadran |
 | [armature](../assets/armature.webp) | 4 × 2 | 8 | 256 × 256 | Corps, articulation, bras, avant-bras, main, plume et pièces du balancier |
+| [expressions](../assets/expressions.webp) | 4 × 4 | 16 | 314 × 314 | Colonnes par compagnon dans l’ordre Ysée, Baran, Lin et Quatre. Rangées au repos, en parole, paupières ou obturateur fermés puis apaisement |
+| [hunt](../assets/hunt.webp) | 3 × 3 | 9 | 418 × 418 | Dans l’ordre du carnet, du Bourdon au Découseur |
+
+Les deux planches des Sentiers ont été peintes avec ImageGen à partir de la rangée haute de `allies` et des neuf premières cases de `foes`. Les fichiers d’origine restent dans le jeu. Les deux nouvelles images ont été encodées en WebP avec une qualité de 90. Le cadrage serré s’applique aux conversations et aux fiches. Le mouvement réduit conserve une attitude stable par réplique.
 
 ## Les Heures de Velmora à l’écran
 
