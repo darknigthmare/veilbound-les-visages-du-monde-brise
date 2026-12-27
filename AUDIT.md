@@ -1,4 +1,4 @@
-# VEILBOUND 1.7.0 · Audit et validation
+# VEILBOUND 1.8.0 · Audit et validation
 
 L’audit commence au commit `d2918fb`. La reprise intègre la branche `main` jusqu’à `40a9539`, dont la bible déjà présente dans le dépôt. La base du moteur est restée identique entre ces deux révisions. La [grille de progression](docs/PROGRESSION.md) lie les livraisons à la bible et distingue le contenu disponible des pistes du [cahier d’auteur](docs/VELMORA.md).
 
@@ -188,6 +188,33 @@ Base de jeu publiée `038e58d`, branche synchronisée jusqu’à `530f3fe`. L’
 | Cité en combat | 24 puis 38 | 33 puis 13 | 11 puis 15 |
 
 Ces moyennes en images par seconde varient avec la charge du poste et l’activité de la scène. Elles ne prédisent pas la fluidité sur téléphone. Certaines positions, les dégâts et des états de fin ont été accélérés. La vérification ne remplace ni une partie humaine complète ni les essais sur appareils physiques du [suivi de la bible](docs/PROGRESSION.md).
+
+## Les Sept Gestes · 1.8.0
+
+Point de départ vérifié sur `main` et GitHub, `2951563` (1.7.0). L’alias de production servait encore `038e58d` (1.6.0) avant cette livraison. Le déploiement est contrôlé à part après la création du commit.
+
+| Priorité | Constat | Intervention et validation |
+|---|---|---|
+| P0 | Suspendre le jeu pendant les 90 ms du Fil spectral pouvait supprimer le coup. Changer de masque pouvait lui donner la force du Colosse. | Délai en temps de jeu, identité de l’Anonyme figée, annulation au changement de zone. Contrôles de pause, de portée, de reprise et de dégâts aux socles. |
+| P0 | Le passage au nouveau moteur et au carnet de gestes doit conserver les parties. | Reprise de profils des révisions `cef3d04`, `038e58d` et `2951563`. Rechargement hors ligne avec le cache `veilbound-shell-1.8.0` et ses 43 entrées. |
+| P1 | Six gestes restaient difficiles à répéter en sécurité. | Sept seuils rejoués au clavier puis au toucher émulé, avec les masques fournis dans le profil de test. Vérification du 7/7 après rechargement. |
+| P1 | La mêlée immédiate, les avertissements superposés et les tirs dirigés contre un mur compliquaient les combats sans son. | Zone fixée avant le coup, délai et consigne. Contrôle du masque, des obstacles, des projectiles renvoyés et des socles. Dans Chromium muet, une attaque suivie d’une esquive dans chacune des 18 phases préparées sur deux formats. |
+| P1 | L’interface ne donnait pas le coût après éveil, le détail des pourcentages ni le temps de récupération sous le doigt. | Jauge, cadran, durées tactiles et compteurs. Rotation, multitouche, reprise, défaite et fin en émulation tactile. Sur ordinateur, apprentissage, combat, témoin, éveil, trois épilogues et retour à l’Atelier. Les états avancés ont été préparés. |
+| P1 | Les huit signatures de don n’avaient pas de test d’identification. | Deux séries d’Oreille, contrôle du silence et du stockage des scores. Deux assistants ont chacun identifié 8/8 dons au calme et 8/8 avec le fond de combat, sur des tirages distincts dans Web Audio. Il reste à faire écouter ces séries à des joueurs. |
+| P2 | Manque de relief des matières et de réactions locales à la lumière. | Normales et rugosité estimées, halo sélectif, reflets, lumière sur les personnages, mouvement des tissus et huit traces de dons. Contrôle du mouvement réduit, de la récupération du contexte WebGL et du repli Canvas. |
+
+Les 38 fichiers de `assets/` sont inchangés. Sur l’écran titre à temps fixe dans Chromium, la comparaison des pixels RGBA à 1 280 × 720 avec le HTML de la 1.7.0 donne 535 pixels modifiés dans le rectangle x = 1191–1230, y = 678–697 du numéro de version. Les effets en jeu évoluent volontairement. Il n’existe pas de référence externe qui permettrait de chiffrer une fidélité générale au pixel près.
+
+**Performances locales.** Dans Chromium 153 sans fenêtre, 80 puis 145 intervalles par scène et par option, en inversant l’ordre des options dans l’Atelier. Valeurs en images par seconde sur ces deux relevés.
+
+| Scène | Détaillé | Léger | Classique |
+|---|---|---|---|
+| Atelier | 25 puis 48 | 52 puis 42 | 53 puis 36 |
+| Cité près du gardien | 50 puis 59 | 47 puis 40 | 49 puis 54 |
+
+Le 95e centile atteint 85,1 ms dans le premier relevé détaillé de l’Atelier. Les relevés incluent des à-coups et varient avec la charge. Ils ne permettent pas de promettre 60 images par seconde, ni de conclure sur l’autonomie mobile. Le réglage automatique conserve deux paliers de réduction de charge.
+
+Le [suivi détaillé](docs/PROGRESSION.md) atteint **38/40 (95 %)**. Le protocole des [Sept Gestes](docs/GESTES.md) documente les essais restant à faire avec des joueurs sur téléphone et manette physiques. La manette a été simulée. La QA préparée ne remplace pas une campagne humaine intégrale.
 
 ## Publication et reprise
 

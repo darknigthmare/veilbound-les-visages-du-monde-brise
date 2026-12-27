@@ -4,7 +4,7 @@
 
 ![L’Anonyme et le fil doré](assets/dusk.webp)
 
-**Édition 1.7.0 · Sauvegarde v2 avec migration v1**
+**Édition 1.8.0 · Sauvegarde v2 avec migration v1**
 
 La Cité ne laisse entrer que ses gardes. Les morts des Archives ne parlent qu’à leurs semblables. Votre visage a disparu, et c’est précisément ce qui vous permet d’en porter plusieurs. Recousez les cinq Sceaux de Velmora et décidez qui aura le droit de choisir son rôle.
 
@@ -19,6 +19,13 @@ Dans la pause, les compteurs sous le paysage suivent les découvertes facultativ
 Le fil doré de l’Atelier rejoint le prochain portail. Dans la Cité, retrouvez le livre du Guetteur et écoutez la Sentinelle en Garde-Cloche après la chute du Maréchal. La corde de la place et la porte au nord-ouest vous permettront de décider du sort du nom d’Éloi. Le choix reste inscrit dans le journal. Revenez après le Palais.
 
 Les huit portraits accompagnent les conversations. En pause, le panorama rappelle votre région et le compteur indique votre progression dans l’Atlas.
+
+## Les Sept Gestes · nouveautés de la 1.8.0
+
+- **Pause → Gestes** propose de répéter les sept passages du Palais avec les visages obtenus. Le double du voyageur revient indemne à son point de départ. Le suivi des gestes est indépendant des 37 étapes de l’Atlas.
+- **Avant un impact**, le sol dessine la portée du coup. Le bandeau indique le danger, le délai et la réponse possible. La jauge de stabilité indique le coût du don, et les commandes tactiles affichent les temps de récupération.
+- **Commandes → Oreille** permet d’écouter les huit dons, puis de retrouver leurs noms au calme ou en combat. Les deux meilleurs scores restent sur l’appareil.
+- Les [effets de cette édition](docs/GESTES.md) ajoutent du relief aux pierres, des reflets à l’eau, des bords éclairés aux silhouettes et une trace différente pour chaque don. Les modes léger et classique restent disponibles.
 
 ## Lumières de Velmora · nouveautés de la 1.7.0
 
@@ -55,7 +62,7 @@ Retrouvez Lise dans l’Atelier et lisez l’ordre à gauche du métier en Garde
 
 - **Votre partie** se consulte dans l’Atlas avec M ou CARTE. Les 37 étapes comprennent sept masques, sept éveils, six gardiens, cinq souvenirs, onze coffres et une décision finale. Une seule des trois fins suffit. Les cinq témoignages restent facultatifs.
 - **Les Lendemains** ajoutent 21 gestes et sept refuges comptés à part. Les sept habitants, les itinéraires et les enseignes évoluent avec vos choix.
-- **Le développement** se mesure avec les [40 critères de la bible](docs/PROGRESSION.md). La version 1.7.0 en remplit 36 sur 40 (90 %). Quatre restent partiels. Les 468 images des 34 fichiers WebP comprennent 216 poses pour les huit formes.
+- **Le développement** se mesure avec les [40 critères de la bible](docs/PROGRESSION.md). La version 1.8.0 en remplit 38 sur 40 (95 %). Deux restent partiels. Les 468 images des 34 fichiers WebP comprennent 216 poses pour les huit formes.
 
 ## Commandes
 

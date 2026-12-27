@@ -1,10 +1,15 @@
 VEILBOUND — Les Visages du Monde Brisé
 ======================================
 
-VERSION 1.7.0 — CAMPAGNE COMPLÈTE, MOBILE ET HORS LIGNE
+VERSION 1.8.0 — CAMPAGNE COMPLÈTE, MOBILE ET HORS LIGNE
 
 VERSION EN LIGNE
 https://veilbound-les-visages-du-monde-bris.vercel.app
+
+NOUVEAUTÉS 1.8.0 — LES SEPT GESTES
+Pause → Gestes pour répéter un passage avec un masque déjà acquis.
+Commandes → Oreille pour écouter les dons et vous tester sans indice visuel.
+Les alertes de combat indiquent le geste à faire même quand le son est coupé.
 
 LANCEMENT LE PLUS SIMPLE
 1. Double-cliquez sur « VEILBOUND_JEU_COMPLET.html ».

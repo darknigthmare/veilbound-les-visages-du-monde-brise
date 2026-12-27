@@ -45,6 +45,7 @@
       <button type="button" data-page="reading" aria-pressed="true">Lecture</button>
       <button type="button" data-page="keys" aria-pressed="false">Touches</button>
       <button type="button" data-page="masks" aria-pressed="false">Visages</button>
+      <button type="button" data-page="ear" aria-pressed="false">Oreille</button>
     </nav>
     <div id="settings-scroll">
       <section id="settings-reading" aria-label="Lecture et mouvement">
@@ -81,6 +82,20 @@
       <section id="settings-masks" aria-label="Raccourcis des visages" hidden>
         <p>Maintenez la touche de la roue pour voir les raccourcis. Parcourez les visages acquis avec la molette, LB / RB ou les boutons VISAGE.</p>
         <div class="setting-grid" id="mask-list"></div>
+      </section>
+      <section id="settings-ear" aria-label="Reconnaître les huit dons" hidden>
+        <h3>Les huit timbres</h3>
+        <p id="ear-hint">Écoutez chaque visage, puis lancez une série de huit sons dans le désordre. Chaque don passe une fois. Vous pouvez réécouter avant de répondre.</p>
+        <div class="setting-grid">
+          <button type="button" id="ear-quiet">Essai au calme</button>
+          <button type="button" id="ear-battle">Essai en combat</button>
+          <button type="button" id="ear-replay" hidden>Réécouter</button>
+          <button type="button" id="ear-leave" hidden>Retour à l’écoute libre</button>
+        </div>
+        <p id="ear-status" role="status" aria-live="polite" aria-atomic="true">Écoute libre · Choisissez un don.</p>
+        <div class="setting-grid" id="ear-list"></div>
+        <p id="ear-best"></p>
+        <p>En combat, le même souffle et le même avertissement de charge accompagnent chaque don. Les scores restent sur cet appareil, séparés de votre partie.</p>
       </section>
       <section id="settings-capture" aria-labelledby="capture-title" hidden>
         <h3 id="capture-title" tabindex="-1"></h3>

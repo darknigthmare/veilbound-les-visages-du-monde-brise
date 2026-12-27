@@ -11,7 +11,7 @@ const W = canvas.width;
 const H = canvas.height;
 const TILE = 40;
 const TAU = Math.PI * 2;
-const GAME_VERSION = '1.7.0';
+const GAME_VERSION = '1.8.0';
 const SAVE_VERSION = 2;
 const SAVE_KEY = 'veilbound_save_v2';
 const SAVE_BACKUP_KEY = 'veilbound_save_v2_backup';
@@ -104,7 +104,12 @@ class AudioEngine {
     this.ctx = null;
     this.master = null;
     this.muted = false;
-    this.noiseBuffers = new Map();
+    // Les voix françaises et l’ambiance gardent leur propre cycle de vie.
+    this.effects = new Set();
+    this.effectNoise = null;
+    this.nextWarning = new Map();
+    this.alertUntil = this.nextStep = 0;
+    this.foot = 1;
     this.ambience = null;
     this.fading = null;
     this.airBuffer = null;
@@ -142,7 +147,7 @@ class AudioEngine {
   }
   toggle() {
     this.muted = !this.muted;
-    if (this.muted) this.stopAmbience();
+    if (this.muted) { this.stopAmbience(); this.stopEffects(); }
     else this.ensure();
     if (this.master) this.master.gain.setTargetAtTime(this.muted ? 0 : 0.22, this.ctx.currentTime, 0.03);
     try { localStorage.setItem(PREFERENCES_KEY, JSON.stringify({ muted:this.muted })); } catch (_) {}
@@ -286,48 +291,96 @@ class AudioEngine {
         break;
     }
   }
-  tone(freq = 220, duration = 0.12, type = 'sine', volume = 0.18, slide = 0) {
+  ready() {
+    return this.ctx?.state === 'running' && !document.hidden && !this.muted;
+  }
+  stopEffects() {
+    for (const fx of this.effects) fx.release(true);
+    this.alertUntil = this.nextStep = 0;
+    this.nextWarning.clear();
+  }
+  // 16 sources usuelles, quatre places réservées aux dons et quatre aux alertes.
+  // Une alerte peut reprendre une voix ordinaire même pendant une rafale d'impacts.
+  claim(priority) {
+    if (!this.ready()) return false;
+    const limit = 16 + priority * 4;
+    if (this.effects.size < limit) return true;
+    for (const fx of this.effects) {
+      if (fx.priority < priority) { fx.release(true); return true; }
+    }
+    return false;
+  }
+  // Enveloppe commune sur l'horloge Web Audio. Un arrêt interrompt aussi les accents différés.
+  playSource(source, output, start, duration, volume, { priority=0, attack=.01, hold=0, pan=0 }) {
+    const ctx = this.ctx, amp = ctx.createGain(), end = start + duration;
+    const peak = start + Math.min(duration * .8, attack);
+    const level = Math.max(.0002, volume * (!priority && start < this.alertUntil ? .44 : 1));
+    amp.gain.setValueAtTime(.0001, start);
+    if (attack > .07) amp.gain.linearRampToValueAtTime(level, peak);
+    else amp.gain.exponentialRampToValueAtTime(level, peak);
+    if (hold) amp.gain.setValueAtTime(level, Math.min(peak + hold, end));
+    amp.gain.exponentialRampToValueAtTime(.0001, end);
+    output.connect(amp);
+    const side = pan && ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+    if (side) {
+      // Ne jamais envoyer une alerte entièrement dans une seule oreille.
+      side.pan.value = .78 * Math.max(-1, Math.min(1, pan));
+      amp.connect(side);
+      side.connect(this.master);
+    } else amp.connect(this.master);
+    const fx = { priority, release: cancel => {
+      if (!this.effects.delete(fx)) return;
+      source.onended = null;
+      if (cancel) source.stop(ctx.currentTime);
+      source.disconnect();
+      if (output !== source) output.disconnect();
+      amp.disconnect();
+      side?.disconnect();
+    }};
+    this.effects.add(fx);
+    source.onended = () => fx.release(false);
+    source.start(start);
+    source.stop(end + .002);
+    return true;
+  }
+  tone(freq = 220, duration = .12, type = 'sine', volume = .18, slide = 0, options = {}) {
     this.ensure();
-    if (this.ctx?.state !== 'running' || this.muted || document.hidden) return;
-    const now = this.ctx.currentTime;
+    if (!this.claim(options.priority ?? 0)) return false;
+    const now = this.ctx.currentTime + (options.delay ?? 0);
     const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
     osc.type = type;
     osc.frequency.setValueAtTime(Math.max(20, freq), now);
     if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(20, freq + slide), now + duration);
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, volume), now + 0.01);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-    osc.connect(gain);
-    gain.connect(this.master);
-    osc.start(now);
-    osc.stop(now + duration + 0.02);
+    return this.playSource(osc, osc, now, duration, volume, options);
   }
-  noise(duration = 0.12, volume = 0.12, cutoff = 800) {
+  noise(duration = .12, volume = .12, cutoff = 800, options = {}) {
     this.ensure();
-    if (this.ctx?.state !== 'running' || this.muted || document.hidden) return;
-    const rate = this.ctx.sampleRate;
-    const cacheKey = Math.floor(rate * duration);
-    let buffer = this.noiseBuffers.get(cacheKey);
-    if (!buffer) {
-      buffer = this.ctx.createBuffer(1, cacheKey, rate);
-      const data = buffer.getChannelData(0);
-      for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
-      this.noiseBuffers.set(cacheKey, buffer);
+    if (!this.claim(options.priority ?? 0)) return false;
+    const ctx = this.ctx, now = ctx.currentTime + (options.delay ?? 0);
+    if (!this.effectNoise) {
+      // Bruit commun d’une seconde, reproductible sans avancer le hasard de la campagne.
+      const rate = Math.min(48000, ctx.sampleRate);
+      this.effectNoise = ctx.createBuffer(1, rate, rate);
+      const data = this.effectNoise.getChannelData(0);
+      let seed = 1703;
+      for (let i=0; i<data.length; i++) {
+        seed = (Math.imul(seed,1664525) + 1013904223) >>> 0;
+        data[i] = seed / 2147483648 - 1;
+      }
     }
-    const source = this.ctx.createBufferSource();
-    const filter = this.ctx.createBiquadFilter();
-    const gain = this.ctx.createGain();
-    filter.type = 'lowpass';
-    filter.frequency.value = cutoff;
-    gain.gain.value = volume;
-    source.buffer = buffer;
-    source.connect(filter); filter.connect(gain); gain.connect(this.master);
-    source.start();
+    const source = ctx.createBufferSource(), filter = ctx.createBiquadFilter();
+    source.buffer = this.effectNoise;
+    filter.type = options.q ? 'bandpass' : 'lowpass';
+    if (options.q) filter.Q.value = options.q;
+    filter.frequency.setValueAtTime(cutoff, now);
+    if (options.to) filter.frequency.exponentialRampToValueAtTime(options.to, now + duration);
+    source.connect(filter);
+    return this.playSource(source, filter, now, duration, volume, { attack:.002, ...options });
   }
-  // Bruit de matière et glissement de hauteur propres au don de chaque visage.
+  // Le premier transitoire et la couleur de chaque forme viennent du don d'origine.
+  // Les partiels et les matières qui suivent portent le geste, même sur un petit haut-parleur.
   gift(mask) {
-    const [frequency,duration,wave,slide,cutoff]={
+    const voices = {
       anonyme:[670,.12,'triangle',-500,3600],
       garde:[430,.55,'sine',-45,540],
       corneille:[240,.15,'sawtooth',-175,2300],
@@ -336,9 +389,105 @@ class AudioEngine {
       colosse:[87,.44,'square',-65,160],
       horloger:[950,.1,'square',-625,1500],
       spectre:[320,.65,'sine',-248,3100]
-    }[mask];
-    this.tone(frequency,duration,wave,wave==='square'?.07:.14,slide);
-    this.noise(Math.min(duration,.25),.065,cutoff);
+    };
+    if (!Object.hasOwn(voices, mask)) return false;
+    const [frequency,duration,wave,slide,cutoff] = voices[mask];
+    const main = {priority:1};
+    if (!this.tone(frequency,duration,wave,wave==='square'?.07:.14,slide,main)) return false;
+    this.noise(Math.min(duration,.25),.065,cutoff,main);
+    switch (mask) {
+      case 'anonyme': // Fil tendu, fouet et pincement de la fibre.
+        this.noise(.12,.22,4800,{priority:1,q:1.9,to:900,attack:.035});
+        this.tone(1690,.09,'triangle',.097,-1100,{priority:1,delay:.095,attack:.002});
+        break;
+      case 'garde': // Résonances inharmoniques d’une cloche de métal.
+        this.tone(1141,.79,'sine',.085,-9,{priority:1,attack:.002,hold:.03});
+        this.tone(1764,.37,'sine',.05,-24,{priority:1,attack:.003});
+        this.tone(435,.66,'sine',.066,-43,{priority:1,delay:.026});
+        break;
+      case 'corneille': // Deux battements secs, duveteux à la retombée.
+        for (const delay of [0,.16]) {
+          this.noise(.18,.22,2900,{priority:1,q:.95,to:260,delay,attack:.031,hold:.018});
+          this.tone(300,.12,'sawtooth',.047,-226,{priority:1,delay:delay+.045});
+        }
+        break;
+      case 'phalene': // Froissement de poudre et battement lent de deux ailes.
+        this.tone(818,.52,'sine',.088,463,{priority:1,attack:.08,hold:.065});
+        this.noise(.55,.12,4800,{priority:1,q:2.6,to:7500,attack:.13,hold:.04});
+        break;
+      case 'crapaud': // Trois bulles de taille décroissante.
+        for (const [delay, hz] of [[.023,188],[.128,303],[.25,477]]) {
+          this.tone(hz,.105,'sine',.15,hz*2.7,{priority:1,delay,attack:.018,hold:.012});
+          this.noise(.078,.106,950,{priority:1,delay,q:2.3,to:2800});
+        }
+        break;
+      case 'colosse': // Séisme et retombée de gravats.
+        this.tone(178,.31,'triangle',.16,-139,{priority:1,attack:.005,hold:.025});
+        this.noise(.63,.35,620,{priority:1,to:115,hold:.055});
+        this.noise(.24,.17,1700,{priority:1,delay:.14,q:.8,to:395});
+        this.noise(.18,.14,900,{priority:1,delay:.235,q:.9,to:180});
+        break;
+      case 'horloger': // Cliquet en recul, blocage brutal après trois crans.
+        for (const [delay,hz] of [[0,3070],[.088,2220],[.233,1470]]) {
+          this.tone(hz,.047,'triangle',.11,-245,{priority:1,delay,attack:.002,hold:.004});
+          this.noise(.051,.28,hz,{priority:1,delay,q:2.8,to:hz*.56});
+        }
+        break;
+      case 'spectre': // Aspiration inversée, puis effacement du souffle.
+        this.noise(.83,.19,340,{priority:1,q:1.2,to:2380,attack:.35,hold:.075});
+        this.tone(476,.79,'sine',.11,-290,{priority:1,attack:.32,hold:.068});
+        break;
+    }
+    return true;
+  }
+  audition(mask, combat=false) {
+    this.stopEffects();
+    if (!this.gift(mask)) return false;
+    if (combat) {
+      // Même lit de vent et même charge pour les huit sons, sans indice lié au masque.
+      this.noise(.94,.077,490,{q:.7,to:840,attack:.024,hold:.69});
+      this.warning('charge',0,.095);
+    }
+    return true;
+  }
+  warning(kind, pan=0, delay=0) {
+    if (!this.ready()) return false;
+    const attacks = {
+      charge:[138,.275,'sawtooth',.086,410],
+      shot:[1650,.145,'sine',.095,-890],
+      volley:[950,.105,'triangle',.115,380],
+      area:[290,.22,'square',.056,-224],
+      slash:[595,.153,'triangle',.108,-444],
+    };
+    if (!Object.hasOwn(attacks,kind)) return false;
+    const now = this.ctx.currentTime;
+    if (now < (this.nextWarning.get(kind) || 0)) return false;
+    this.nextWarning.set(kind, now + .095);
+    this.alertUntil = now + delay + .26;
+    const options = {priority:2, pan, delay, attack:.004, hold:.024};
+    if (!this.tone(...attacks[kind],options)) return false;
+    if (kind === 'volley' || kind === 'area') {
+      this.tone(...attacks[kind],{...options,delay:delay+.12});
+      if (kind === 'volley') this.tone(...attacks[kind],{...options,delay:delay+.24});
+    } else if (kind === 'slash') {
+      this.noise(.17,.18,6100,{...options,q:.9,to:660});
+    }
+    return true;
+  }
+  step(kind) {
+    const surfaces = {
+      dust:[1080,330,.087,.095], leaf:[3550,1520,.14,.121],
+      water:[730,2300,.18,.154], forge:[2060,710,.115,.132]
+    };
+    if (!this.ready() || !Object.hasOwn(surfaces,kind) || this.ctx.currentTime < this.nextStep) return false;
+    this.nextStep = this.ctx.currentTime + .065;
+    this.foot *= -1;
+    const [from,to,level,duration] = surfaces[kind];
+    this.tone(90,.04,'triangle',.025,20);
+    const started = this.noise(duration,level,from*(1+this.foot*.06),{to,q:1.1,hold:.01});
+    if (kind === 'water') this.tone(297,.074,'sine',.04,276,{delay:.046});
+    if (kind === 'forge') this.tone(1340,.12,'sine',.021,-80,{delay:.015});
+    return started;
   }
   cue(name) {
     const table = {
@@ -357,10 +506,28 @@ class AudioEngine {
       victory: [330, .55, 'triangle', .16, 440],
       error: [90, .11, 'square', .08, -10],
       save: [610, .22, 'sine', .1, 120],
+      parry: [1195, .25, 'triangle', .12, -62],
+      perfect: [815, .31, 'sine', .105, 696],
+      break: [137, .24, 'sawtooth', .09, -88],
+      repair: [362, .25, 'triangle', .106, 273],
+      portal: [161, .59, 'sine', .104, 495],
+      defeat: [237, .95, 'triangle', .16, -183],
     };
-    const t = table[name] || table.select;
-    this.tone(...t);
-    if (name === 'heavy' || name === 'hurt') this.noise(.09, .08, 500);
+    const t = Object.hasOwn(table,name) ? table[name] : table.select;
+    if (!this.tone(...t)) return;
+    if (name === 'heavy' || name === 'hurt') this.noise(.09,.08,500);
+    if (name === 'parry') {
+      this.tone(2630,.112,'sine',.078,-140,{attack:.002});
+      this.noise(.104,.173,4800,{q:1.75,to:730});
+    }
+    if (name === 'perfect') this.noise(.25,.135,460,{q:1.2,to:6400,attack:.047});
+    if (name === 'break') this.noise(.35,.25,2100,{q:.65,to:145,hold:.049});
+    if (name === 'repair') {
+      this.noise(.154,.165,680,{q:.7,to:2080});
+      this.tone(1130,.39,'sine',.051,-60,{delay:.145,attack:.002});
+    }
+    if (name === 'portal') this.noise(.65,.184,960,{q:1.28,to:4200,attack:.235});
+    if (name === 'defeat') this.noise(.91,.187,1100,{q:.72,to:96,attack:.06,hold:.07});
   }
 }
 const audio = new AudioEngine();
@@ -507,6 +674,7 @@ class InputManager {
   setupTouch() {
     document.querySelectorAll('[data-touch]').forEach(btn => {
       const name = btn.dataset.touch;
+      (this.buttons??={})[name]=btn;
       const start = e => { e.preventDefault(); audio.ensure(); this.touchPressed.add(name); this.touchActions.add(name); };
       const end = e => { e.preventDefault(); this.touchActions.delete(name); };
       btn.addEventListener('pointerdown', start);
@@ -588,35 +756,35 @@ const input = new InputManager();
 const MASK_ORDER = ['anonyme','garde','corneille','phalene','crapaud','colosse','horloger','spectre'];
 const MASKS = {
   anonyme: {
-    name: 'L’Anonyme', short: 'ANONYME', color: '#d9d2c2', accent: '#7e6d96', speed: 190, attack: 'Lame-Aiguille', power: 'Fil spectral',
+    name: 'L’Anonyme', cost:8, short: 'ANONYME', color: '#d9d2c2', accent: '#7e6d96', speed: 190, attack: 'Lame-Aiguille', power: 'Fil spectral',
     description: 'Rapide et résistant aux attaques mentales. Son esquive traverse les coups.', hint: 'Forme équilibrée.'
   },
   garde: {
-    name: 'Garde-Cloche', short: 'GARDE', color: '#d8bd74', accent: '#6e7f9b', speed: 155, attack: 'Épée de résonance', power: 'Égide sonore',
+    name: 'Garde-Cloche', cost:16, short: 'GARDE', color: '#d8bd74', accent: '#6e7f9b', speed: 155, attack: 'Épée de résonance', power: 'Égide sonore',
     description: 'Puissant au corps à corps. Son égide bloque les projectiles et son visage ouvre les postes militaires.', hint: 'Passe les portes marquées d’une cloche.'
   },
   corneille: {
-    name: 'Corneille Voleuse', short: 'CORNEILLE', color: '#202231', accent: '#9a6cc0', speed: 225, attack: 'Serres jumelles', power: 'Ruée d’ombre',
+    name: 'Corneille Voleuse', cost:14, short: 'CORNEILLE', color: '#202231', accent: '#9a6cc0', speed: 225, attack: 'Serres jumelles', power: 'Ruée d’ombre',
     description: 'Très rapide. Sa ruée traverse les herses étroites et inflige des dégâts sur son passage.', hint: 'Les contrebandiers la reconnaissent.'
   },
   phalene: {
-    name: 'Phalène Lunaire', short: 'PHALÈNE', color: '#e8e0ee', accent: '#8dc2d4', speed: 180, attack: 'Poussière lunaire', power: 'Sommeil nacré',
+    name: 'Phalène Lunaire', cost:22, short: 'PHALÈNE', color: '#e8e0ee', accent: '#8dc2d4', speed: 180, attack: 'Poussière lunaire', power: 'Sommeil nacré',
     description: 'Tire une poussière à distance, endort les ennemis et peut flotter au-dessus du vide.', hint: 'Traverse les gouffres violets.'
   },
   crapaud: {
-    name: 'Crapaud des Profondeurs', short: 'CRAPAUD', color: '#668b70', accent: '#d7b85f', speed: 165, attack: 'Langue-harpon', power: 'Bile alchimique',
+    name: 'Crapaud des Profondeurs', cost:18, short: 'CRAPAUD', color: '#668b70', accent: '#d7b85f', speed: 165, attack: 'Langue-harpon', power: 'Bile alchimique',
     description: 'Respire sous l’eau, nage rapidement et projette une mare de poison persistante.', hint: 'Traverse les eaux profondes.'
   },
   colosse: {
-    name: 'Colosse de Cendre', short: 'COLOSSE', color: '#6f5d55', accent: '#e36d3b', speed: 115, attack: 'Poing de forge', power: 'Séisme de cendre',
+    name: 'Colosse de Cendre', cost:25, short: 'COLOSSE', color: '#6f5d55', accent: '#e36d3b', speed: 115, attack: 'Poing de forge', power: 'Séisme de cendre',
     description: 'Lent mais dévastateur. Brise les murs fissurés et résiste aux sols enflammés.', hint: 'Pulvérise les blocs marqués d’un poing.'
   },
   horloger: {
-    name: 'Horloger Fendu', short: 'HORLOGER', color: '#b4a37a', accent: '#61c5c8', speed: 170, attack: 'Aiguille temporelle', power: 'Arrêt local',
+    name: 'Horloger Fendu', cost:24, short: 'HORLOGER', color: '#b4a37a', accent: '#61c5c8', speed: 170, attack: 'Aiguille temporelle', power: 'Arrêt local',
     description: 'Fige les ennemis proches et restaure les ponts temporels désaccordés.', hint: 'Répare les dalles marquées d’un sablier.'
   },
   spectre: {
-    name: 'Spectre des Archives', short: 'SPECTRE', color: '#a6a7ca', accent: '#7768d4', speed: 185, attack: 'Éclat d’âme', power: 'Phase obscure',
+    name: 'Spectre des Archives', cost:20, short: 'SPECTRE', color: '#a6a7ca', accent: '#7768d4', speed: 185, attack: 'Éclat d’âme', power: 'Phase obscure',
     description: 'Devient immatériel et invisible. Traverse les cloisons d’âme pendant sa phase.', hint: 'Traverse les murs marqués d’un œil.'
   }
 };
@@ -1048,6 +1216,20 @@ function buildAftermath(m,state){
 const WATCHES=['Aube','Midi','Crépuscule','Nuit'];
 const WATCH_HOURS=['06 h','12 h','18 h','00 h'];
 const HOUR_BUTTON={x:390,y:650,w:275,h:60};
+const GESTURES_BUTTON={x:328,y:46,w:342,h:70};
+const TRY_GESTURE={x:610,y:628,w:591,h:70};
+const PRACTICE_REPLAY={x:442,y:500,w:396,h:77};
+const PRACTICE_NEXT={x:442,y:598,w:396,h:77};
+// Tranches de la nef du Palais, dans l’ordre réel des sept seuils.
+const GESTURES=[
+  {mask:'garde',name:'La porte',x:13,width:1,region:1,tip:'La cloche reconnaît le visage du Garde. Passez entre les piliers.'},
+  {mask:'corneille',name:'La herse',x:18,width:1,region:1,tip:'Visez les barreaux. Lancez votre ruée vers la droite contre la herse.'},
+  {mask:'phalene',name:'Le vide',x:22,width:4,region:2,tip:'Marchez au-dessus du gouffre sans retirer le masque avant la rive.'},
+  {mask:'crapaud',name:'Les eaux',x:33,width:5,region:3,tip:'Le Crapaud respire sous l’eau. Nagez jusqu’à la rive opposée.'},
+  {mask:'colosse',name:'La brèche',x:45,width:1,region:4,tip:'Approchez du mur fissuré et frappez le sol avec le Séisme de cendre.'},
+  {mask:'horloger',name:'Le pont',x:53,width:5,region:4,tip:'Arrêtez le temps au bord du pont. Les dalles réparées restent solides.'},
+  {mask:'spectre',name:'La cloison',x:64,width:1,region:5,tip:'Activez la phase à portée de l’œil. Franchissez le voile avant son retour.'}
+];
 const DISTRICTS=[
   // Nom, position des deux habitants, quart de départ, tournée et quatre répliques de travail.
   ['Maëlle','Perrin',12,10,14,18,0,'La veste vide',
@@ -1725,7 +1907,7 @@ class Player {
     g.saveGame(false);
   }
   damageMultiplier() { return (this.upgraded()?1.25:1)*(this.brooch===6?1.1:1); }
-  powerCost(base) { return this.upgraded() ? base * .8 : base; }
+  powerCost(base=MASKS[this.mask].cost) { return this.upgraded() ? base * .8 : base; }
   speed() {
     let s = MASKS[this.mask]?.speed || 180;
     const t = this.game.tileAtWorld(this.x, this.y);
@@ -1791,17 +1973,20 @@ class Player {
       if(this.running){
         const next=this.gait+traveled/(this.mask==='colosse'?99:84);
         if(Math.floor(next*2)!==Math.floor(this.gait*2)){
-          audio.cue('move');
-          if(!this.game.reducedMotion){
-            if(this.game.spray)this.game.footstep(axis);
-            else this.game.spawnDust(this.x,this.y+13,2);
-          }
+          this.game.footstep(axis);
         }
         this.gait=next%1;
       }
       if (input.actionPressed('dash')) this.startDash();
     }
 
+    // Le Fil spectral suit le temps de jeu. Une pause ne doit pas consommer son impact.
+    if(this.threadHit&&(this.threadHit.time-=dt)<=1e-8){
+      const {wide,mult}=this.threadHit;
+      this.threadHit=null;
+      this.game.melee(this,this.x,this.y,wide?63:48,(wide?1.9:1.4)*mult,200,MASKS.anonyme.accent,{mask:'anonyme'});
+      if(!this.canAct())return;
+    }
     // Retenir une frappe un peu précoce, jamais une touche maintenue.
     if(input.actionPressed('attack'))this.strikeBuffer=.14;
     if(this.strikeBuffer>0&&this.attackCD<=0&&this.dashTimer<=0)this.attack();
@@ -1980,6 +2165,7 @@ class Player {
   spendPower(cost) {
     cost = this.powerCost(cost);
     if (this.stability < cost) { this.game.toast('Stabilité insuffisante', '#e07b7b'); audio.cue('error'); return false; }
+    this.game.giftTrace=this.game.reducedMotion?null:{mask:this.mask,start:this.game.state.playtime,x:this.x,y:this.y,fx:this.facing.x,fy:this.facing.y};
     this.stability -= cost; this.lastPower = 0; this.game.companyGift(cost); audio.gift(this.mask); this.primeDuo(); return true;
   }
   power() {
@@ -1987,20 +2173,19 @@ class Player {
     const mult = this.damageMultiplier();
     switch (this.mask) {
       case 'anonyme':
-        if (!this.spendPower(8)) return;
+        if (!this.spendPower()) return;
         this.powerCD = .8; this.startDash(true);
-        const map=this.game.map,wide=this.talent(2);
-        setTimeout(() => { if (this.game.map===map&&this.game.player===this&&this.game.mode === 'playing') this.game.melee(this, this.x, this.y, wide?63:48, (wide?1.9:1.4)*mult, 200, MASKS.anonyme.accent); }, 90);
+        this.threadHit={time:.09,wide:this.talent(2),mult};
         break;
       case 'garde':
-        if (!this.spendPower(16)) return;
+        if (!this.spendPower()) return;
         this.powerCD = 1.2; this.block = (this.upgraded()?2.2:1.6)+(this.talent(0)?.35:0); this.invuln = Math.max(this.invuln, .18);
         this.game.spawnRing(this.x, this.y, MASKS.garde.accent, 72); break;
       case 'corneille':
-        if (!this.spendPower(14)) return;
+        if (!this.spendPower()) return;
         this.powerCD = .8; this.dashCD = 0; this.startDash(true); this.dashLength = this.dashTimer = this.upgraded() ? .46 : .36; break;
       case 'phalene':
-        if (!this.spendPower(22)) return;
+        if (!this.spendPower()) return;
         this.powerCD = 1.7;
         const radius=(this.upgraded()?145:120)+(this.talent(3)?24:0);
         if(this.talent(4))this.invuln=Math.max(this.invuln,.3);
@@ -2008,17 +2193,17 @@ class Player {
         this.game.areaEffect(this.x,this.y,radius,mult,{stun:this.upgraded()?4:3,color:MASKS.phalene.accent});
         this.game.spawnRing(this.x,this.y,MASKS.phalene.accent,radius);break;
       case 'crapaud':
-        if (!this.spendPower(18)) return;
+        if (!this.spendPower()) return;
         if(this.talent(4))this.poison=0;
         this.powerCD = 1.4; this.game.puddles.push({ x:this.x+this.facing.x*55, y:this.y+this.facing.y*55, r:(this.upgraded()?72:58)+(this.talent(3)?13:0), slow:this.talent(5)?1.1:0, life:this.upgraded()?7:5, tick:0, owner:'player', damage:.45*mult, color:MASKS.crapaud.accent });
         this.game.spawnBurst(this.x+this.facing.x*55, this.y+this.facing.y*55, MASKS.crapaud.accent, 14, 120); break;
       case 'colosse':
-        if (!this.spendPower(25)) return;
+        if (!this.spendPower()) return;
         this.powerCD = 1.8; this.game.areaEffect(this.x,this.y,(this.upgraded()?130:105)+(this.talent(4)?22:0),2.6*mult,{knock:450,stun:this.talent(5)?1.2:0,color:MASKS.colosse.accent});
         this.game.breakNearby(this.x, this.y, this.upgraded()?115:90);
         this.game.shake = 15; break;
       case 'horloger':
-        if (!this.spendPower(24)) return;
+        if (!this.spendPower()) return;
         this.powerCD = this.talent(5)?1.7:2;
         if(this.talent(4))this.dashCD=0;
         const reach=(this.upgraded()?180:145)+(this.talent(3)?28:0);
@@ -2028,7 +2213,7 @@ class Player {
         this.game.repairNearby(this.x, this.y, this.upgraded()?150:110);
         this.game.spawnRing(this.x,this.y,MASKS.horloger.accent,reach); break;
       case 'spectre':
-        if (!this.spendPower(20)) return;
+        if (!this.spendPower()) return;
         this.powerCD=1.4;this.phase=(this.upgraded()?4:2.8)+(this.talent(3)?.55:0);
         this.invuln=Math.max(this.invuln,this.talent(4)?.55:.35);
         if(this.talent(5))for(let i=0;i<4;i++){
@@ -2050,12 +2235,12 @@ class Player {
         this.game.spawnRing(this.x,this.y,'#ffe19f',72);
         this.game.floatText(this.x,this.y-54,'ESQUIVE PARFAITE','#fff0ad');
         this.earnTrial(2);
-        audio.cue('select');
+        audio.cue('perfect');
       }
       return false;
     }
     if (this.block > 0 && !environmental) {
-      this.game.spawnRing(this.x, this.y, MASKS.garde.accent, 46); audio.cue('select');
+      this.game.spawnRing(this.x, this.y, MASKS.garde.accent, 46); audio.cue('parry');
       if(this.mask==='garde'&&this.talent(1))this.stability=Math.min(this.maxStability,this.stability+4);
       if (source?.owner === 'enemy') {
         source.vx *= -1.2; source.vy *= -1.2; source.owner = 'player'; source.damage *= this.mask==='garde'&&this.talent(2)?1.9:1.4; source.color = MASKS.garde.accent;
@@ -2342,12 +2527,18 @@ class Enemy {
   }
   meleePlayer(mult=1) {
     this.attackTimer = this.cooldown;
-    const p = this.game.player;
-    this.game.enemySlash(this.x, this.y, p.x, p.y, this.r + 30, this.damage*mult, this.color);
+    // Le cercle affiché et les dégâts partagent le même point, même après une esquive.
+    const a=angleTo(this,this.game.player),reach=this.r+30;
+    const x=this.x+Math.cos(a)*reach*.45,y=this.y+Math.sin(a)*reach*.45,r=reach*.75;
+    this.prepare('slash',this.bossKind?.46:.38,[a],this.color,reach,()=>{
+      this.game.enemySlash(this.x,this.y,x,y,r,this.damage*mult,this.color);
+    });
+    this.windup.zone={x,y,r};
   }
   // La visée est verrouillée à l'annonce. Seule la simulation active avance le délai.
   prepare(kind, duration, angles, color, range, release) {
     this.windup = {kind, duration, remaining:duration, angles, color, range, release};
+    audio.warning(kind,clamp((this.x-this.game.player.x)/480,-1,1));
   }
   advanceWindup(dt) {
     const w = this.windup;
@@ -3050,6 +3241,7 @@ class Game {
     const flushSave = () => { if (this.map || this.mode === 'intro') this.saveGame(false); };
     const pauseOnHide=()=>{
       this.voice.stop();
+      if(this.mode==='practice'){this.showGestures();input.endFrame();}
       if(this.mode==='playing'){this.pauseIndex=0;this.mode='pause';this.player.strikeBuffer=0;input.endFrame();}
     };
     addEventListener('blur',pauseOnHide);
@@ -3058,7 +3250,7 @@ class Game {
     });
     addEventListener('pagehide',()=>{this.voice.stop();flushSave();});
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) { pauseOnHide(); flushSave(); audio.ctx?.suspend?.(); }
+      if (document.hidden) { pauseOnHide(); flushSave(); audio.stopEffects(); audio.ctx?.suspend?.(); }
       else if (!audio.muted) audio.ctx?.resume?.();
     });
     requestAnimationFrame(t => this.loop(t));
@@ -3259,6 +3451,7 @@ class Game {
     ctx.fillText(taken?'✓':'✧',0,-51);ctx.restore();
   }
   clearWorldFX() {
+    this.giftTrace=null;
     this.spray?.clear();
     this.projectiles.length = 0; this.puddles.length = 0; this.particles.length = 0; this.rings.length = 0;
     this.warnings.length = 0; this.lines.length = 0; this.floaters.length = 0; this.toasts.length = 0;
@@ -3294,11 +3487,11 @@ class Game {
     else this.player.setPosition(this.map.spawn);
     this.player.invuln = 1; this.player.stun = 0; this.player.phase = 0; this.player.block = 0;
     this.player.dashTimer=0; this.player.poison=0; this.player.maskLock=0;
-    this.player.strikeTime=0;this.player.running=false;
+    this.player.strikeTime=0;this.player.running=false;this.player.threadHit=null;this.giftTrace=null;
     this.player.duoTime=0;
     this.player.lastDamage=99;
     this.player.trail.length=0;this.player.gait=0;this.player.transformFlash=0;
-    this.player.strikeBuffer=0;this.player.dodgeWindow=0;this.scene=null;
+    this.player.strikeBuffer=0;this.player.dodgeWindow=0;this.scene=null;this.fabric=null;
     this.sky=this.climate();
     if(this.lighting)this.lighting.scene=null;
     this.safeGround={...this.map.spawn}; this.checkFooting();
@@ -3343,6 +3536,8 @@ class Game {
       case 'playing': this.updatePlaying(dt); break;
       case 'dialogue': this.updateDialogue(dt); break;
       case 'maskUnlock': this.updateMaskUnlock(); break;
+      case 'gestures': this.updateGestures(); break;
+      case 'practice': this.updatePractice(dt); break;
       case 'pause': this.updatePause(); break;
       case 'companions': this.updateCompanions(); break;
       case 'hours': this.updateHours(); break;
@@ -3365,7 +3560,7 @@ class Game {
       (!!this.bossActive&&this.playerInsideBossArena())||this.warnings.length>0||this.enemies.some(e=>e.windup));
     this.updateVisualFX(dt);
     this.voice.sync(this,dt);
-    document.body.dataset.gameMode = this.mode;
+    document.body.dataset.gameMode = this.mode==='practice'?'playing':this.mode;
     this.syncAccessibility();
   }
   titleOptions(){
@@ -3515,6 +3710,7 @@ class Game {
     if(this.reducedMotion)this.spray?.clear();
     else this.spray?.update(dt,this.sky?.wind||0);
     this.player.update(dt);
+    this.updateCloth(dt);
     this.bossActive?.arena.update(dt);
     if(this.mode!=='playing')return;
     this.checkFooting();
@@ -3596,6 +3792,9 @@ class Game {
     this.dialogue={speaker,lines:Array.isArray(lines)?lines:[lines],index:0,char:0,onComplete};this.mode='dialogue';
   }
   updateMaskUnlock() {
+    if(input.actionPressed('power')||input.pointer.clicked&&pointInRect(input.pointer.x,input.pointer.y,TRY_GESTURE)){
+      this.openGestures();return;
+    }
     if(input.actionPressed('interact')||input.actionPressed('attack')||input.pointer.clicked){
       this.acceptMaskUnlock();
     }
@@ -3922,7 +4121,7 @@ class Game {
     const current=this.hourInfo(),next=this.hourIndex?this.hourInfo(this.map.id,this.hourIndex):null;
     return ['Jour '+current.day+' · '+WATCHES[current.phase]+' · '+current.weather,current.task,
       next?'Attendre · '+WATCHES[next.phase]+' · '+next.weather+'. '+next.task:'Retour à la pause',
-      ...this.cityLedger().map(([name,n,total])=>name+' '+n+' sur '+total),this.hourNote].join('. ');
+      ...this.cityLedger().map(([name,n,total])=>name+' '+n+' sur '+total+', '+this.completion(n,total)),this.hourNote].join('. ');
   }
   renderHours(){
     const current=this.hourInfo(),large=input.largeText||input.touchCapable;
@@ -3947,7 +4146,7 @@ class Game {
     this.cityLedger().forEach(([name,n,total],i)=>{
       const x=58+i*297;
       ctx.fillStyle=n===total?'#a4edd1':'#efd4ab';ctx.font='bold 24px Georgia';
-      ctx.fillText(name+'   '+n+' / '+total,x,462,263);
+      ctx.fillText(name+'  '+n+'/'+total+'  ·  '+this.completion(n,total),x,462,263);
       ctx.fillStyle='#382f40';ctx.fillRect(x,479,264,5);
       ctx.fillStyle='#e6b46d';ctx.fillRect(x,479,264*n/total,5);
     });
@@ -3966,7 +4165,159 @@ class Game {
     });
     ctx.restore();
   }
+  practiceProgress(){
+    const done=GESTURES.filter(g=>this.state.flags['practice_'+g.mask]).length;
+    return {done,total:GESTURES.length};
+  }
+  practiceScore(){
+    const {done,total}=this.practiceProgress();
+    return done+'/'+total+'   ·   '+this.completion(done,total);
+  }
+  gestureAvailable(i){
+    // Le premier reflet prête le Garde dès le réveil, sans le donner à la campagne.
+    return i===0||!!GESTURES[i]&&this.player.unlocked.includes(GESTURES[i].mask);
+  }
+  gestureInfo(i){
+    const g=GESTURES[i];
+    if(this.gestureAvailable(i))return g.tip;
+    if(g.mask==='corneille')return 'Battez le Maréchal dans la Cité des Cloches.';
+    return 'Trouvez ce visage '+['','','dans la Forêt Renversée.','dans les Marais.','à la Forge des Géants.','dans les Archives.'][g.region];
+  }
+  openGestures(){
+    if(this.mode!=='pause'&&this.mode!=='maskUnlock')return;
+    this.gestureOrigin=this.mode;
+    if(this.mode==='maskUnlock'){
+      const i=GESTURES.findIndex(s=>s.mask===this.maskUnlock.mask);
+      if(i>=0){this.startPractice(i);return;}
+    }
+    this.gestureIndex=Math.max(0,GESTURES.findIndex((g,i)=>this.gestureAvailable(i)&&!this.state.flags['practice_'+g.mask]));
+    this.showGestures();
+  }
+  showGestures(){
+    this.practice=null;this.mode='gestures';
+  }
+  leaveGestures(){
+    this.practice=null;
+    this.mode=this.gestureOrigin;
+    if(this.mode==='maskUnlock')this.acceptMaskUnlock();
+    else if(this.map.id==='hub'&&!this.state.flags.boss_city){
+      const notice='Portail de la Cité en haut à gauche.';
+      this.announce(notice);this.toast(notice,'#ffe6b7');
+    }
+  }
+  gestureRow(i){return {x:62,y:127+i*74,w:553,h:69};}
+  gestureBack(){return {x:65,y:650,w:545,h:64};}
+  gestureStart(){return {x:685,y:628,w:530,h:76};}
+  updateGestures(){
+    if(input.actionPressed('pause')||input.gpPressed.has(1)){this.leaveGestures();return;}
+    const go=input.directionPressed('up','left')||input.gpPressed.has(12)||input.gpPressed.has(14)?-1:
+      input.directionPressed('down','right')||input.gpPressed.has(13)||input.gpPressed.has(15)?1:0;
+    if(go){
+      this.gestureIndex=(this.gestureIndex+go+GESTURES.length)%GESTURES.length;
+      audio.cue('select');
+    }
+    if(input.pointer.clicked){
+      const hit=r=>pointInRect(input.pointer.x,input.pointer.y,r);
+      if(hit(this.gestureBack())){this.leaveGestures();return;}
+      const selected=GESTURES.findIndex((_,i)=>hit(this.gestureRow(i)));
+      if(selected>=0){this.gestureIndex=selected;audio.cue('select');return;}
+      if(hit(this.gestureStart()))this.startPractice(this.gestureIndex);
+    }else if(input.actionPressed('interact')||input.actionPressed('attack'))this.startPractice(this.gestureIndex);
+  }
+  startPractice(i){
+    if(!['gestures','practice','maskUnlock'].includes(this.mode)||!this.gestureAvailable(i)){audio.cue('error');return;}
+    const step=GESTURES[i],state=freshState(),palace=MAP_BUILDERS.palace(state);
+    // Utiliser les vraies dalles du Palais et les mêmes règles que dans la nef.
+    const map=makeMap('palace',step.name,'Les sept gestes',24,14);
+    map.spawn=pos(7,6);
+    frameTiles(map,3,4,18,5);
+    for(let y=5;y<=7;y++)for(let x=0;x<step.width;x++)setTile(map,10+x,y,palace.tiles[y+7][step.x+x]);
+    state.player.unlocked.push(step.mask);
+    state.flags[trialKey(step.mask,0)]=true;
+    state.flags.visited_palace=true;
+    state.worldTime=150;
+    // Ce double n’installe aucun gestionnaire, n’a pas de cycle et ne sauvegarde jamais.
+    // Une interruption de page ne peut ainsi écrire que l’état réel de la campagne.
+    const room=Object.assign(Object.create(Game.prototype),{
+      map,state,mode:'playing',time:0,areaTitle:0,autosaveElapsed:0,shake:0,flash:0,zoom:4/3,
+      safeGround:{...map.spawn},camera:{x:0,y:0},reducedMotion:this.reducedMotion,lighting:this.lighting,
+      spray:window.VeilRender?new window.VeilRender.Spray():null,
+      locals:[],enemies:[],projectiles:[],puddles:[],particles:[],rings:[],warnings:[],lines:[],floaters:[],toasts:[],
+      saveGame:()=>false,renderHUD:()=>{}
+    });
+    room.player=new Player(room,state.player);
+    room.player.setPosition(map.spawn);
+    room.sky=room.climate();
+    this.practice={step,room,done:false,goal:(11.5+step.width)*TILE};
+    this.gestureIndex=i;this.mode='practice';
+    this.practice.hint=this.practiceHint();
+    audio.cue('select');
+  }
+  practiceNext(){
+    if(this.gestureOrigin==='maskUnlock')return 'Revêtir ce masque';
+    return this.gestureAvailable(this.gestureIndex+1)?'Geste suivant':'Retour à la pause';
+  }
+  advancePractice(){
+    if(this.gestureOrigin==='pause'&&this.gestureAvailable(this.gestureIndex+1))this.startPractice(this.gestureIndex+1);
+    else this.leaveGestures();
+  }
+  practiceHint(){
+    const {step,room}=this.practice,p=room.player;
+    if(p.maskLock>0)return 'Le masque se répare. Réessayez dans un instant.';
+    if(p.mask!==step.mask){
+      const key=input.touchCapable?'VISAGE ▶':input.gp?'RB':'Touche '+input.label('face'+(this.gestureIndex+1));
+      return key+'   ·   Portez le masque « '+MASKS[step.mask].name+' ».';
+    }
+    const power=input.touchCapable?'DON':input.gp?'X':input.label('power');
+    const move='Allez à droite jusqu’au losange.';
+    const ready=p.x>=10*TILE-57;
+    if(p.x>=(10+step.width)*TILE+p.r)return move;
+    if(p.stability<p.powerCost())return 'Attendez que la stabilité remonte ou recommencez.';
+    if(step.mask==='corneille')return 'Maintenez la droite. Contre la herse, appuyez sur '+power+'.';
+    if(step.mask==='spectre'&&p.phase>0)return 'Phase active. Traversez vite vers la droite.';
+    if(['colosse','horloger','spectre'].includes(step.mask)){
+      const tile=room.tileAt(10,Math.floor(p.y/TILE));
+      if(tile==='.'||tile==='r')return move;
+      if(!ready)return 'Avancez à droite jusqu’à l’obstacle.';
+      if(p.powerCD>0)return 'Laissez le don se recharger au bord du passage.';
+      return power+'   ·   '+MASKS[step.mask].power+', puis traversez à droite.';
+    }
+    return move;
+  }
+  updatePractice(dt){
+    const t=this.practice,{room,step}=t;
+    if(input.actionPressed('pause')||input.actionPressed('map')){this.showGestures();return;}
+    if(input.actionPressed('interact')||t.done&&input.pointer.clicked&&pointInRect(input.pointer.x,input.pointer.y,PRACTICE_NEXT)){
+      if(t.done)this.advancePractice();
+      else this.startPractice(this.gestureIndex);
+      return;
+    }
+    if(t.done&&(input.actionPressed('attack')||input.pointer.clicked&&pointInRect(input.pointer.x,input.pointer.y,PRACTICE_REPLAY))){
+      this.startPractice(this.gestureIndex);return;
+    }
+    room.time+=dt;
+    room.updateVisualFX(dt);
+    if(t.done){
+      room.spray?.update(dt);
+      return;
+    }
+    room.updatePlaying(dt);
+    t.hint=this.practiceHint();
+    const p=room.player;
+    if(p.x<t.goal||p.dashTimer>0)return;
+    t.done=true;
+    p.running=false;p.strikeTime=0;p.powerCD=p.dashCD=p.attackCD=0;
+    room.shake=0;
+    const key='practice_'+step.mask;
+    this.state.flags[key]=true;
+    t.hint='Gestes réussis   ·   '+this.practiceScore();
+    if(!this.cycleSlots[this.state.cycle]?.flags[key]&&!this.saveGame(false))t.hint='Réussi · Suivi temporaire, sauvegarde impossible.';
+    room.spawnRing(p.x,p.y,'#ffe5a0',80);audio.cue('victory');
+  }
   updatePause() {
+    if(input.directionPressed('right')||input.gpPressed.has(15)||input.pointer.clicked&&pointInRect(input.pointer.x,input.pointer.y,GESTURES_BUTTON)){
+      this.openGestures();return;
+    }
     if(input.actionPressed('map')||(input.pointer.clicked&&pointInRect(input.pointer.x,input.pointer.y,HOUR_BUTTON))){this.openHours();return;}
     if(input.actionPressed('power')||(input.pointer.clicked&&pointInRect(input.pointer.x,input.pointer.y,COMPANY_BUTTON))){this.openCompanions();return;}
     const opts=this.pauseOptions();
@@ -3995,10 +4346,93 @@ class Game {
       if(this.saveGame(false)){this.titleIndex=0;this.mode='title';this.map=null;this.hasSave=this.readSave(false)!==null;}
     }
   }
+  setupEar(get){
+    const status=get('ear-status'),report=get('ear-best'),choices=get('ear-list');
+    const quiet=get('ear-quiet'),battle=get('ear-battle'),again=get('ear-replay'),leave=get('ear-leave');
+    const key='veilbound_ear_v1',best=[null,null];
+    try{
+      const data=JSON.parse(localStorage.getItem(key));
+      for(let i=0;i<2;i++)if(Number.isInteger(data?.[i])&&data[i]>=0&&data[i]<=8)best[i]=data[i];
+    }catch{}
+    const result=n=>n===null?'à essayer':n+'/8 · '+String(n*12.5).replace('.',',')+' %';
+    const scores=()=>{report.textContent='Meilleurs scores · Calme '+result(best[0])+'   /   Combat '+result(best[1]);};
+    scores();
+    let trial=null,pending=0;
+    const buttons=MASK_ORDER.map(id=>{
+      const b=document.createElement('button');
+      b.type='button';b.dataset.timbre=id;
+      b.textContent=MASKS[id].name+' · '+MASKS[id].power;
+      b.addEventListener('click',()=>choose(id));
+      choices.append(b);
+      return b;
+    });
+    const display=()=>{
+      quiet.hidden=battle.hidden=!!trial;
+      again.hidden=leave.hidden=!trial;
+      again.textContent=trial?.answered?'Son suivant':'Réécouter';
+      for(const button of buttons)button.disabled=!!trial&&(!trial.played||trial.answered);
+    };
+    const reset=(message='Écoute libre · Choisissez un don.')=>{
+      pending++;trial=null;audio.stopEffects();display();status.textContent=message;
+    };
+    this.stopEar=()=>reset();
+    const play=async id=>{
+      const token=++pending;
+      this.voice.stop();audio.stopEffects();
+      const error=message=>{
+        reset(message);quiet.focus();
+      };
+      if(audio.muted)return error('Son coupé. Rétablissez le son dans le jeu pour écouter les dons.');
+      audio.ensure();
+      if(audio.resuming)await audio.resuming;
+      if(pending!==token||this.controlPage!=='ear'||this.mode!=='controls')return;
+      if(!audio.audition(id,!!trial?.battle))return error('Son indisponible. Revenez dans la fenêtre et réessayez.');
+      if(!trial){status.textContent=MASKS[id].name+' · '+MASKS[id].power;return;}
+      trial.played=true;display();
+      status.textContent=(trial.battle?'Combat':'Calme')+' · Son '+(trial.index+1)+'/8 · Quel visage entendez-vous ?';
+    };
+    const start=combat=>{
+      if(trial)return;
+      const order=[...MASK_ORDER];
+      for(let i=order.length-1;i>0;i--){
+        const j=Math.floor(Math.random()*(i+1));
+        [order[i],order[j]]=[order[j],order[i]];
+      }
+      trial={battle:combat,index:0,correct:0,order,played:false,answered:false};
+      display();again.focus();play(order[0]);
+    };
+    const choose=id=>{
+      if(!trial){play(id);return;}
+      if(!trial.played||trial.answered)return;
+      const target=trial.order[trial.index],ok=id===target;
+      if(ok)trial.correct++;
+      const note=ok?'Juste. ':'C’était '+MASKS[target].name+'. ';
+      if(trial.index<7){
+        trial.answered=true;display();again.focus();
+        status.textContent=note+trial.correct+' bonne(s) réponse(s) sur '+(trial.index+1)+'. Passez au son suivant.';
+        return;
+      }
+      const n=Number(trial.battle);
+      best[n]=Math.max(best[n]??0,trial.correct);
+      let message=note+(n?'Combat':'Calme')+' · '+result(trial.correct);
+      try{localStorage.setItem(key,JSON.stringify(best));}catch{message+=' · Score temporaire.';}
+      reset(message);scores();(n?battle:quiet).focus();
+    };
+    quiet.addEventListener('click',()=>start(false));
+    battle.addEventListener('click',()=>start(true));
+    again.addEventListener('click',()=>{
+      if(!trial)return;
+      if(trial.answered){trial.index++;trial.answered=false;trial.played=false;display();}
+      play(trial.order[trial.index]);
+    });
+    leave.addEventListener('click',()=>{reset();quiet.focus();});
+    display();
+  }
   setupControls() {
     const get = id=>document.getElementById(id);
     const dialog = this.settings = get('settings');
-    const pages = ['reading','keys','masks'];
+    this.setupEar(get);
+    const pages = ['reading','keys','masks','ear'];
     const tabs = [...document.querySelectorAll('#settings [data-page]')];
     const status = get('settings-status'), picker = get('key-picker'), reset = get('settings-reset');
     const buttons = new Map();
@@ -4013,10 +4447,12 @@ class Game {
       refresh();
     };
     const show = (page, message='') => {
+      if(this.controlPage==='ear'&&page!=='ear')this.stopEar();
+      if(page==='ear')this.voice.stop();
       this.controlPage=page;
       this.resetPending=false;
       reset.textContent='Rétablir les touches';
-      reset.hidden=page==='capture'||page==='reading';
+      reset.hidden=page==='capture'||page==='reading'||page==='ear';
       for(const name of [...pages,'capture'])get('settings-'+name).hidden=name!==page;
       for(const tab of tabs)tab.setAttribute('aria-pressed',String(tab.dataset.page===page));
       get('settings-scroll').scrollTop=0;
@@ -4044,6 +4480,7 @@ class Game {
       get('large-text').focus();
     };
     this.closeSettings = () => {
+      if(this.controlPage==='ear')this.stopEar();
       this.voice.stop();
       if(this.captureAction){finish(null);return;}
       if(this.resetPending){show(this.controlPage,'Restauration annulée.');reset.focus();return;}
@@ -4114,7 +4551,7 @@ class Game {
   updateControls() {
     if(input.gpPressed.has(1)||input.wasPressed('Escape')){this.closeSettings();return;}
     if(!input.gpPressed.size)return;
-    const list=[...this.settings.querySelectorAll('button,select')].filter(el=>el.getClientRects().length);
+    const list=[...this.settings.querySelectorAll('button,select')].filter(el=>!el.disabled&&el.getClientRects().length);
     const i=list.indexOf(document.activeElement);
     if(input.gpPressed.has(0)){
       if(this.lighting&&list[i]===this.lighting.menu)this.lighting.nextMode();
@@ -4332,6 +4769,13 @@ class Game {
     return {...counts,done:Object.values(counts).reduce((a,b)=>a+b,0),
       total:masks.length*2+bosses.length+memories.length+chests.length+1};
   }
+  completion(n,total){
+    return String(Math.round(1000*n/total)/10).replace('.',',')+' %';
+  }
+  atlasDetails(stats=this.progress()){
+    return [['Masques',stats.masks,7],['Éveils',stats.upgrades,7],['Gardiens',stats.bosses,6],
+      ['Coffres',stats.chests,11],['Souvenirs',stats.memories,5],['Fin',stats.ending,1]];
+  }
   extraProgress(){
     const flags=this.state.flags;
     const tracks=[
@@ -4452,7 +4896,7 @@ class Game {
     const checkpointMap=this.state.checkpoint?.mapId||this.state.mapId||'hub';
     this.enterMap(checkpointMap,true);this.mode='playing';this.saveGame(false);
   }
-  playerDied(){this.mode='gameover';this.state.deaths=(this.state.deaths||0)+1;this.saveGame(false);}
+  playerDied(){audio.cue('defeat');this.mode='gameover';this.state.deaths=(this.state.deaths||0)+1;this.saveGame(false);}
   updateCamera(dt,snap=false){
     const w=W/this.zoom,h=H/this.zoom;
     const arena=this.map.bossArena,right=this.map.w*TILE-w;
@@ -4534,7 +4978,7 @@ class Game {
     for(let ty=minY;ty<=maxY;ty++)for(let tx=minX;tx<=maxX;tx++)if(this.tileAt(tx,ty)==='B'&&distXY(x,y,(tx+.5)*TILE,(ty+.5)*TILE)<radius){
       this.map.tiles[ty][tx]='.';this.state.destroyed[`${this.map.id}:${tx},${ty}`]=true;count++;this.spawnBurst((tx+.5)*TILE,(ty+.5)*TILE,'#b48b6e',14,180);
     }
-    if(count){this.toast('Mur fissuré pulvérisé',MASKS.colosse.accent);this.saveGame(false);}
+    if(count){audio.cue('break');this.toast('Mur fissuré pulvérisé',MASKS.colosse.accent);this.saveGame(false);}
   }
   repairNearby(x,y,radius){
     let trigger=false;
@@ -4546,12 +4990,12 @@ class Game {
     for(let ty=0;ty<this.map.h;ty++)for(let tx=0;tx<this.map.w;tx++)if(this.tileAt(tx,ty)==='R'){
       this.map.tiles[ty][tx]='r';this.state.repaired[`${this.map.id}:${tx},${ty}`]=true;count++;this.spawnBurst((tx+.5)*TILE,(ty+.5)*TILE,MASKS.horloger.accent,6,100);
     }
-    if(count){this.toast('Pont temporel entièrement restauré',MASKS.horloger.accent);this.saveGame(false);}
+    if(count){audio.cue('repair');this.toast('Pont temporel entièrement restauré',MASKS.horloger.accent);this.saveGame(false);}
   }
   melee(source,x,y,r,damage,knock,color,effect={}) {
     this.rings.push({x,y,r:8,target:r,life:.16,max:.16,color,fill:true});
     if(source===this.player){
-      this.bossActive?.arena.impact(x,y,r,source.mask==='colosse');
+      this.bossActive?.arena.impact(x,y,r,(effect.mask??source.mask)==='colosse');
       for(const e of this.enemies){
         if(e.dead||distXY(x,y,e.x,e.y)>r+e.r)continue;
         const a=Math.atan2(e.y-source.y,e.x-source.x);
@@ -4560,10 +5004,9 @@ class Game {
       }
     }
   }
-  enemySlash(x,y,tx,ty,r,damage,color) {
-    const a=Math.atan2(ty-y,tx-x),cx=x+Math.cos(a)*r*.45,cy=y+Math.sin(a)*r*.45;
-    this.rings.push({x:cx,y:cy,r:6,target:r*.75,life:.14,max:.14,color,fill:true});
-    if(distXY(cx,cy,this.player.x,this.player.y)<r*.75+this.player.r)this.player.takeDamage(damage,{x,y});
+  enemySlash(x,y,cx,cy,r,damage,color) {
+    this.rings.push({x:cx,y:cy,r:6,target:r,life:.14,max:.14,color,fill:true});
+    if(distXY(cx,cy,this.player.x,this.player.y)<r+this.player.r)this.player.takeDamage(damage,{x,y});
   }
   projectile(source,x,y,vx,vy,r,damage,life,opts={}) {
     this.projectiles.push({
@@ -4590,6 +5033,7 @@ class Game {
   }
   areaWarning(x,y,r,t,callback,color='#e77878',source=null) {
     this.warnings.push({x,y,r,t,max:t,callback,color,source,fired:false});
+    audio.warning('area',clamp((x-this.player.x)/480,-1,1));
   }
   spawnLine(x1,y1,x2,y2,color,life=.4){this.lines.push({x1,y1,x2,y2,color,life,max:life});}
   spawnEnemy(kind,x,y){
@@ -4632,6 +5076,21 @@ class Game {
     this.victory={trophy,mapId:id,timer:1.5,name:enemy.name,sigil:BOSS_INFO[id]?.sigil||''};this.mode='victory';
     audio.cue('victory');this.victory.saved=this.saveGame(false);
   }
+  blocksProjectile(x,y,kind){
+    const t=this.tileAtWorld(x,y);
+    return t==='#'||t==='B'||t==='C'||t==='Q'||(t==='G'&&!(this.map.id==='city'&&this.state.flags.boss_city))||(t==='S'&&kind!=='soul');
+  }
+  clearTrajectory(b,time){
+    // Même pas maximal que la collision. Une prévision ne doit jamais fissurer un socle.
+    const steps=Math.max(1,Math.ceil(Math.hypot(b.vx,b.vy)*time/16));
+    const arena=b.source===this.bossActive?this.bossActive?.arena:null;
+    const cover=arena?.active()?arena.pillars:null;
+    for(let i=1;i<=steps;i++){
+      const x=b.x+b.vx*time*i/steps,y=b.y+b.vy*time*i/steps;
+      if(this.blocksProjectile(x,y,b.kind)||cover?.some(a=>a.health>0&&distXY(x,y,a.x,a.y)<=b.r+a.r))return false;
+    }
+    return true;
+  }
   updateProjectiles(dt){
     if(this.mode!=='playing')return;
     for(const p of this.projectiles){
@@ -4643,8 +5102,7 @@ class Game {
       const steps=Math.max(1,Math.ceil(Math.hypot(p.vx*dt,p.vy*dt)/16));
       for(let s=0;s<steps&&!p.remove;s++){
         p.x+=p.vx*dt/steps;p.y+=p.vy*dt/steps;
-        const t=this.tileAtWorld(p.x,p.y);
-        if(t==='#'||t==='B'||t==='C'||t==='Q'||(t==='G'&&!(this.map.id==='city'&&this.state.flags.boss_city))||(t==='S'&&p.kind!=='soul')){p.remove=true;break;}
+        if(this.blocksProjectile(p.x,p.y,p.kind)){p.remove=true;break;}
         if(this.bossActive&&(p.owner==='player'||p.source===this.bossActive)
           &&this.bossActive.arena.impact(p.x,p.y,p.r,p.owner==='enemy',p)){
           if(p.owner==='enemy'){p.remove=true;break;}
@@ -4707,10 +5165,13 @@ class Game {
     for(const t of this.toasts)t.life-=dt;this.toasts=this.toasts.filter(t=>t.life>0);
   }
   footstep(axis){
-    if(!this.spray||this.reducedMotion||this.mode!=='playing'||!this.map)return;
+    if(this.mode!=='playing'||!this.map)return;
     const {x,y}=this.player,wet=this.tileAtWorld(x,y)==='~'||this.sky?.rain;
     const kind=wet?'water':this.map.id==='forge'?'forge':this.map.id==='forest'?'leaf':'dust';
-    this.spray.emit(kind,x,y+12,axis.x,axis.y);
+    audio.step(kind);
+    if(this.reducedMotion)return;
+    if(this.spray)this.spray.emit(kind,x,y+12,axis.x,axis.y);
+    else this.spawnDust(x,y+13,2);
   }
   spawnBurst(x,y,color,count=12,speed=120){
     for(let i=0;i<count;i++){const a=Math.random()*TAU,s=speed*(.3+Math.random()*.7);this.particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.35+Math.random()*.45,max:.8,color,size:2+Math.random()*5,gravity:20});}
@@ -5210,7 +5671,7 @@ class Game {
         const msg=e.requires==='all_sigils'?'Le portail exige les cinq Sceaux Primordiaux.':'Le fil de ce portail n’est pas encore recousu.';
         this.startDialogue('Portail assoupi',[msg]);return;
       }
-      this.enterMap(e.target);return;
+      audio.cue('portal');this.enterMap(e.target);return;
     }
     if(e.type==='shrine'){this.map.entities=this.map.entities.filter(item=>item!==e);this.unlockMask(e.mask);return;}
     if(e.type==='chest'){
@@ -5329,6 +5790,7 @@ class Game {
     if(!screenTitle||!gameStatus||!accessibleActions)return;
     const memories=Object.keys(MEMORY_LORE).filter(id=>this.state.collected[id]);
     const objective=this.map?this.getObjective():'';
+    const cue=this.dangerCue();
     const noticeActive=!!this.accessibilityNotice&&performance.now()<this.accessibilityNoticeUntil;
     const signature=JSON.stringify([
       this.mode==='hours'?[this.hourIndex,this.hourNote,this.state.worldTime]:null,
@@ -5338,10 +5800,11 @@ class Game {
       this.mode,this.titleIndex,this.activeCycle,this.cycleIndex,this.cycleNote,this.mapIndex,this.introIndex,this.pauseIndex,this.upgradeIndex,this.choiceIndex,this.journalIndex,
       this.mode==='vault'?[this.vault.room,this.vault.moves,this.vault.cursor,this.vault.aid,this.vault.message,this.vault.saveFailed]:null,
       this.mode==='echoes'?[this.echoIndex,this.echoBeat]:null,
+      this.mode==='gestures'||this.mode==='practice'?[this.gestureIndex,this.practice?.done,this.practice?.room.player.mask,this.practice?.hint]:null,
       this.dialogue?.index,this.maskUnlock?.mask,this.choice?.title,this.victory?.timer<=0,this.ending?.kind,
       this.map?.id,this.lastInteract?.id||this.lastInteract?.type,this.player.mask,shownLife(this.player.hp),Math.floor(this.player.stability/20),this.player.shards,this.player.memories,
       this.player.sigils.join(','),this.player.unlocked.join(','),Object.keys(this.player.upgrades).filter(k=>this.player.upgrades[k]).join(','),
-      memories.join(','),audio.muted,this.hasSave,noticeActive,this.accessibilityNoticeId
+      memories.join(','),audio.muted,this.hasSave,noticeActive,this.accessibilityNoticeId,cue?.kind,cue?.near
     ]);
     if(signature===this.lastAccessibilitySignature)return;
     this.lastAccessibilitySignature=signature;
@@ -5376,6 +5839,7 @@ class Game {
     }else if(this.mode==='playing'){
       title=this.map?.title||'Monde Brisé';
       status=`${objective} Visage : ${MASKS[this.player.mask].name}. Vie ${shownLife(this.player.hp)} sur ${this.player.maxHp}. Stabilité ${Math.floor(this.player.stability)} sur ${this.player.maxStability}. ${this.player.sigils.length} Sceaux sur 5.`;
+      if(cue)status=cue.label+'. '+cue.action+'. '+status;
       if(this.lastInteract)add(this.interactPrompt||'Interagir',()=>this.interact(this.lastInteract));
       const ally=this.activeCompanion();
       if(ally>=0)status+=' Avec '+COMPANIONS[ally].name+'. '+this.companionBond(ally).next;
@@ -5399,14 +5863,33 @@ class Game {
       const mask=this.maskUnlock?.mask||'anonyme';
       title='Nouveau visage';status=`${MASKS[mask].name}. ${MASKS[mask].description}`;
       add('Revêtir ce masque',()=>this.acceptMaskUnlock());
+      add('Essayer le geste en sécurité',()=>this.openGestures());
+    }else if(this.mode==='gestures'){
+      const step=GESTURES[this.gestureIndex];
+      title='Les sept gestes · '+this.practiceScore();
+      status=step.name+'. '+MASKS[step.mask].name+'. '+this.gestureInfo(this.gestureIndex);
+      GESTURES.forEach((g,i)=>add(g.name+' · '+MASKS[g.mask].name+(this.state.flags['practice_'+g.mask]?' · Réussi':''),()=>this.startPractice(i),!this.gestureAvailable(i)));
+      add('Retour',()=>this.leaveGestures());
+    }else if(this.mode==='practice'){
+      const {room,step,hint,done}=this.practice;
+      title='Entraînement · '+step.name;
+      status=MASKS[room.player.mask].name+'. '+hint;
+      if(!done){
+        add('Porter '+MASKS[step.mask].name,()=>room.switchMask(step.mask));
+        add('Utiliser le don',()=>room.player.power());
+      }
+      add('Recommencer le geste',()=>this.startPractice(this.gestureIndex));
+      if(done)add(this.practiceNext(),()=>this.advancePractice());
+      add('Liste des gestes',()=>this.showGestures());
     }else if(this.mode==='pause'){
       title='Pause';status=`Temps de jeu : ${this.formatTime(this.state.playtime)}. Défaites : ${this.state.deaths||0}.`;
       const stats=this.progress();
       status+=' '+CYCLES[this.state.cycle]+'. Atlas '+stats.done+' sur '+stats.total+'. '+
-        this.extraProgress().map(([name,n,total])=>name+' '+n+' sur '+total).join('. ')+'.';
+        this.extraProgress().map(([name,n,total])=>name+' '+n+' sur '+total+', '+this.completion(n,total)).join('. ')+'.';
       this.pauseOptions().forEach(option=>add(option,()=>this.activatePauseOption(option)));
       add('Compagnons',()=>this.openCompanions());
       add('Les Heures de Velmora',()=>this.openHours());
+      add('Les sept gestes · '+this.practiceScore(),()=>this.openGestures());
     }else if(this.mode==='hours'){
       title='Les Heures de Velmora';
       status=this.hourSummary();
@@ -5463,6 +5946,7 @@ class Game {
       const stats=this.progress(),region=this.atlasRegions()[this.mapIndex];
       title='Atlas de Velmora';
       status=`${stats.done} étapes sur ${stats.total}. ${region.title}. ${this.regionInfo(region)}. ${this.regionHint(region)} ${objective}`;
+      status+=' '+this.atlasDetails(stats).map(([name,n,total])=>name+' '+n+' sur '+total+', '+this.completion(n,total)).join('. ')+'.';
       status+=' Caveaux '+this.vaultProgress().done+' sur 6. '+this.vaultInfo(region.id);
       if(this.state.cycle)status+='. '+this.threadHint(region.id);
       this.atlasRegions().forEach((r,i)=>add(r.title,()=>this.selectRegion(i)));
@@ -5546,6 +6030,8 @@ class Game {
     if(this.mode==='echoes'){this.renderEchoes();return;}
     if(this.mode==='companions'){this.renderCompanions();return;}
     if(this.mode==='hours'){this.renderHours();return;}
+    if(this.mode==='gestures'){this.renderGestures();return;}
+    if(this.mode==='practice'){this.renderPractice();return;}
     if(this.mode==='controls'){this.renderTitleBackground();this.renderControls();return;}
     if(this.mode==='credits'&&this.returnMode==='title'){this.renderTitleBackground();this.renderCredits();return;}
     if(this.mode==='vault'){this.renderVault();return;}
@@ -6006,9 +6492,86 @@ class Game {
     const wind=this.reducedMotion?0:((region===1||region===3?-1:1)*.52+gust*.48)*intensity;
     return {t,region,weather,wind,intensity,calm,rain,haze,forecast:hour.weather};
   }
-  drawSprig(x,y,length,seed,reed){
+  // Une simulation par pas de jeu. Aucun ressort n’avance au rendu, même pendant un reflet.
+  updateCloth(dt){
+    const p=this.player;
+    if(this.reducedMotion){this.fabric=null;return;}
+    const f=this.fabric??={x:p.x,y:p.y,hem:0,tip:0,v:0,w:0};
+    const speed=dt>0?clamp((f.x-p.x)/(dt*280),-1.6,1.6):0;
+    f.x=p.x;f.y=p.y;
+    const wind=this.sky?.wind||0;
+    const spring=(s,key,d,target,k)=>{
+      s[d]+=(k*(target-s[key])-Math.sqrt(k)*1.48*s[d])*h;
+      s[key]+=s[d]*h;
+    };
+    const steps=Math.ceil(Math.min(dt,.1)*90),h=steps?Math.min(dt,.1)/steps:0;
+    for(let i=0;i<steps;i++){
+      spring(f,'hem','v',speed+wind*.53,155);
+      spring(f,'tip','w',f.hem+wind*.24,74);
+      for(const a of this.locals){
+        a.locks??={s:0,v:0};
+        spring(a.locks,'s','v',wind*4+Math.sin(this.state.playtime*3+a.frame)*.85,64);
+      }
+      for(const a of this.scene?.growth||[]){
+        const dx=a.x+7-p.x,dy=a.y-p.y;
+        if(!a.sway&&Math.abs(dx)+Math.abs(dy)>68)continue;
+        a.sway??={s:0,v:0};
+        const force=clamp(1-Math.hypot(dx,dy)/44,0,1);
+        spring(a.sway,'s','v',(dx<0?-1:1)*force*(p.dashTimer>0?32:17),112);
+        if(!force&&Math.abs(a.sway.s)+Math.abs(a.sway.v)<.03)a.sway=null;
+      }
+    }
+  }
+  // Couche locale prémultipliée. L'alpha du dessin borne exactement l’éclairage.
+  lightAt(actor){
+    const sun=this.sunlight();
+    let power=.18,dx=-Math.cos(sun.angle),color=sun.dark>.62?'#99bfff':sun.warm>.5?'#ffbf74':'#ffedcd';
+    const sample=(x,y,r,c)=>{
+      const x0=x-actor.x,y0=y-actor.y+18;
+      const k=1-(x0*x0+y0*y0)/(r*r);
+      if(k<=power)return;
+      power=k;color=c;dx=clamp(x0/(.6*r),-1,1);
+    };
+    for(const l of this.scene?.lights||[])sample(l.x,l.y,l.r*1.35,l.color);
+    for(const a of this.map.entities)if(a.type==='portal'&&this.nodeUnlocked(a.target))sample(a.x,a.y,116,a.color||'#99ffe0');
+    for(const a of this.projectiles)if(!a.remove)sample(a.x,a.y,65+a.r*3,a.color);
+    if(actor!==this.player)sample(this.player.x,this.player.y,124,MASKS[this.player.mask].accent);
+    if(actor===this.player&&(actor.block>0||actor.phase>0||actor.lastPower<.46)){
+      power=1;color=MASKS[actor.mask].accent;dx=actor.facing.x;
+    }
+    return {dx,color,power,dark:sun.dark};
+  }
+  paintActor(actor,key,index,x,y,w,h,mirror=false){
+    if(!this.lit||this.mode!=='playing'||!art[key]?.naturalWidth||index<0)return paint(key,index,x,y,w,h);
+    const metal=actor===this.player?['garde','horloger','colosse'].includes(actor.mask):
+      ['guard','automaton','marshal','mother'].includes(actor.bossKind||actor.kind);
+    const side=actor.bossKind?256:128;
+    const tile=(this.ink??={})[side]??=document.createElement('canvas');
+    if(tile.width!==side)tile.width=tile.height=side;
+    const b=tile.getContext('2d');
+    if(!b)return paint(key,index,x,y,w,h);
+    const {dx,color,power,dark}=this.lightAt(actor),s=side,d=mirror?-dx:dx;
+    const [cols,rows]=ART_GRID[key],img=art[key],sw=img.naturalWidth/cols,sh=img.naturalHeight/rows;
+    b.clearRect(0,0,s,s);
+    b.drawImage(img,index%cols*sw,Math.floor(index/cols)*sh,sw,sh,0,0,s,s);
+    b.save();b.globalCompositeOperation='source-atop';
+    b.globalAlpha=.05+.22*dark;b.fillStyle='#160f38';b.fillRect(0,0,s,s);
+    const grad=b.createLinearGradient(s*(.5-d*.48),s*.9,s*(.5+d*.48),s*.12);
+    grad.addColorStop(0,'transparent');grad.addColorStop(.53,'transparent');grad.addColorStop(1,color);
+    b.fillStyle=grad;b.globalAlpha=.2+power*.4;b.fillRect(0,0,s,s);
+    if(metal){
+      const offset=clamp(.45+d*.28+(this.reducedMotion?0:.08*Math.sin(actor.x*.067+actor.y*.04)),.17,.82);
+      const shine=b.createLinearGradient(0,s*.73,s,s*.25);
+      shine.addColorStop(offset-.13,'transparent');shine.addColorStop(offset,'#fff6dc');
+      shine.addColorStop(offset+.07,'transparent');
+      b.fillStyle=shine;b.globalAlpha=.14+power*.26;b.fillRect(0,0,s,s);
+    }
+    b.restore();ctx.drawImage(tile,x,y,w,h);
+    return true;
+  }
+  drawSprig(x,y,length,seed,reed,bend){
     const {wind,t}=this.sky;
-    const sway=wind*length*.53+length*.09*Math.sin(t*2.5+seed);
+    const sway=bend+wind*length*.53+length*.09*Math.sin(t*2.5+seed);
     const tip=x+sway,top=y-length;
     ctx.strokeStyle=reed?'#b7b06e':'#758747';ctx.lineWidth=1.35;
     ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x,y-length*.66,tip,top);ctx.stroke();
@@ -6032,7 +6595,7 @@ class Game {
     ctx.save();ctx.globalAlpha=.87;
     for(const tuft of this.scene.growth)if(visible(tuft)){
       const {x,y,seed}=tuft;
-      for(let j=0;j<4;j++)this.drawSprig(x+j*5,y+Math.sin(j)*3,12+hash2(seed,j)*19,seed+j,region===3);
+      for(let j=0;j<4;j++)this.drawSprig(x+j*5,y+Math.sin(j)*3,12+hash2(seed,j)*19,seed+j,region===3,this.reducedMotion?0:tuft.sway?.s||0);
     }
     for(const p of this.scene.props){
       if(!visible(p)||p.key!=='monuments'||![4,6].includes(p.index)||dist(this.player,p)<115)continue;
@@ -6070,6 +6633,8 @@ class Game {
     ctx.restore();
     if(this.tileAtWorld(p.x,p.y)==='~'||this.tileAtWorld(p.x,p.y+35)==='~'){
       ctx.save();ctx.translate(p.x,p.y+14);ctx.scale(1,-.73);ctx.globalAlpha=.52;
+      // Les rides cisaillent uniquement la silhouette réfléchie.
+      ctx.transform(1,0,this.reducedMotion?0:.062*Math.sin(t*5+p.x*.03),1,0,0);
       this.drawMotionPose(p.motionPose());ctx.restore();
       if(this.tileAtWorld(p.x,p.y)==='~'){
         for(let i=0;i<3;i++){
@@ -6079,6 +6644,17 @@ class Game {
           ctx.beginPath();ctx.ellipse(p.x-p.facing.x*drift,p.y+13-p.facing.y*drift,12+q*43,6+q*18,0,0,TAU);ctx.stroke();
         }
       }
+    }
+    // Le plan de l'eau découpe aussi les reflets des acteurs proches de la rive.
+    for(const a of this.enemies){
+      if(a.dead||!visible(a))continue;
+      const frame=FOE_FRAMES.indexOf(a.bossKind||a.kind);
+      const size=a.bossKind?Math.max(122,a.r*3.96)*[0,1.15,1.43,1.74][a.form]:Math.max(55,a.r*4.05);
+      const sheet=a.form===3?(this.state.cycle?'eclipse':'crowned'):a.form===2?'ascended':'foes';
+      ctx.save();ctx.translate(a.x,a.y+a.r*.85);ctx.scale(1,-.54);
+      ctx.globalAlpha=a.bossKind?.22:.32;
+      paint(sheet,a.form>1?a.guardian.frame:frame,-size/2,-size,size,size);
+      ctx.restore();
     }
     ctx.globalCompositeOperation='screen';
     for(const span of spans){
@@ -6196,7 +6772,7 @@ class Game {
     const dx=Math.round(-x*z+(Math.random()*2-1)*shake),dy=Math.round(-y*z+(Math.random()*2-1)*shake);
     ctx.translate(dx,dy);ctx.scale(z,z);this.prepareScene();
     // L’éclairage ne touche ni les textes, ni les silhouettes, ni les signaux de combat.
-    this.lit=this.lighting?.render(this,ctx,art,-dx/z,-dy/z,w,h)||false;
+    this.lit=this.lighting?.render(this,ctx,art,-dx/z,-dy/z,w,h,MASKS[this.player.mask].accent)||false;
     this.drawTiles();
     this.drawVista();
     if(!this.lit)this.drawDaylight(visible);
@@ -6241,8 +6817,8 @@ class Game {
       for(const enemy of this.enemies)if(!enemy.dead&&visible(enemy))this.castShadow(enemy);
     }
     this.drawButtresses(this.bossActive?.arena);
-    const inDuel=this.bossActive&&this.playerInsideBossArena();
-    if(!inDuel)this.drawThreats();
+    this.drawGift();
+    // Les télégraphes restent visibles par-dessus les silhouettes et les effets.
     for(const d of drawables){
       if(d.kind==='prop')this.drawProp(d.obj);
       else if(d.kind==='entity')this.drawEntity(d.obj);
@@ -6251,8 +6827,7 @@ class Game {
       else this.drawPlayer();
     }
     // Tracer les menaces au-dessus du colosse. Sa silhouette cache sinon les axes des salves.
-    if(inDuel)this.drawThreats();
-    this.drawLandmarks();this.drawWorldEffects();
+    this.drawLandmarks();this.drawWorldEffects();this.drawThreats();
     ctx.restore();this.drawLighting();
     if(this.mode==='playing'&&this.bossActive?.formChange&&this.playerInsideBossArena())this.drawTitanPanel(this.bossActive);
     this.renderHUD();
@@ -6362,7 +6937,7 @@ class Game {
     ctx.globalAlpha=close?.4:this.bossActive?.67:.93;
     ctx.fillStyle='#080916aa';ctx.beginPath();ctx.ellipse(0,8,19,6,0,0,TAU);ctx.fill();
     this.glow(0,-18-lift,41,c.color,.29);
-    if(!paint('allies',a.i+4,-size/2,13-lift-size,size,size))paint('items',a.i,-29,-48-lift,58,58);
+    if(!this.paintActor(a,'allies',a.i+4,-size/2,13-lift-size,size,size))paint('items',a.i,-29,-48-lift,58,58);
     ctx.strokeStyle=this.state.allyWait?'#93897e':c.color;ctx.lineWidth=2;
     ctx.beginPath();ctx.ellipse(0,8,20,6,0,0,TAU);ctx.stroke();ctx.restore();
   }
@@ -6495,7 +7070,18 @@ class Game {
     if(ready||night>.3)this.glow(-7,-17,67,'#ffb754',.18+night*.22);
     const sway=this.reducedMotion?0:Math.sin(t*2+e.frame);
     const size=e.frame===1||e.frame===5?57:69;
-    if(!paint('citizens',e.frame,-size/2,12-size+sway,size,size))this.drawMaskIcon('anonyme',0,-16,16);
+    // Mèches visibles des habitants sans coiffe. Conserver intact le portrait de face.
+    if(!this.reducedMotion&&e.locks&&[0,2,3,7,9,10,12].includes(e.frame)){
+      ctx.save();ctx.translate(-7,17-size+sway);ctx.lineCap='round';
+      ctx.strokeStyle=['#a77f68','','#382333','#75462c','','','','#402330','','#4e2a24','#896242','','#714025'][e.frame];
+      for(let j=0;j<3;j++){
+        const end=-9-j*1.6+e.locks.s*(1+j*.29);
+        ctx.lineWidth=2.35-j*.42;ctx.beginPath();ctx.moveTo(6,3);
+        ctx.bezierCurveTo(-9,6,-5,13,end,18+j*2);ctx.stroke();
+      }
+      ctx.restore();
+    }
+    if(!this.paintActor(e,'citizens',e.frame,-size/2,12-size+sway,size,size))this.drawMaskIcon('anonyme',0,-16,16);
     ctx.save();ctx.translate(-16,-19);ctx.rotate(sway*.16);
     if(night>.45){
       ctx.fillStyle='#ffc674';ctx.fillRect(-3,-1,6,10);this.glow(0,5,24,'#ffb65c',.66);
@@ -6582,7 +7168,23 @@ class Game {
     }
     if(e.type==='chest'&&icon('items',taken?10:9,48,20))return;
     if(e.type==='loom'&&icon('items',11,88,26))return;
-    if(e.type==='savepoint'&&icon('items',12,60,20))return;
+    if(e.type==='savepoint'&&icon('items',12,60,20)){
+      // Le Miroir sans reflet ne rend le visage qu’une fois les six fils d’Éclipse liés.
+      const p=this.player,d=dist(p,e),bound=this.state.flags.eclipse_bound;
+      if(d<155){
+        ctx.save();ctx.translate(e.x,e.y-12);
+        const sheen=clamp((155-d)/114,0,1);
+        ctx.globalAlpha=.76*sheen;ctx.beginPath();ctx.ellipse(0,0,17,12,0,0,TAU);ctx.clip();
+        const off=clamp((e.x-p.x)*.14,-9,9);
+        if(bound){ctx.save();ctx.translate(off,0);ctx.scale(-1,1);this.drawMaskIcon(p.mask,0,0,13);ctx.restore();}
+        ctx.globalCompositeOperation='screen';
+        const grad=ctx.createLinearGradient(-18+off,-6,18+off,6);
+        grad.addColorStop(0,'transparent');grad.addColorStop(.4,MASKS[p.mask].accent);
+        grad.addColorStop(.54,'#fffada');grad.addColorStop(.63,'#99dafb');grad.addColorStop(1,'transparent');
+        ctx.fillStyle=grad;ctx.fillRect(-18,-12,36,24);ctx.restore();
+      }
+      return;
+    }
     if(e.type==='npc'){
       const weaver=e.look==='weaver',throne=e.id==='trone_muet';
       if(icon(weaver?'foes':'items',weaver?15:throne?7:NPC_FRAMES.indexOf(e.look),weaver?84:throne?90:64,19)){
@@ -6648,6 +7250,12 @@ class Game {
       const open=this.nodeUnlocked(e.target);
       ctx.save();ctx.globalAlpha=open?1:.5;
       paint('items',8,e.x-49,e.y-70,98,98);
+      if(open&&dist(e,this.player)<148){
+        ctx.save();ctx.translate(e.x,e.y-14);ctx.beginPath();ctx.ellipse(0,0,20,29,0,0,TAU);ctx.clip();
+        ctx.globalAlpha=.58*(1-dist(e,this.player)/148);
+        ctx.translate(clamp((e.x-this.player.x)*.23,-21,21),10);ctx.scale(-.6,.6);
+        this.drawMotionPose(this.player.motionPose());ctx.restore();
+      }
       if(!open)paint('relics',7,e.x-31,e.y-38,62,62);
       ctx.restore();return;
     }
@@ -6692,7 +7300,7 @@ class Game {
     if(pose.flip)ctx.scale(-1,1);
     const items=this.worn(m),decorated=items[3]||items[5]||items[2];
     if(decorated)this.drawOutfit(items,pose,size,false);
-    if(!paint(pose.sheet,pose.frame,-size/2,-size,size,size))paint('actors',MASK_ORDER.indexOf(m),-size/2,-size,size,size);
+    if(!this.paintActor(p,pose.sheet,pose.frame,-size/2,-size,size,size,pose.flip))paint('actors',MASK_ORDER.indexOf(m),-size/2,-size,size,size);
     if(decorated)this.drawOutfit(items,pose,size,true);
     if(this.state.flags.errand_hub&&this.mailCount()===7)this.drawTassel(pose,size);
     ctx.restore();
@@ -6832,7 +7440,7 @@ class Game {
     if(art.foes?.naturalWidth&&frame>=0){
       const s=Math.max(55,e.r*4.05);
       const top=e.r*1.25-s;
-      paint('foes',frame,-s/2,top,s,s);
+      this.paintActor(e,'foes',frame,-s/2,top,s,s);
       if(e.windup){
         ctx.fillStyle='#400f1d';ctx.beginPath();ctx.arc(0,top-20,12,0,TAU);ctx.fill();
         ctx.fillStyle='#fff1ad';ctx.textAlign='center';ctx.font='bold 20px Georgia';ctx.fillText('!',0,top-13);
@@ -7034,7 +7642,7 @@ class Game {
       const tilt=e.charge>0 ? .11*e.chargeDir.x : e.telegraph>0 ? -.065*tension*e.chargeDir.x : 0;
       ctx.rotate(tilt);
     }
-    if(!paint(sheet,form===1?FOE_FRAMES.indexOf(e.bossKind):frame,-50,-100,100,100)
+    if(!this.paintActor(e,sheet,form===1?FOE_FRAMES.indexOf(e.bossKind):frame,-50,-100,100,100)
        && (form===1 || !paint('foes',FOE_FRAMES.indexOf(e.bossKind),-50,-100,100,100))) {
       ctx.translate(0,-36);
       this.drawBossBody(e);
@@ -7145,19 +7753,90 @@ class Game {
   drawPuddle(p){
     ctx.save();ctx.globalAlpha=clamp(p.life,0,1)*.38;ctx.fillStyle=p.color;ctx.beginPath();ctx.ellipse(p.x,p.y,p.r,p.r*.62,0,0,TAU);ctx.fill();ctx.restore();
   }
-  drawThreats(){
-    for(const w of this.warnings){
-      const q=clamp(1-w.t/w.max,0,1);
-      ctx.save();ctx.translate(w.x,w.y);ctx.fillStyle=w.color;
-      ctx.globalAlpha=.16;ctx.beginPath();ctx.arc(0,0,w.r,0,TAU);ctx.fill();
-      ctx.globalAlpha=.95;ctx.strokeStyle=w.color;ctx.lineWidth=3;ctx.stroke();
-      ctx.strokeStyle='#ffedcd';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,w.r*q,0,TAU);ctx.stroke();
-      for(let i=0;i<8;i++){ctx.rotate(TAU/8);ctx.fillRect(w.r-10,-2,10,4);}
-      ctx.restore();
+  dangerCue(){
+    const p=this.player;
+    if(!p||this.mode!=='playing')return null;
+    // En cas de chevauchement, signaler d'abord la menace sur le joueur, puis la plus proche dans le temps.
+    let first=null;
+    const mark=(kind,time,max,near)=>{
+      if(!(time>0)||first&&(first.near&&!near||first.near===near&&first.time<=time))return;
+      first={kind,time,max,near};
+    };
+    for(const z of this.warnings){
+      if(z.fired||z.source?.dead||dist(p,z)>z.r+295)continue;
+      mark('area',z.t,z.max,dist(p,z)<z.r+p.r);
     }
+    for(const e of this.enemies){
+      const a=e.windup;
+      if(e.dead||!a||dist(p,e)>Math.max(520,a.range+60))continue;
+      const x=p.x-e.x,y=p.y-e.y;
+      const near=a.zone?dist(p,a.zone)<a.zone.r+p.r:a.angles.some(angle=>{
+        const c=Math.cos(angle),s=Math.sin(angle),forward=c*x+s*y;
+        return forward>=-p.r&&(a.kind!=='charge'||forward<a.range+p.r+e.r)
+          &&Math.abs(c*y-s*x)<p.r+(a.kind==='charge'?e.r+4:8);
+      });
+      mark(a.kind,a.remaining,a.duration,near);
+    }
+    for(const b of this.projectiles){
+      if(b.remove||b.owner!=='enemy'||b.source?.dead)continue;
+      const x=p.x-b.x,y=p.y-b.y,v=b.vx*b.vx+b.vy*b.vy;
+      if(!v)continue;
+      const dot=x*b.vx+y*b.vy,det=dot*dot-v*(x*x+y*y-(p.r+b.r)**2);
+      if(dot<=0||det<0)continue;
+      const time=(dot-Math.sqrt(det))/v;
+      if(time>0&&time<=.6&&time<b.life&&this.clearTrajectory(b,time))mark('incoming',time,.6,true);
+    }
+    if(!first)return null;
+    const [label,action]={
+      slash:['FRAPPE','Reculez'],shot:['TIR','Décalez-vous'],charge:['CHARGE','Quittez l’axe'],
+      area:['IMPACT','Sortez du cercle'],volley:['SALVE','Visez un intervalle'],incoming:['PROJECTILE','Esquivez']
+    }[first.kind];
+    return {...first,label,action:first.near?action:'Gardez vos distances'};
+  }
+  dangerStrip(cue,x,y,w,touch){
+    const strong=cue.near,fg=strong?'#fff5cd':'#ffe6b2';
+    ctx.save();ctx.translate(x,y);
+    ctx.fillStyle=strong?'#410f1df5':'#1c1122f5';ctx.fillRect(0,0,w,40);
+    ctx.strokeStyle=strong?'#ff9572':'#cca572';ctx.lineWidth=1.5;ctx.strokeRect(.5,.5,w-1,39);
+    ctx.fillStyle=fg;ctx.strokeStyle=fg;ctx.lineWidth=2.3;
+    ctx.save();ctx.translate(22,18);
+    ctx.beginPath();
+    if(cue.kind==='area'||cue.kind==='slash'){
+      ctx.arc(0,0,10,0,TAU);ctx.stroke();ctx.beginPath();
+      if(cue.kind==='slash'){ctx.moveTo(-9,9);ctx.lineTo(9,-9);}
+      else ctx.arc(0,0,4,0,TAU);
+    }else{
+      const n=cue.kind==='volley'?3:1;
+      for(let j=0;j<n;j++){
+        ctx.save();ctx.rotate((j-(n-1)/2)*.73);
+        ctx.moveTo(-9,0);ctx.lineTo(11,0);ctx.lineTo(6,4);ctx.moveTo(11,0);ctx.lineTo(6,-4);
+        if(cue.kind==='charge'){ctx.moveTo(-5,-6);ctx.lineTo(1,0);ctx.lineTo(-5,6);}
+        ctx.restore();
+      }
+    }
+    ctx.stroke();ctx.restore();
+    ctx.textAlign='left';ctx.textBaseline='middle';
+    ctx.font='bold '+(touch||input.largeText?22:17)+'px Georgia';
+    ctx.fillText(cue.label+'  ·  '+cue.action,44,18,w-112);
+    ctx.textAlign='right';ctx.fillText((Math.ceil(cue.time*10)/10).toFixed(1).replace('.',',')+' s',w-10,18,59);
+    ctx.fillRect(1,35,(w-2)*clamp(cue.time/cue.max,0,1),4);ctx.restore();
+  }
+  drawZone(z,q){
+    ctx.save();ctx.translate(z.x,z.y);ctx.fillStyle=z.color;
+    ctx.globalAlpha=.16;ctx.beginPath();ctx.arc(0,0,z.r,0,TAU);ctx.fill();
+    ctx.globalAlpha=.95;ctx.strokeStyle='#170818';ctx.lineWidth=6;ctx.stroke();
+    ctx.strokeStyle=z.color;ctx.lineWidth=3;ctx.stroke();
+    ctx.strokeStyle='#fff4d2';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,z.r*q,0,TAU);ctx.stroke();
+    ctx.fillStyle='#fff4d2';
+    for(let i=0;i<8;i++){ctx.rotate(TAU/8);ctx.fillRect(z.r-9,-1.5,8,3);}
+    ctx.restore();
+  }
+  drawThreats(){
+    for(const w of this.warnings)this.drawZone(w,clamp(1-w.t/w.max,0,1));
     for(const e of this.enemies){
       const a=e.windup;if(!a||e.dead)continue;
       const q=clamp(1-a.remaining/a.duration,0,1);
+      if(a.zone){this.drawZone({...a.zone,color:a.color},q);continue;}
       ctx.save();ctx.translate(e.x,e.y);
       for(const heading of a.angles){
         ctx.save();ctx.rotate(heading);
@@ -7174,6 +7853,69 @@ class Game {
       ctx.strokeStyle=a.color;ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,0,e.r+11,-Math.PI/2,TAU*q-Math.PI/2);ctx.stroke();
       ctx.restore();
     }
+  }
+  // Une empreinte par don. Tracés au-dessous des acteurs pour garder les attaques lisibles.
+  drawGift(){
+    const m=this.giftTrace;
+    if(!m||this.reducedMotion)return;
+    const q=clamp((this.state.playtime-m.start)/.58,0,1);
+    if(q>=1)return;
+    const p=this.player,ink=MASKS[m.mask].accent,light=MASKS[m.mask].color;
+    ctx.save();ctx.translate(m.x,m.y+11);
+    ctx.globalAlpha=Math.min(1,4*(1-q))*(this.bossActive?.67:.93);
+    ctx.lineWidth=2;ctx.strokeStyle=ink;ctx.fillStyle=light;
+    ctx.shadowColor=ink;ctx.shadowBlur=6;
+    if(m.mask==='anonyme'||m.mask==='corneille'){
+      // Fil tendu ou deux rangées de rémiges selon la ruée.
+      const crow=m.mask==='corneille',length=Math.hypot(p.x-m.x,p.y-m.y);
+      ctx.rotate(Math.atan2(p.y-m.y,p.x-m.x));
+      for(const wing of [-1,1]){
+        ctx.save();ctx.scale(1,wing);
+        ctx.beginPath();ctx.moveTo(0,0);
+        ctx.bezierCurveTo(length*.2,35*(1-q),length*.8,14,length,0);
+        ctx.strokeStyle=crow?'#d8a8ff':'#fff2ca';ctx.stroke();
+        if(crow)for(let i=1;i<=6;i++){
+          const x=length*i/7;
+          ctx.beginPath();ctx.moveTo(x,7);ctx.lineTo(x-25,17+12*q);ctx.lineTo(x-7,14);ctx.closePath();
+          ctx.fillStyle=i%2?'#9669c2':'#45295e';ctx.fill();ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }else if(m.mask==='crapaud'){
+      ctx.translate(m.fx*55,m.fy*55);
+      for(let i=0;i<10;i++){
+        const a=i*2.4,r=12+29*easeOut(q);
+        ctx.beginPath();ctx.arc(Math.cos(a)*r,Math.sin(a)*r*.65-54*q*(1-q),1+4*(i%3)*(1-q),0,TAU);
+        ctx.fill();ctx.strokeStyle='#dcf89e';ctx.stroke();
+      }
+    }else{
+      const clock=m.mask==='horloger',wing=m.mask==='phalene',stone=m.mask==='colosse',veil=m.mask==='spectre';
+      const n=clock?12:wing?4:stone?9:veil?5:6;
+      const r=stone?88:clock||wing?81:44;
+      ctx.scale(1,.71);
+      for(let i=0;i<n;i++){
+        ctx.save();ctx.rotate(i*TAU/n+(stone?0:clock?-q*1.6:q*.42));
+        const l=r*(.43+.64*easeOut(q));
+        ctx.strokeStyle=i%2?ink:'#ffedbe';ctx.beginPath();
+        if(stone){
+          ctx.moveTo(9,0);
+          for(let j=1;j<=6;j++)ctx.lineTo(l*j/6,(hash2(i,j,7)-.5)*20);
+        }else if(clock){
+          ctx.moveTo(0,-l);ctx.lineTo(0,-l+(i%3?7:15));
+          if(i===0){ctx.moveTo(0,-l*.74);ctx.lineTo(0,0);ctx.lineTo(l*.43,0);}
+        }else if(wing||veil){
+          const width=wing?l*.58:l*.23;
+          ctx.moveTo(0,-8);ctx.bezierCurveTo(-width,-l*.73,-width,-l*1.2,0,-l);
+          ctx.quadraticCurveTo(width*1.37,-l*.76,0,-8);
+          ctx.save();ctx.globalAlpha*=.28;ctx.fill();ctx.restore();
+        }else{
+          ctx.moveTo(-l*.44,-l*.82);ctx.lineTo(0,-l);ctx.lineTo(l*.44,-l*.82);
+          ctx.lineTo(0,-l*.52);ctx.closePath();
+        }
+        ctx.stroke();ctx.restore();
+      }
+    }
+    ctx.restore();
   }
   drawWorldEffects(){
     if(!this.reducedMotion)this.spray?.draw(ctx);
@@ -7221,14 +7963,29 @@ class Game {
     ctx.fillStyle='#0f0b1c88';for(let i=1;i<steps;i++)ctx.fillRect(x+i*w/steps,y,2,13);
     ctx.strokeStyle='#efd7a557';ctx.lineWidth=1;ctx.strokeRect(x-.5,y-.5,w+1,14);ctx.restore();
   }
+  powerMark(x,y,w){
+    const p=this.player;
+    // Encoche = coût courant du prochain don, éveil compris.
+    ctx.save();ctx.translate(x+w*p.powerCost()/p.maxStability,y);
+    ctx.strokeStyle='#120b17';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,-2);ctx.lineTo(0,16);ctx.stroke();
+    ctx.strokeStyle=p.stability<p.powerCost()?'#ff907c':'#fff4bf';ctx.lineWidth=2;ctx.stroke();
+    ctx.restore();
+  }
   renderHUD(){
     const p=this.player,d=MASKS[p.mask];
     if(this.mode!=='playing')return;
-    if(input.touchCapable){this.renderTouchHUD();return;}
+    const cue=this.dangerCue();
+    const duel=this.bossActive&&!this.bossActive.dead&&this.playerInsideBossArena();
+    if(cue&&!duel&&!this.maskWheel){
+      const high=(p.y-this.camera.y)*this.zoom<235;
+      this.dangerStrip(cue,482,high?251:input.touchCapable?176:12,444,input.touchCapable);
+    }
+    if(input.touchCapable){this.renderTouchHUD(cue);return;}
     const heroX=(p.x-this.camera.x)*this.zoom,heroY=(p.y-this.camera.y)*this.zoom;
     ctx.save();if(heroY<170&&heroX<435)ctx.globalAlpha=.25;
     this.fade(0,0,490,152);
     ctx.strokeStyle='#cba665';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(67,66,42,0,TAU);ctx.stroke();
+    this.effectDial(67,66,46);
     const items=this.worn(p.mask);
     this.drawVisage(items,67,65,41);
     ctx.textAlign='left';ctx.fillStyle='#ffedcd';ctx.font='bold 20px Georgia';ctx.letterSpacing='1px';
@@ -7237,11 +7994,13 @@ class Game {
     ctx.letterSpacing='0px';
     this.gauge(126,54,231,p.hp/p.maxHp,'#df5f6b',p.maxHp);
     this.gauge(126,79,231,p.stability/p.maxStability,'#69c9ca',5);
+    this.powerMark(126,79,231);
     ctx.fillStyle='#fff4e5';ctx.font=input.largeText?'bold 20px Georgia':'bold 15px Georgia';ctx.fillText(shownLife(p.hp)+' / '+p.maxHp,367,67);
     ctx.fillText(Math.floor(p.stability)+' / '+p.maxStability,367,92,76);
     ctx.font=input.largeText?'20px Georgia':'15px Georgia';ctx.fillStyle='#eadcc7';ctx.fillText(input.label('power')+'  '+d.power,125,119,178);
-    const cooldown=s=>s>0?s.toFixed(1)+' s':'Prêt';
-    ctx.fillStyle=p.powerCD>0?'#ec9494':'#9ed3c7';ctx.fillText(cooldown(p.powerCD),309,119);
+    const cooldown=s=>s>0?(Math.ceil(s*10)/10).toFixed(1).replace('.',',')+' s':'Prêt';
+    const short=p.stability<p.powerCost();
+    ctx.fillStyle=p.powerCD>0||short?'#ffaca2':'#9ed3c7';ctx.fillText(p.powerCD<=0&&short?'Stab.':cooldown(p.powerCD),308,119,51);
     ctx.fillStyle=p.dashCD>0?'#ec9494':'#e9c384';ctx.fillText(input.label('dash')+'  '+cooldown(p.dashCD),364,119,116);
     if(items[1]){
       const partner=MASK_ORDER[items[1]-1];
@@ -7271,18 +8030,30 @@ class Game {
     ctx.restore();
 
     if(this.bossActive&&!this.bossActive.dead&&this.playerInsideBossArena()){
-      this.renderGuardianHUD(false);
+      this.renderGuardianHUD(false,cue);
     }
     if(this.interactPrompt&&this.mode==='playing'){
       ctx.textAlign='center';ctx.font=input.largeText?'700 21px Georgia':'700 15px Georgia';const tw=ctx.measureText(this.interactPrompt).width+34;this.panel(W/2-tw/2,H-142,tw,38,.82);ctx.fillStyle='#f0e2c5';ctx.fillText(this.interactPrompt,W/2,H-117);
     }
-    if(this.areaTitle>0&&this.mode==='playing'){
+    if(this.areaTitle>0&&this.mode==='playing'&&!cue&&!duel){
       const a=clamp(Math.min(this.areaTitle,3.2-this.areaTitle)*1.4,0,1);ctx.save();ctx.globalAlpha=a;ctx.shadowColor='#0a0415';ctx.shadowBlur=8;this.filament(438,205,404);ctx.textAlign='center';ctx.fillStyle='#f2e4d0';ctx.font='700 30px Georgia';ctx.fillText(this.map.title,W/2,162);ctx.fillStyle='#c8b79d';ctx.font='italic 16px Georgia';ctx.fillText(this.map.subtitle,W/2,190);ctx.restore();
     }
     this.renderToasts();
     if(this.maskWheel)this.renderMaskWheel();
   }
-  renderTouchHUD(){
+  touchRecovery(){
+    const keys=input.buttons,p=this.player;
+    if(!keys)return;
+    for(const [name,time] of [['power',p.powerCD],['dash',p.dashCD],['attack',p.attackCD]]){
+      const value=time>0?(Math.ceil(time*10)/10).toFixed(1).replace('.',',')+' s':
+        name==='power'&&p.stability<p.powerCost()?'STAB.':'';
+      const b=keys[name];
+      if(b&&b.dataset.recovery!==value)b.dataset.recovery=value;
+    }
+    keys.mute?.setAttribute('aria-pressed',String(audio.muted));
+  }
+  renderTouchHUD(cue){
+    this.touchRecovery();
     const p=this.player,d=MASKS[p.mask];
     ctx.save();
     // Laisser visibles les passages en haut de carte, même sous les jauges.
@@ -7290,6 +8061,7 @@ class Game {
     if(heroY<198)ctx.translate(0,356);
     this.panel(188,12,798,100,.9);
     this.drawVisage(this.worn(p.mask),235,61,37);
+    this.effectDial(235,61,41);
     ctx.textAlign='left';ctx.fillStyle='#fce7bf';ctx.font=input.largeText?'bold 27px Georgia':'bold 22px Georgia';
     ctx.fillText(d.name,284,46,256);
     ctx.fillStyle='#f1d7ae';ctx.font='21px Georgia';
@@ -7298,6 +8070,7 @@ class Game {
     else ctx.fillText(`Éclats ${p.shards}     Sceaux ${p.sigils.length}/5`,284,83,268);
     this.gauge(576,33,236,p.hp/p.maxHp,'#df7582',p.maxHp);
     this.gauge(576,71,236,p.stability/p.maxStability,'#69c9ca',5);
+    this.powerMark(576,71,236);
     ctx.fillStyle='#f5eede';ctx.font=input.largeText?'26px Georgia':'20px Georgia';
     ctx.fillText('Vie '+shownLife(p.hp)+'/'+p.maxHp,829,49,135);
     ctx.fillText('Stab. '+Math.floor(p.stability),829,87,135);
@@ -7306,7 +8079,7 @@ class Game {
       // Bandeau indépendant des jauges qui se déplacent si le héros longe le haut.
       ctx.save();
       if(heroY<198)ctx.translate(0,-356);
-      this.renderGuardianHUD(true);
+      this.renderGuardianHUD(true,cue);
       ctx.restore();
     }else{
       ctx.font=input.largeText?'27px Georgia':'21px Georgia';this.panel(222,119,756,47,.87);
@@ -7323,6 +8096,21 @@ class Game {
   drawBar(x,y,w,h,q,fg,bg,label='',labelInside=true){
     q=clamp(q,0,1);ctx.fillStyle=bg;roundedRect(ctx,x,y,w,h,h/2);ctx.fill();if(q>0){ctx.fillStyle=fg;roundedRect(ctx,x,y,w*q,h,h/2);ctx.fill();ctx.fillStyle='rgba(255,255,255,.12)';roundedRect(ctx,x+2,y+2,Math.max(0,w*q-4),Math.max(1,h*.32),h/3);ctx.fill();}
     if(label){ctx.save();ctx.shadowColor='#080611';ctx.shadowBlur=3;ctx.fillStyle='#fff9eb';ctx.font='bold 12px Georgia';ctx.textAlign='center';ctx.fillText(label,x+w/2,y+h/2+4);ctx.restore();}
+  }
+  effectDial(x,y,r){
+    const p=this.player;
+    const effect=p.maskLock>0?['Fissure',p.maskLock,3.5,'#ffb895']:
+      p.phase>0?['Phase',p.phase,(p.upgraded()?4:2.8)+(p.talent(3)?.55:0),'#cab8ff']:
+      p.block>0?['Égide',p.block,(p.upgraded()?2.2:1.6)+(p.talent(0)?.35:0),'#ffe6a1']:
+      p.poison>0?['Poison',p.poison,4,'#c7ef93']:null;
+    if(!effect)return;
+    const [label,t,max,col]=effect;
+    ctx.save();ctx.strokeStyle=col;ctx.lineWidth=4;
+    ctx.beginPath();ctx.arc(x,y,r,-Math.PI/2,TAU*clamp(t/max,0,1)-Math.PI/2);ctx.stroke();
+    ctx.textAlign='center';ctx.font=input.touchCapable||input.largeText?'bold 18px Georgia':'bold 15px Georgia';
+    ctx.fillStyle='#140f21';ctx.fillRect(x-53,y+r-20,106,23);
+    ctx.fillStyle=col;ctx.fillText(label+' '+(Math.ceil(t*10)/10).toFixed(1).replace('.',',')+' s',x,y+r-3,102);
+    ctx.restore();
   }
   renderToasts(){
     ctx.textAlign='right';let y=input.touchCapable?195:148;
@@ -7397,6 +8185,7 @@ class Game {
     ctx.fillStyle='#abe9ee';ctx.font=input.largeText?'25px Georgia':'20px Georgia';
     ctx.fillText('Pause › Équipement    ·    Associez deux visages',615,562,575);
     ctx.fillStyle='#fff4e2';ctx.font=input.largeText?'27px Georgia':'21px Georgia';ctx.fillText(input.touchCapable?'Touchez pour revêtir le masque':input.label('interact')+' / A   Revêtir le masque',615,605);
+    this.gestureButton(TRY_GESTURE,'Essayer le geste sans danger'+(input.touchCapable?'':'   '+input.label('power')+' / X'));
     ctx.restore();
   }
   drawVisage(items,x,y,size){
@@ -7412,7 +8201,8 @@ class Game {
     const low=pose.action==='dash'||pose.action==='appear'||pose.action==='hit';
     const t=this.reducedMotion?0:this.state.playtime;
     const side=pose.row===0||pose.row===4?0:-1;
-    const flow=side*(low?.42:.26)+.06*Math.sin(t*3);
+    const drag=(pose.flip?-1:1)*(this.reducedMotion?0:this.fabric?.tip||0);
+    const flow=side*(low?.42:.26)+.06*Math.sin(t*3)+drag*.18;
     const behind=pose.row===4||(pose.row===3&&!idle);
     ctx.save();ctx.scale(size/100,size/100);
     // Le manteau reste attaché à l'épaule. Seul l’ourlet suit le vent et les appuis.
@@ -7423,7 +8213,7 @@ class Game {
       silk.addColorStop(0,dark);silk.addColorStop(.35,light);silk.addColorStop(.67,dark);silk.addColorStop(.89,light);silk.addColorStop(1,dark);
       for(const wing of [-1,1]){
         const end=(behind?27:42)*wing+flow*90;
-        const tip=-6-Math.abs(flow)*51-Math.cos(t*2.7+wing)*3;
+        const tip=-6-Math.abs(flow)*46-Math.cos(t*2.7+wing)*3-Math.min(7,Math.abs(drag)*4);
         ctx.fillStyle=silk;ctx.lineWidth=1.5;ctx.strokeStyle=trim;
         ctx.beginPath();ctx.moveTo(-3*wing,y);
         ctx.bezierCurveTo(32*wing,y-12,end*.95,tip-29,end,tip);
@@ -7598,6 +8388,73 @@ class Game {
     target(516,618,704,76,()=>this.equipLoom());
     ctx.restore();
   }
+  gestureButton(r,text,enabled=true){
+    ctx.save();ctx.fillStyle=enabled?'#271c2bec':'#11101de6';ctx.fillRect(r.x,r.y,r.w,r.h);
+    ctx.strokeStyle=enabled?'#dca764':'#807678';ctx.strokeRect(r.x,r.y,r.w,r.h);
+    ctx.textAlign='center';ctx.fillStyle=enabled?'#ffe2a9':'#c6bbbb';
+    ctx.font=input.largeText||input.touchCapable?'bold 26px Georgia':'bold 22px Georgia';
+    ctx.fillText(text,r.x+r.w/2,r.y+r.h/2+8,r.w-22);ctx.restore();
+  }
+  renderGestures(){
+    const i=this.gestureIndex,step=GESTURES[i],available=this.gestureAvailable(i);
+    const big=input.largeText||input.touchCapable;
+    ctx.save();paint('world',step.region,0,0,W,H);
+    ctx.fillStyle='#090815bb';ctx.fillRect(0,0,W,H);this.fade(0,0,1090,1180);
+    ctx.textAlign='left';ctx.fillStyle='#ffebc5';ctx.font='42px Georgia';ctx.letterSpacing='3px';
+    ctx.fillText('LES SEPT GESTES',75,73,365);ctx.letterSpacing='0px';
+    ctx.font='bold 25px Georgia';ctx.fillStyle='#f8c884';ctx.fillText(this.practiceScore(),466,70,169);
+    this.filament(56,102,560);
+    GESTURES.forEach((g,j)=>{
+      const r=this.gestureRow(j),y=r.y+r.h/2,unlocked=this.gestureAvailable(j);
+      this.menuLine(g.name.toLocaleUpperCase('fr'),i===j,r);
+      this.drawMaskIcon(g.mask,r.x+344,y,31,unlocked?1:.32);
+      ctx.textAlign='right';ctx.font=big?'24px Georgia':'21px Georgia';
+      ctx.fillStyle=!unlocked?'#c5bcd0':this.state.flags['practice_'+g.mask]?'#a0eed4':'#f1ca97';
+      ctx.fillText(!unlocked?'À découvrir':this.state.flags['practice_'+g.mask]?'Réussi':'À essayer',r.x+r.w-10,y+8,151);
+    });
+    this.gestureButton(this.gestureBack(),this.gestureOrigin==='maskUnlock'?'Reprendre l’aventure':'Retour à la pause');
+    this.glow(947,214,220,MASKS[step.mask].accent,.4);
+    paint('ornaments',1,779,46,336,336);this.drawMaskIcon(step.mask,947,212,114);
+    this.panel(660,381,580,228,.85);ctx.textAlign='center';
+    ctx.fillStyle='#ffe2a9';ctx.font='34px Georgia';ctx.fillText(MASKS[step.mask].name,950,427,531);
+    ctx.fillStyle='#ffefe0';ctx.font=big?'27px Georgia':'24px Georgia';
+    wrapText(ctx,this.gestureInfo(i),519).forEach((line,j)=>ctx.fillText(line,950,475+35*j,525));
+    ctx.fillStyle='#a7ded9';ctx.font=big?'24px Georgia':'21px Georgia';
+    ctx.fillText(!i&&!this.player.unlocked.includes('garde')?'Le miroir vous prête ce visage.':'Sans ennemi ni dépense en campagne.',950,587,530);
+    this.gestureButton(this.gestureStart(),available?(input.touchCapable?'Essayer le geste':'Essayer le geste    ·    Entrée / A'):'Visage requis',available);
+    ctx.restore();
+  }
+  renderPractice(){
+    const {room,step,hint,goal,done}=this.practice,p=room.player,big=input.largeText||input.touchCapable;
+    room.renderWorld();
+    if(input.touchCapable)room.touchRecovery();
+    ctx.save();
+    const x=(goal-room.camera.x)*room.zoom,y=(6.5*TILE-room.camera.y)*room.zoom;
+    const color=done?'#a0eed4':'#ffdf95';
+    this.glow(x,y,66,color,.42);
+    ctx.save();ctx.translate(x,y);ctx.rotate(Math.PI/4);ctx.strokeStyle=color;ctx.lineWidth=3;
+    ctx.strokeRect(-15,-15,30,30);ctx.fillStyle=color;ctx.fillRect(-6,-6,12,12);ctx.restore();
+    ctx.fillStyle='#090815c9';ctx.fillRect(0,0,W,188);ctx.fillRect(0,483,W,H-483);
+    this.filament(29,188,W-58);this.filament(29,483,W-58);
+    ctx.textAlign='center';ctx.fillStyle=color;ctx.font='bold 24px Georgia';ctx.letterSpacing='3px';
+    ctx.fillText(done?'SEUIL FRANCHI':'GESTE   '+(this.gestureIndex+1)+' / 7     ·     '+step.name.toLocaleUpperCase('fr'),640,45,652);
+    ctx.letterSpacing='0px';ctx.fillStyle='#fff0d6';ctx.font=big?'bold 33px Georgia':'30px Georgia';
+    ctx.fillText(hint,640,104,993);
+    ctx.font=big?'25px Georgia':'22px Georgia';ctx.fillStyle='#f5cb92';
+    ctx.fillText((input.touchCapable?'PAUSE':input.label('pause')+' / Start')+'  ·  Liste des gestes',640,156);
+    if(done){
+      this.gestureButton(PRACTICE_REPLAY,(input.touchCapable?'ATQ':input.label('attack')+' / A')+'   ·   Rejouer le geste');
+      this.gestureButton(PRACTICE_NEXT,(input.touchCapable?'AGIR':input.label('interact')+' / Y')+'   ·   '+this.practiceNext());
+    }else{
+      this.drawMaskIcon(p.mask,489,550,48);
+      ctx.fillStyle='#ffebc5';ctx.font=big?'bold 25px Georgia':'bold 22px Georgia';
+      ctx.fillText(MASKS[p.mask].name,675,540,277);
+      this.gauge(553,558,248,p.stability/p.maxStability,'#69c9ca',5);
+      ctx.font=big?'24px Georgia':'20px Georgia';ctx.fillStyle='#c2dfd8';
+      ctx.fillText((input.touchCapable?'AGIR':input.label('interact')+' / Y')+'   ·   Recommencer',640,652,367);
+    }
+    ctx.restore();
+  }
   renderPause(){
     ctx.save();
     paint('title',0,0,0,W,H);
@@ -7605,6 +8462,7 @@ class Game {
     this.fade(0,0,970,840);
     ctx.textAlign='left';ctx.fillStyle='#f9e3be';ctx.font='43px Georgia';ctx.letterSpacing='6px';ctx.fillText('PAUSE',104,103);
     ctx.letterSpacing='0px';this.filament(58,126,595);
+    this.gestureButton(GESTURES_BUTTON,'Gestes   '+this.practiceScore()+(input.touchCapable?'':'     →'));
     this.pauseRects=this.pauseOptions().map((option,i)=>{
       const r={x:76,y:146+i*68,w:594,h:60};
       this.menuLine(option,i===this.pauseIndex,r);
@@ -7619,13 +8477,13 @@ class Game {
     ctx.textAlign='center';ctx.fillStyle='#ffe3bc';ctx.font='bold 27px Georgia';ctx.fillText(this.map.title,952,305,490);
     ctx.fillStyle='#efe4d3';ctx.font='21px Georgia';ctx.fillText(CYCLES[this.state.cycle]+'    ·    '+MASKS[p.mask].name+'    ·    '+p.sigils.length+' / 5 Sceaux',952,339,480);
     ctx.fillStyle='#f1c67e';ctx.font='bold 22px Georgia';
-    ctx.fillText('ATLAS     '+stats.done+' / '+stats.total+'     ·     '+Math.floor(100*stats.done/stats.total)+' %',952,407,470);
+    ctx.fillText('ATLAS     '+stats.done+' / '+stats.total+'     ·     '+this.completion(stats.done,stats.total),952,407,470);
     this.gauge(706,428,492,stats.done/stats.total,'#e7b864',0);
     ctx.font=input.largeText||input.touchCapable?'25px Georgia':'22px Georgia';
     this.extraProgress().forEach(([name,n,total],i)=>{
       const x=697+(i%2)*267,y=491+Math.floor(i/2)*62;
-      ctx.textAlign='left';ctx.fillStyle='#f3e7d8';ctx.fillText(name,x,y,145);
-      ctx.textAlign='right';ctx.fillStyle=n===total?'#a1ebcf':'#f3d09a';ctx.fillText(n+' / '+total,x+238,y,90);
+      ctx.textAlign='left';ctx.fillStyle='#f3e7d8';ctx.fillText(name,x,y,101);
+      ctx.textAlign='right';ctx.fillStyle=n===total?'#a1ebcf':'#f3d09a';ctx.fillText(n+'/'+total+'  ·  '+this.completion(n,total),x+238,y,130);
       ctx.fillStyle='#392d42';ctx.fillRect(x,y+13,238,5);
       ctx.fillStyle=n===total?'#86dec4':'#c592d2';ctx.fillRect(x,y+13,238*n/total,5);
     });
@@ -7925,7 +8783,7 @@ class Game {
     ctx.fillStyle='#d3b88f';ctx.font=(large?27:23)+'px Georgia';
     ctx.fillText('Caveaux '+this.vaultProgress().done+'/6',641,61,208);
     ctx.textAlign='right';ctx.fillStyle='#edcb8c';ctx.font='23px Georgia';
-    ctx.fillText(`${stats.done} / ${stats.total} étapes    ◆    ${Math.floor(stats.done*100/stats.total)} %`,1218,61);
+    ctx.fillText(`${stats.done} / ${stats.total} étapes    ◆    ${this.completion(stats.done,stats.total)}`,1218,61);
     ctx.fillStyle='#403445';ctx.fillRect(60,86,1160,4);ctx.fillStyle='#efc986';ctx.fillRect(60,86,1160*stats.done/stats.total,4);
     ctx.textAlign='left';
     this.regionRects=regions.map(({title,id},i)=>{
@@ -7954,16 +8812,22 @@ class Game {
     ctx.fillStyle='#fff0d6';ctx.font=large?'bold 32px Georgia':'bold 25px Georgia';ctx.fillText(r.subtitle,573,top,622);
     ctx.fillStyle='#ffda91';ctx.font=font;ctx.fillText(this.regionInfo(r),573,top+39,622);
     ctx.fillStyle='#f1e4d8';hints.forEach((line,i)=>ctx.fillText(line,553,top+62+(i+1)*leading));
-    ctx.fillStyle='#292131';ctx.fillRect(56,568,1164,62);ctx.textAlign='center';
-    ctx.fillStyle='#fae1b5';ctx.font=large?'25px Georgia':'21px Georgia';
-    ctx.fillText(`Masques ${stats.masks}/7    •    Éveils ${stats.upgrades}/7    •    Gardiens ${stats.bosses}/6    •    Coffres ${stats.chests}/11    •    Souvenirs ${stats.memories}/5    •    Fin ${stats.ending}/1`,W/2,606,1130);
+    this.atlasDetails(stats).forEach(([name,n,total],i)=>{
+      const x=56+i*195,done=n===total;
+      ctx.fillStyle=done?'#173438':'#292131';ctx.fillRect(x,565,188,72);
+      ctx.textAlign='center';ctx.font=large?'bold 23px Georgia':'bold 19px Georgia';
+      ctx.fillStyle='#ffedcd';ctx.fillText(name,x+94,590,179);
+      ctx.font=large?'23px Georgia':'19px Georgia';ctx.fillStyle=done?'#a1ebcf':'#eec888';
+      ctx.fillText(n+'/'+total+'   ·   '+this.completion(n,total),x+94,622,176);
+      ctx.fillRect(x,634,188*n/total,3);
+    });
     ctx.textAlign='left';ctx.fillStyle='#ddd0c2';ctx.font=large?'24px Georgia':'19px Georgia';
     ctx.fillText('◆   Vous êtes ici      '+this.getObjective(),58,676,795);
     ctx.textAlign='right';ctx.fillStyle='#f0c983';ctx.fillText(input.touchCapable?'Fermer l’atlas   ×':'↑ ↓  Explorer     '+input.label('map')+' / Échap  Fermer',1215,676);
     ctx.restore();
   }
   nodeUnlocked(id){if(id==='hub'||id==='city')return true;if(id==='forest')return!!this.state.flags.boss_city;if(id==='marsh')return!!this.state.flags.boss_forest;if(id==='forge')return!!this.state.flags.boss_marsh;if(id==='archives')return!!this.state.flags.boss_forge;if(id==='palace')return !!this.state.flags.boss_archives&&this.player.sigils.length>=5;return false;}
-  renderGuardianHUD(touch) {
+  renderGuardianHUD(touch,cue) {
     const e=this.bossActive, {forms,tells,color}=e.guardian;
     const large=input.largeText;
     const w=touch?574:394, x=(W-w)/2+(touch?0:38);
@@ -7988,6 +8852,7 @@ class Game {
     const hint=tell?tells[e.form-1]:e.arena.summary();
     ctx.fillStyle=color;ctx.font='bold '+hintSize+'px Georgia';
     ctx.fillText(hint,x+w/2,y+titleSize+hintSize+30,w-12);
+    if(cue)this.dangerStrip(cue,x-10,touch&&bottom?y-41:y+titleSize+hintSize+39,w+20,touch);
     ctx.restore();
   }
   renderBossIntro(){

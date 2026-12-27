@@ -115,10 +115,11 @@ test('Talents · Éclipse, données incohérentes et erreur de stockage',()=>{
 
 test('Talents · l’Anonyme gagne en portée, en vitesse et en récupération',()=>{
   let hit;
-  const g=branch('anonyme',0,{setTimeout:f=>f()}),p=g.player;
+  const g=branch('anonyme',0),p=g.player;
   g.melee=(...args)=>{hit=args;};
   p.attack();near(p.attackCD,.24);near(hit[3],43);
-  p.power();near(hit[3],63);near(hit[4],1.9);
+  p.power();p.update(.08);near(hit[3],43);
+  p.update(.01);near(hit[3],63);near(hit[4],1.9);
   const h=branch('anonyme',1),q=h.player;
   q.stability=10;q.update(.5);near(q.stability,23);
   q.attackCD=q.powerCD=2;q.startDash();near(q.dodgeWindow,.17);

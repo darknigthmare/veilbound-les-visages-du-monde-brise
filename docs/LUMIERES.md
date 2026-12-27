@@ -1,5 +1,7 @@
 # Lumières de Velmora · Rendu 1.7.0
 
+La [révision 1.8.0](GESTES.md) ajoute des normales de surface, de la rugosité, un halo sélectif et des reflets. Cette page détaille les huit effets qui leur servent de base.
+
 Dans **Commandes → Lecture → Éclairage de Velmora**, ouvrez le sélecteur au clavier, à la souris ou au toucher. Sur la manette, placez le focus sur le réglage puis appuyez sur A pour passer au mode suivant. Reprenez la partie pour observer le résultat. Le réglage local `veilbound_lighting_v1` est indépendant des sauvegardes de campagne et d’Éclipse.
 
 | Mode | Décor | Carte d’ombre | Lumière atmosphérique |

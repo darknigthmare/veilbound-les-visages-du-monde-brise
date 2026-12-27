@@ -1,6 +1,6 @@
-# VEILBOUND · Suivi du développement 1.7.0 · Lumières de Velmora
+# VEILBOUND · Suivi du développement 1.8.0 · Les Sept Gestes
 
-**36 critères sur 40 sont couverts, soit 90 %.** Les quatre points encore ouverts concernent l’apprentissage des gestes, la lecture des dangers sans son, la reconnaissance des dons à l’oreille et les essais sur appareils physiques. Les cinq nouveautés de la 1.6.0 enrichissent le jeu sans modifier les critères ni le total de l’Atlas.
+**38 critères sur 40 sont couverts, soit 95 %.** Les deux points partiels concernent l’identification des dons par des joueurs à l’aveugle et la campagne sur matériel réel. Le parcours de répétition et les alertes muettes ajoutent cinq points de couverture depuis la 1.7.0.
 
 Deux mesures coexistent. Ce document suit **le développement** au regard des neuf sections de la [bible du jeu](BIBLE_JEU.md). L’Atlas de Velmora suit **une sauvegarde** sur 37 étapes. Finir l’histoire, compléter sa collection et terminer le développement répondent à trois questions différentes.
 
@@ -14,14 +14,14 @@ La couverture stricte vaut **100 × critères livrés / critères du périmètre
 |---|---:|---:|---:|---:|---:|
 | 1 · Périmètre | 2 | 0 | 0 | 2 | 100 % |
 | 2 · Piliers | 4 | 0 | 0 | 4 | 100 % |
-| 3 · Boucle d’aventure | 3 | 1 | 0 | 4 | 75 % |
+| 3 · Boucle d’aventure | 4 | 0 | 0 | 4 | 100 % |
 | 4 · Formes et règles | 4 | 0 | 0 | 4 | 100 % |
 | 5 · Monde, progression et récit | 5 | 0 | 0 | 5 | 100 % |
-| 6 · Combat et zones | 3 | 1 | 0 | 4 | 75 % |
+| 6 · Combat et zones | 4 | 0 | 0 | 4 | 100 % |
 | 7 · Images, son et interface | 7 | 1 | 0 | 8 | 87,5 % |
 | 8 · Contrôles et persistance | 6 | 0 | 0 | 6 | 100 % |
 | 9 · Production et validation | 2 | 1 | 0 | 3 | 66,7 % |
-| **Ensemble** | **36** | **4** | **0** | **40** | **90 %** |
+| **Ensemble** | **38** | **2** | **0** | **40** | **95 %** |
 
 ## Grille des 40 critères
 
@@ -38,7 +38,7 @@ Les noms de fonctions renvoient à [game.js](../game.js). Les preuves **Campagne
 | 3.1 | Présenter le conflit, donner le premier objectif et reprendre une introduction interrompue | Livré | `introSlides`, `finishIntro`, `getObjective`, Campagne. |
 | 3.2 | Franchir les portails dans l’ordre et retrouver l’Atelier | Livré | `buildHub`, `interact`, `openReturnPortal`, Campagne. |
 | 3.3 | Reporter les découvertes de la partie dans un atlas consultable | Livré | `atlasRegions`, `progress`, `openAtlas`, `selectRegion` et `syncAccessibility`. Décompte ci-dessous. |
-| 3.4 | Répéter en sécurité chaque geste avant une épreuve sous pression | Partiel | Après le Maréchal, la Contrebandière indique la herse du sud. `buildCity` et Campagne confirment l’ouverture après le coffre. Évaluer les six autres gestes avant le Palais. |
+| 3.4 | Répéter en sécurité chaque geste avant une épreuve sous pression | Livré | [Gestes](GESTES.md) ouvre un double des sept seuils. Traversées au clavier et au toucher émulé, puis rechargement à 7/7. [Tests d’isolement](../tests/practice.test.mjs). |
 | 4.1 | Acquérir les sept masques en plus de l’Anonyme | Livré | Six sanctuaires, Corneille à la première victoire. `unlockMask`, `bossDefeated`, Campagne. |
 | 4.2 | Réserver la porte, la herse, le vide, l’eau et la cloison aux bons états | Livré | `tileSolid`, `switchMask` et tests de la herse, du Spectre et des portes du Palais. |
 | 4.3 | Conserver la brèche et le pont réparé à la reprise | Livré | `breakNearby`, `repairNearby`, `applyWorldChanges` et test de la Forge. |
@@ -51,14 +51,14 @@ Les noms de fonctions renvoient à [game.js](../game.js). Les preuves **Campagne
 | 6.1 | Proposer neuf familles ordinaires et six comportements de gardiens | Livré | `ENEMY_STATS`, `updateBoss`, de `bossMarshal` à `bossConservator`. |
 | 6.2 | Limiter le combat des gardiens à leur arène | Livré | `playerInsideBossArena`, protection contre les dégâts à distance hors arène et test de sortie face au Maréchal. |
 | 6.3 | Borner les effets continus et les récompenses d’invocation | Livré | `applyControl`, `updatePuddles`, `enemyDefeated`, tests du poison et des gains uniques. |
-| 6.4 | Annoncer chaque attaque dangereuse et vérifier sa réponse sans son | Partiel | `drawThreats` montre charges, zones, tirs et salves. Les [tests de combat](../tests/combat.test.mjs) vérifient les délais et interruptions. Reste à valider sans son la lecture de chaque phase, notamment en pleine transformation. |
+| 6.4 | Annoncer chaque attaque dangereuse et vérifier sa réponse sans son | Livré | Axe, portée, durée et réponse restent visibles pendant la métamorphose. Contrôle muet de 18 phases préparées avec esquive dans Chromium sur deux formats. [Tests d’impact](../tests/signals.test.mjs). |
 | 7.1 | Donner une silhouette et un visage aux huit formes | Livré | [Corps](../assets/actors.webp) et [masques](../assets/masks.webp). |
 | 7.2 | Fournir des planches pour adversaires, personnages, objets et reliques | Livré | [Rencontres](../assets/foes.webp), [objets et personnages](../assets/items.webp), [reliques](../assets/relics.webp). |
 | 7.3 | Distinguer visuellement les lieux, les sols et les murs | Livré | [Panoramas](../assets/world.webp), [sols](../assets/floors.webp), [murs](../assets/walls.webp) et `THEMES`. |
 | 7.4 | Illustrer le titre, les quatre temps du prologue et les trois dénouements | Livré | [Titre](../assets/dusk.webp), [prologue](../assets/cinema.webp), [conclusions](../assets/ends.webp). |
 | 7.5 | Afficher vie, stabilité, objectif et état du son | Livré | `renderHUD`, `renderTitle`, `AudioEngine.toggle` et interface textuelle. |
 | 7.6 | Reconnaître la forme par sa gestuelle dans toutes les directions | Livré | `Player.motionPose` dirige la marche, la frappe, la ruée et le changement de masque. [Tests des 64 combinaisons](../tests/animation.test.mjs), 216 poses effectivement parcourues. |
-| 7.7 | Identifier chacun des huit visages par le seul timbre de son don | Partiel | `spendPower` appelle `AudioEngine.gift` avec huit réglages distincts de synthèse. Vérifier leur reconnaissance à l’aveugle, seuls puis en combat. |
+| 7.7 | Identifier chacun des huit visages par le seul timbre de son don | Partiel | [Oreille](GESTES.md) propose deux séries de huit dons. Deux tirages par ambiance reconnus par des assistants audio. Il manque des écoutes humaines en aveugle sur des haut-parleurs différents. |
 | 7.8 | Donner une ambiance sonore propre aux sept lieux | Livré | `AudioEngine.updateAmbience` module souffle et accents selon le lieu. Le danger réduit le niveau à 22 %. [Tests audio](../tests/ambience.test.mjs) sur sept lieux, transitions, silence et reprises. |
 | 8.1 | Piloter déplacement, combat et changement de masque au clavier et à la manette | Livré | `axis`, `pollGamepad`, `actionPressed` et `handleMaskInput`. Validation physique distincte en 9.3. |
 | 8.2 | Prévoir les commandes tactiles en paysage et une consigne en portrait | Livré | [Boutons](../index.html), [styles](../styles.css), `setupTouch` et Mobile. |
@@ -118,11 +118,11 @@ Le contrôle de distribution vérifie l’intégrité des fichiers et la fidéli
 
 ## Priorités suivantes
 
-1. **P0 · Éprouver le parcours sans assistance** sur téléphone physique et manette. Consigner appareil, système, navigateur, réglages, dernière étape réussie et défaut reproductible. Vérifier en priorité la herse, le pont et la reprise avant le choix.
-2. **P1 · Vérifier l’apprentissage des sept gestes.** Observer si le joueur retrouve au Palais la ruée apprise dans la Cité. Pour les six autres seuils, relever l’endroit du premier essai, le coût d’une erreur et la possibilité de retenter le geste sans menace.
-3. **P1 · Rendre le combat lisible sans son.** Les captures de la Biche superposent la transformation à une charge ou une salve et à une zone d’impact. Faire jouer ces séquences sans son avec les six gardiens et ajuster les avertissements.
-4. **P1 · Évaluer la navigation au lecteur d’écran.** Demander à une personne de trouver le prochain chantier, de revenir au refuge et de réattribuer une touche sans regarder la carte.
-5. **P2 · Éprouver les timbres.** Comparer les huit sons de dons à l’aveugle avec et sans les ambiances. Vérifier si une alerte est reconnue en même temps.
+1. Faire jouer la campagne sans raccourci sur un téléphone Android, un iPhone et un ordinateur avec manette. Noter les reprises, les gestes manqués et les entrées simultanées.
+2. Tester les deux séries d’Oreille avec des joueurs sans indications visuelles, au casque et en mono. Relever les paires confondues et les alertes manquées.
+3. Observer en combat muet la compréhension des trois phases de chaque gardien. Recueillir le premier mouvement du joueur face à deux menaces.
+4. Évaluer les réglages, l’Atlas et la réattribution d’une touche au lecteur d’écran.
+5. Mesurer la mémoire et le temps d’image sur des appareils modestes après plusieurs voyages et changements d’orientation.
 
 ### Extensions hors décompte
 
@@ -157,6 +157,10 @@ Les tournées, talents, serments et couronnes sont facultatifs. Une partie à 37
 ### Lumières de Velmora · 1.7.0
 
 Les [huit effets de rendu](LUMIERES.md) enrichissent les sept régions. Les tests de la passe graphique et des gerbes s’ajoutent aux contrôles de la campagne. Les épreuves de lecture sans son et les vérifications sur appareils physiques restent ouvertes. Le passage sur WebGL 2 laisse donc la couverture à **36/40**. Aucune étape de l’Atlas et aucun compteur facultatif ne changent.
+
+### Les Sept Gestes · 1.8.0
+
+Le joueur retrouve les pourcentages de **sa partie** dans l’Atlas et la pause. Pour chaque famille, le compteur divise les objectifs accomplis par le nombre d’objectifs du groupe. L’Atlas additionne les 37 étapes avant de calculer son taux global. L’entraînement des sept gestes et les deux meilleurs scores d’Oreille sur huit restent indépendants. Une sauvegarde ancienne conserve ses acquis et commence sans répétitions validées.
 
 ### Mise à jour du suivi
 

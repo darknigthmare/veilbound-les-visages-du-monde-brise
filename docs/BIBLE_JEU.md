@@ -1,6 +1,6 @@
 # VEILBOUND — Les Visages du Monde Brisé · Bible du jeu
 
-Édition 1.7.0 · Lumières de Velmora · Texte initial du 13 décembre 2026, révisé à partir du moteur de jeu.
+Édition 1.8.0 · Les Sept Gestes · Texte initial du 13 décembre 2026, révisé à partir du moteur de jeu.
 
 [Avancement du développement et critères de validation](PROGRESSION.md) · [Velmora, le jour où la cloche a menti](VELMORA.md) · [Commandes et installation](../README.md)
 
@@ -48,6 +48,8 @@ La porte et les terrains ordinaires reconnaissent le visage porté. La herse exi
 Quand la stabilité atteint zéro sous un masque, l’Anonyme revient. La transformation reste bloquée pendant 3,5 secondes. Un changement volontaire qui mettrait le corps dans un obstacle est refusé. Si la rupture ou la fin d’une phase rend le sol impraticable, `checkFooting` recherche un appui sûr. Le joueur conserve ses masques.
 
 ### Apprendre un geste à sa manière
+
+La mémoire du Palais peut être visitée hors du temps. Le voyageur y envoie un double, franchit un obstacle avec l’un de ses visages puis revient exactement où il se trouvait. Dans [Les Sept Gestes](GESTES.md), chaque répétition donne un seul objectif, un conseil et la possibilité de reprendre. Le Garde-Cloche peut même apprendre la lenteur avant de connaître sa pleine force. L’Atelier ne distribue ni points de talent ni récompenses pour ces répétitions. La campagne et chaque Éclipse gardent leur propre carnet.
 
 Le masque donne immédiatement la capacité nécessaire au passage. Les [talents](TALENTS.md) permettent ensuite de l’adapter. L’Anonyme et les sept masques ont chacun deux voies de trois rangs. Acquérir le visage, réussir son don, déclencher un duo en frappant sous ce visage et réussir une esquive parfaite donnent chacun un point. Avec ses quatre points, le joueur peut atteindre les rangs III et I ou les deux rangs II. Il récupère gratuitement les points en retirant le dernier rang de chaque voie.
 
@@ -159,6 +161,8 @@ Le Palais reprend les sept gestes, dans l’ordre suivant. Présenter le Garde �
 
 Les neuf familles d’ennemis ordinaires ont des portées et cadences distinctes. Les créatures invoquées ne paient aucun éclat. Un ennemi placé sur la carte en verse à sa première défaite. Le sommeil et le gel d’un gardien sont limités par une résistance temporaire. Le joueur doit donc savoir esquiver entre deux contrôles.
 
+Une attaque de mêlée ordinaire dessine sa zone 380 ms avant l’impact, celle d’un gardien 460 ms avant. Quitter cette zone suffit à éviter le coup. Un gel qui interrompt le geste retire le signal. Une alerte de projectile suit seulement un tir ennemi qui menace la position actuelle du voyageur avec une trajectoire dégagée. Les attaques de zone conservent leurs propres cercles quand le bandeau donne priorité à un risque plus immédiat.
+
 La visée se verrouille avant le départ du coup. Les projectiles simples laissent 360 ms, les salves 420 ms. Le premier coup évité dans les 120 premières millisecondes d’une esquive (170 avec le talent Pas léger de l’Anonyme) rapporte jusqu’à 12 de stabilité et réduit de moitié le délai d’esquive restant. Un sol dangereux ou une invulnérabilité préexistante ne rapporte rien. La frappe suivante peut être préparée 140 ms avant la fin d’une récupération. L’ouverture d’un menu efface cette intention.
 
 ### Ce que perd un gardien
@@ -195,6 +199,10 @@ La direction de la lumière et la longueur des ombres suivent le cadran. Le jour
 Le journal associe à chaque souvenir une des [cinq peintures](../assets/journal.webp), de la corde du Guetteur au livre du Prince. Chaque tableau montre un geste. Le texte en donne le contexte et le témoignage facultatif en révèle une conséquence. Les [468 éléments répartis sur 34 fichiers WebP](PROGRESSION.md#inventaire-artistique) comprennent ces cinq scènes et les 216 poses.
 
 Le moteur Web Audio synthétise les pas, attaques, impacts, dons et signaux d’interface. L’ambiance sonore évolue selon la région. Dans la Cité, le carillon résonne quand le Garde sonne et le billet de la Corneille produit un froissement. Le dialogue décrit les deux gestes même si le son est coupé. Chaque don possède un timbre propre, obtenu en combinant une onde et un bruit filtré. La reconnaissance des huit sons à l’aveugle reste à tester. Le choix de couper le son est local et persistant. L’[inventaire](ILLUSTRATIONS.md) précise comment les poses forment les animations.
+
+### Lire et entendre les dons
+
+La matière d’un visage annonce sa fonction. Le Garde fait sonner le métal et ferme un anneau. L’Horloger interrompt le mouvement en trois crans. Le Crapaud soulève trois bulles tandis que le Spectre aspire le souffle qui l’entoure. La trace du don, sa durée et son prix donnent la même information avec le son coupé. Avec le mouvement réduit, les repères statiques et les délais restent prioritaires. Le jeu d’écoute décrit dans [Les Sept Gestes](GESTES.md) permet de retrouver les huit signatures.
 
 ## 8. Contrôles et persistance
 

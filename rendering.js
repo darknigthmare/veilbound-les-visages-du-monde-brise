@@ -193,6 +193,65 @@ void main(){
   field=vec4(visible,clamp(shafts*(.84+.085*phaseM),0.,1.),opacity*phaseR,opacity*min(3.,phaseM)*lit);
 }`;
 
+// Une passe par atlas, au premier chargement. Le relief est estimé d’après la
+// peinture. Les voisins du filtre de Sobel ne traversent jamais une autre case.
+const bakeFragment=`#version 300 es
+precision highp float;
+uniform sampler2D paint;
+out vec4 surface;
+float heightAt(ivec2 p,ivec2 lo,ivec2 hi){
+  return dot(texelFetch(paint,clamp(p,lo,hi),0).rgb,vec3(.2126,.7152,.0722));
+}
+void main(){
+  ivec2 p=ivec2(gl_FragCoord.xy),size=textureSize(paint,0)/ivec2(4,2);
+  ivec2 lo=p/size*size,hi=lo+size-1;
+  float a=heightAt(p+ivec2(-1,-1),lo,hi),b=heightAt(p+ivec2(0,-1),lo,hi);
+  float c=heightAt(p+ivec2(1,-1),lo,hi),d=heightAt(p+ivec2(-1,0),lo,hi);
+  float e=heightAt(p,lo,hi),f=heightAt(p+ivec2(1,0),lo,hi);
+  float g=heightAt(p+ivec2(-1,1),lo,hi),h=heightAt(p+ivec2(0,1),lo,hi);
+  float i=heightAt(p+ivec2(1,1),lo,hi);
+  vec2 slope=vec2(c+2.*f+i-a-2.*d-g,g+2.*h+i-a-2.*b-c);
+  vec3 n=normalize(vec3(-slope*.56,1.));
+  float grain=abs(e-.25*(b+d+f+h));
+  float roughness=clamp(.68-.52*e+min(.3,grain*3.+length(slope)*.07),.19,.94);
+  surface=vec4(n*.5+.5,roughness);
+}`;
+
+// Seules les sources magiques et les lampes alimentent le halo. Ce tampon
+// ne contient jamais les éclats de l’interface ni les indications de danger.
+const emissionVertex=`#version 300 es
+layout(location=0) in vec3 disk;
+layout(location=1) in vec3 energy;
+uniform vec4 view;
+out vec2 radius;
+out vec3 flux;
+void main(){
+  radius=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.;
+  flux=energy;
+  vec2 uv=(disk.xy+disk.z*radius-view.xy)/view.zw;
+  gl_Position=vec4(uv*2.-1.,0.,1.);
+}`;
+const emissionFragment=`#version 300 es
+precision highp float;
+in vec2 radius;
+in vec3 flux;
+out vec4 color;
+void main(){
+  float edge=max(0.,1.-dot(radius,radius));
+  color=vec4(flux*edge*edge,1.);
+}`;
+const blurFragment=`#version 300 es
+precision highp float;
+in vec2 uv;
+uniform vec2 stepUV;
+uniform sampler2D sourceMap;
+out vec4 color;
+void main(){
+  color=.227027*texture(sourceMap,uv);
+  color+=.316216*(texture(sourceMap,uv-1.384615*stepUV)+texture(sourceMap,uv+1.384615*stepUV));
+  color+=.070270*(texture(sourceMap,uv-3.230769*stepUV)+texture(sourceMap,uv+3.230769*stepUV));
+}`;
+
 // La couche peinte garde les gravures et l’occlusion de contact. L’atlas de couleur
 // et la grille des matériaux sont indépendants des ombres et du ciel dynamiques.
 const surfaceFragment=`#version 300 es
@@ -204,6 +263,10 @@ uniform sampler2D walls;
 uniform sampler2D detail;
 uniform sampler2D tiles;
 uniform sampler2D lightMap;
+uniform sampler2D groundNormals;
+uniform sampler2D wallNormals;
+uniform sampler2D bloom;
+uniform vec4 bloomView;
 uniform vec4 view;
 uniform vec2 castDir;
 uniform vec4 air;
@@ -220,10 +283,9 @@ vec3 film(vec3 x){
   vec3 curve=x*(2.51*x+.03)/(x*(2.43*x+.59)+.14);
   return sqrt(clamp(mix(curve,x/(x+.84),.30),0.,1.));
 }
-vec3 atlas(int id,bool stone,vec2 p){
+vec2 atlas(int id,vec2 p){
   vec2 cell=vec2(id%4,id/4);
-  vec2 coord=(cell+clamp(fract(p/160.),.003,.997))*vec2(.25,.5);
-  return stone?texture(walls,coord).rgb:texture(ground,coord).rgb;
+  return (cell+clamp(fract(p/160.),.003,.997))*vec2(.25,.5);
 }
 vec3 diffuseLeaf(vec2 t,vec4 field){
   // Diffusion latérale de l’éclairement incident entre fibres voisines.
@@ -241,12 +303,15 @@ void main(){
   float kind=texture(tiles,st).r;
   bool stone=kind>.9,water=kind>.45&&!stone;
   int id=water?7:region;
-  vec2 ripple=vec2(sin(p.y*.079+air.z*1.48),sin(p.x*.095+air.z*1.18));
-  vec3 paint=atlas(id,stone,p+(water?ripple*1.48:vec2(0.)));
+  vec2 ripple=water?sin(p.yx*vec2(.079,.095)+air.z*vec2(1.48,1.18)):vec2(0.);
+  vec2 coord=atlas(id,p+ripple*1.48);
+  vec3 paint=stone?texture(walls,coord).rgb:texture(ground,coord).rgb;
+  vec4 relief=stone?texture(wallNormals,coord):texture(groundNormals,coord);
   vec3 albedo=linearRGB(paint);
   vec3 base=linearRGB(texture(detail,st).rgb);
   vec4 light=texture(lightMap,uv);
-  vec3 normal=normalize(vec3(-dFdx(paint.g)*3.3,-dFdy(paint.g)*3.3,1.));
+  vec3 normal=normalize(relief.rgb*2.-1.+vec3(ripple*vec2(.11,.16),0.));
+  float rough=relief.a*(water?.39:1.-.22*wet);
   vec3 sunDir=normalize(vec3(-castDir,1.));
   float strength=air.w;
   float warm=keyLight.w;
@@ -264,18 +329,32 @@ void main(){
   float diffuse=max(0.,dot(normal,sunDir));
   float ndh=max(0.,dot(normal,normalize(sunDir+vec3(0,0,1))));
   vec3 room=water?albedo:mix(base,albedo,stone?.30:.23);
-  float distanceToHero=length(p-keyLight.xy);
-  float lantern=exp(-distanceToHero*distanceToHero*.000060)*keyLight.z;
-  float reflected=pow(ndh,water?42.:19.)*(water?.085:stone?.016:.006);
-  vec3 local=vec3(1.23,.81,.39)*lantern;
+  vec2 delta=keyLight.xy-p;
+  float lantern=exp(-dot(delta,delta)*.000060)*keyLight.z;
+  float reflected=pow(ndh,mix(90.,6.,sqrt(rough)))*(1.56-rough)*(water?.064:stone?.017:.007);
+  vec3 local=vec3(1.23,.81,.39)*lantern*(.45+.65*max(0.,dot(normal,normalize(vec3(delta,65.)))));
   vec3 illumination=ambient*(.52+.30*strength)+sun*direct*(.44+.92*strength)*(.42+.75*diffuse)+local;
   vec3 hdr=room*illumination+sun*reflected*vis;
+  float reduce=mix(1.,.5,danger);
+  vec2 glowUV=(p-bloomView.xy)/bloomView.zw;
+  hdr+=texture(bloom,glowUV).rgb*(.108-.033*rough)*reduce;
   if(water){
     float caustic=pow(max(0.,1.-abs(ripple.x+ripple.y)),9.);
     hdr+=vec3(.03,.17,.19)*caustic*(.4+.6*vis);
+    // Reflet du ciel à incidence rasante. Les sources colorées s’étirent vers
+    // la caméra et se brisent sur la normale locale, y compris au bord de l’eau.
+    vec3 eye=vec3(0.,.8,.6);
+    vec3 reflectedDir=reflect(-eye,normal);
+    float incidence=1.-clamp(dot(normal,eye),0.,1.);
+    float fresnel=.026+.44*pow(incidence,5.);
+    vec3 sky=mix(sun*.48,ambient*.58,clamp(reflectedDir.z,0.,1.));
+    sky*=.28+.57*strength+.15*vis;
+    vec2 offset=normal.xy*vec2(25.,15.)+vec2(0.,-33.);
+    vec3 streak=texture(bloom,glowUV+offset/bloomView.zw).rgb;
+    streak+=.52*texture(bloom,glowUV+1.8*offset/bloomView.zw).rgb;
+    hdr=mix(hdr,sky,fresnel)+streak*(.13+.16*incidence)*(1.-rough)*reduce;
   }
   vec3 haze=mix(vec3(.28,.42,.76),tint,.50);
-  float reduce=mix(1.,.5,danger);
   vec3 airmass=(haze*vec3(.33,.56,1.)*light.b*.21+sun*light.a*.048)*reduce*(.41+.59*strength);
   float rayWeight=(.024+.161*strength)*(.14+.86*(1.-uv.y))*reduce;
   // Les gouttes au sol réfléchissent la source la plus proche sous une averse.
@@ -349,6 +428,35 @@ function describe(map,scene){
   return {cells,mutable,fixed:new Float32Array(fixed)};
 }
 
+// Une ligne par source visible. En cas de rafale le héros et les interactions
+// gardent la priorité. Les tirs hostiles conservent leurs propres télégraphes.
+function emitters(game,accent,rows,x,y,w,h){
+  let at=0;
+  const add=(cx,cy,r,color,strength)=>{
+    if(at+6>rows.length||cx+r<x||cy+r<y||cx-r>x+w||cy-r>y+h)return;
+    const rgb=parseInt(color.slice(1),16);
+    rows[at++]=cx;rows[at++]=cy;rows[at++]=r;
+    // Couleur sRGB de la source vers lumière linéaire.
+    const power=strength/(255*255);
+    rows[at++]=(rgb>>16)**2*power;
+    rows[at++]=(rgb>>8&255)**2*power;
+    rows[at++]=(rgb&255)**2*power;
+  };
+  const p=game.player;
+  const pulse=game.reducedMotion?0:Math.max(0,1-p.lastPower/.55,p.transformFlash/p.ritualLength,p.dashTimer>0?.48:0);
+  add(p.x,p.y-10,46+42*pulse,accent,.54+1.15*pulse);
+  for(const e of game.map.entities){
+    if(e.type==='portal'&&game.nodeUnlocked(e.target))add(e.x,e.y-18,62,e.color||'#e3c88a',.91);
+    if(e.type==='shrine')add(e.x,e.y-24,46,'#ffdea4',.49);
+    if(e.type==='pickup'&&!game.state.collected[e.id])add(e.x,e.y-4,27,'#ffbf74',.65);
+  }
+  for(const s of game.projectiles){
+    if(!s.remove&&s.owner==='player')add(s.x,s.y,18+s.r*1.6,s.color==='#fff'?'#ffffff':s.color,.76);
+  }
+  for(const l of game.scene.lights)add(l.x,l.y,Math.min(48,.4*l.r),l.color,.31);
+  return at/6;
+}
+
 class LightPass {
   constructor(touch){
     this.mode='auto';this.touch=touch;
@@ -416,6 +524,18 @@ class LightPass {
     // FBO orienté comme les données monde. Seule la composition finale retourne la verticale.
     this.haze=compile(gl,fullScreen(),atmosphere);
     this.material=compile(gl,fullScreen(true),surfaceFragment);
+    this.bake=compile(gl,fullScreen(),bakeFragment);
+    this.emission=compile(gl,emissionVertex,emissionFragment);
+    this.blur=compile(gl,fullScreen(),blurFragment);
+    this.emissionVA=gl.createVertexArray();
+    gl.bindVertexArray(this.emissionVA);
+    this.emitBuffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,this.emitBuffer);
+    this.sources=new Float32Array(6*64);gl.bufferData(gl.ARRAY_BUFFER,this.sources.byteLength,gl.DYNAMIC_DRAW);
+    for(let i=0;i<2;i++){
+      gl.enableVertexAttribArray(i);
+      gl.vertexAttribPointer(i,3,gl.FLOAT,false,24,i*12);
+      gl.vertexAttribDivisor(i,1);
+    }
     this.shadowVA=gl.createVertexArray();
     gl.bindVertexArray(this.shadowVA);
     this.buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,this.buffer);
@@ -425,7 +545,7 @@ class LightPass {
       gl.vertexAttribDivisor(i,1);
     }
     gl.bindVertexArray(null);
-    this.images=Array.from({length:6},(_,unit)=>{
+    this.images=Array.from({length:10},(_,unit)=>{
       const texture=gl.createTexture();
       gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,texture);
       for(const param of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,param,gl.CLAMP_TO_EDGE);
@@ -433,21 +553,32 @@ class LightPass {
       return texture;
     });
     const target=gl.TEXTURE_2D;
+    gl.activeTexture(gl.TEXTURE5);
     gl.texParameteri(target,gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE);
     gl.texParameteri(target,gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL);
     this.depth=gl.createFramebuffer();this.fog=gl.createFramebuffer();
+    this.bloomTargets=[gl.createFramebuffer(),gl.createFramebuffer()];
     gl.useProgram(this.haze.program);gl.uniform1i(this.haze.u.depthMap,5);
     gl.useProgram(this.material.program);
     ['ground','walls','detail','tiles','lightMap'].forEach((name,unit)=>gl.uniform1i(this.material.u[name],unit));
+    ['groundNormals','wallNormals','bloom'].forEach((name,i)=>gl.uniform1i(this.material.u[name],6+i));
     gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
-    this.layout=null;this.scene=null;
+    this.layout=null;this.scene=null;this.baked=false;
     this.limit=gl.getParameter(gl.MAX_TEXTURE_SIZE);
     this.failure=null;this.frames=0;
     this.state='ready';this.refresh();
   }
+  target(fb,unit,w,h){
+    const gl=this.gl;
+    gl.activeTexture(gl.TEXTURE0+unit);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,this.images[unit],0);
+    if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Surface de lumière indisponible');
+  }
   resize(){
     const gl=this.gl,eco=this.level==='eco';
-    // Un seul tampon d’ombre et un seul tampon de lumière, réutilisés pour toutes les cartes.
+    // Les tampons de travail sont réutilisés au changement de carte.
     this.surface.width=eco?896:1280;this.surface.height=eco?504:720;
     this.depthSize=eco?512:1024;
     this.fieldW=eco?224:480;this.fieldH=eco?126:270;
@@ -458,11 +589,9 @@ class LightPass {
     gl.framebufferTexture2D(fb,gl.DEPTH_ATTACHMENT,t,this.images[5],0);
     gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
     if(gl.checkFramebufferStatus(fb)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Profondeur indisponible');
-    gl.activeTexture(gl.TEXTURE4);
-    gl.texImage2D(t,0,gl.RGBA8,this.fieldW,this.fieldH,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
-    gl.bindFramebuffer(fb,this.fog);
-    gl.framebufferTexture2D(fb,gl.COLOR_ATTACHMENT0,t,this.images[4],0);
-    if(gl.checkFramebufferStatus(fb)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Tampon atmosphérique indisponible');
+    this.target(this.fog,4,this.fieldW,this.fieldH);
+    this.glowW=eco?180:288;this.glowH=eco?110:176;
+    this.bloomTargets.forEach((f,i)=>this.target(f,8+i,this.glowW,this.glowH));
     gl.bindFramebuffer(fb,null);
     this.layout=this.level;this.checkDraw=true;
   }
@@ -470,10 +599,24 @@ class LightPass {
     const gl=this.gl,scene=game.scene,m=game.map;
     if(Math.max(scene.base.width,scene.base.height)>this.limit)throw Error('Carte trop grande pour ce GPU');
     const data=this.data=describe(m,scene);
-    [art.floors,art.walls,scene.base].forEach((image,i)=>{
-      gl.activeTexture(gl.TEXTURE0+i);
-      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
-    });
+    if(!this.baked){
+      const fb=gl.createFramebuffer();
+      gl.useProgram(this.bake.program);
+      try{
+        [art.floors,art.walls].forEach((image,i)=>{
+          const w=image.naturalWidth,h=image.naturalHeight;
+          gl.activeTexture(gl.TEXTURE0+i);
+          gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
+          this.target(fb,6+i,w,h);
+          gl.uniform1i(this.bake.u.paint,i);
+          gl.viewport(0,0,w,h);gl.drawArrays(gl.TRIANGLES,0,3);
+        });
+        if(gl.getError()!==gl.NO_ERROR)throw Error('Relief des atlas indisponible');
+        this.baked=true;
+      }finally{gl.deleteFramebuffer(fb);}
+    }
+    gl.activeTexture(gl.TEXTURE2);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,scene.base);
     gl.activeTexture(gl.TEXTURE3);
     gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,m.w,m.h,0,gl.RED,gl.UNSIGNED_BYTE,data.cells);
     gl.bindBuffer(gl.ARRAY_BUFFER,this.buffer);
@@ -502,7 +645,33 @@ class LightPass {
     gl.bufferSubData(gl.ARRAY_BUFFER,fixed.byteLength,a,fixed.length,n-fixed.length);
     return n/6;
   }
-  render(game,ctx,art,x,y,w,h){
+  glow(game,accent,x,y,w,h){
+    const gl=this.gl,[a,b]=this.bloomTargets;
+    this.sourceCount=emitters(game,accent,this.sources,x,y,w,h);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,a);
+    gl.viewport(0,0,this.glowW,this.glowH);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.useProgram(this.emission.program);
+    gl.uniform4f(this.emission.u.view,x,y,w,h);
+    gl.bindVertexArray(this.emissionVA);
+    gl.bindBuffer(gl.ARRAY_BUFFER,this.emitBuffer);
+    gl.bufferSubData(gl.ARRAY_BUFFER,0,this.sources,0,this.sourceCount*6);
+    gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,this.sourceCount);
+    gl.disable(gl.BLEND);gl.bindVertexArray(null);
+    // Filtre gaussien séparable. Une marge monde contient aussi les reflets
+    // provenant de sources hors champ, sans étirer la dernière ligne de pixels.
+    gl.useProgram(this.blur.program);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,b);
+    gl.uniform1i(this.blur.u.sourceMap,8);
+    gl.uniform2f(this.blur.u.stepUV,11/w,0);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,a);
+    gl.uniform1i(this.blur.u.sourceMap,9);
+    gl.uniform2f(this.blur.u.stepUV,0,11/h);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+  }
+  render(game,ctx,art,x,y,w,h,accent='#ffdea4'){
     if(this.level==='classic'||this.state==='lost'||this.state==='failed'||!game.scene)return false;
     try{
       if(this.state==='idle')this.init();
@@ -529,8 +698,10 @@ class LightPass {
       gl.bindVertexArray(null);gl.disable(gl.DEPTH_TEST);
       gl.bindFramebuffer(gl.FRAMEBUFFER,this.fog);gl.viewport(0,0,this.fieldW,this.fieldH);
       use(this.haze);gl.drawArrays(gl.TRIANGLES,0,3);
+      this.glow(game,accent,x-80,y-128,w+160,h+192);
       gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,this.surface.width,this.surface.height);
       const u=use(this.material);
+      gl.uniform4f(u.bloomView,x-80,y-128,w+160,h+192);
       gl.uniform2f(u.worldSize,this.scene.base.width,this.scene.base.height);
       gl.uniform1i(u.region,sky.region);gl.uniform3fv(u.tint,tones[sky.region]);
       gl.uniform1f(u.wet,sky.rain?1:0);
@@ -549,5 +720,5 @@ class LightPass {
     }
   }
 }
-window.VeilRender={LightPass,Spray,describe};
+window.VeilRender={LightPass,Spray,describe,emitters};
 })();
