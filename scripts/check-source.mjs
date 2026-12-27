@@ -40,6 +40,7 @@ expect(!/(?:src|href)=["']https?:\/\//i.test(html), 'Le runtime ne doit charger 
 
 try {
   new vm.Script(javascript, { filename: 'game.js' });
+  new vm.Script(read('rendering.js'), { filename: 'rendering.js' });
 } catch (error) {
   failures.push(`Syntaxe JavaScript invalide : ${error.message}`);
 }

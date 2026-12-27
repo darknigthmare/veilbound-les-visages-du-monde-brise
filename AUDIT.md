@@ -1,4 +1,4 @@
-# VEILBOUND 1.6.0 · Audit et validation
+# VEILBOUND 1.7.0 · Audit et validation
 
 L’audit commence au commit `d2918fb`. La reprise intègre la branche `main` jusqu’à `40a9539`, dont la bible déjà présente dans le dépôt. La base du moteur est restée identique entre ces deux révisions. La [grille de progression](docs/PROGRESSION.md) lie les livraisons à la bible et distingue le contenu disponible des pistes du [cahier d’auteur](docs/VELMORA.md).
 
@@ -160,6 +160,34 @@ La reprise locale et la branche distante `main` correspondaient à la 1.5.0 (`dd
 - Deux séries locales de 80 intervalles d’affichage par situation, à 1280 × 720. Atelier, Cité en combat, puis Cité avec mouvement réduit. Avec d’autres essais actifs, les moyennes étaient de 24, 29 et 16 images/s. La répétition isolée a donné 45, 50 et 48 images/s. La charge du poste influence ces mesures. Aucun seuil de performance sur téléphone ne peut en être déduit.
 
 Les positions, les dégâts et certains états tardifs ont été accélérés. La vérification ne constitue ni une partie humaine intégrale, ni une écoute exhaustive, ni un essai sur téléphone, manette ou lecteur d’écran physique. Les quatre points ouverts restent détaillés dans le [suivi de la bible](docs/PROGRESSION.md).
+
+## Lumières de Velmora · 1.7.0
+
+Base de jeu publiée `038e58d`, branche synchronisée jusqu’à `530f3fe`. L’audit initial a trouvé 193 tests au vert et un rendu Canvas 2D illustré. Les ombres dessinées, les voiles et les faisceaux ne tenaient pas compte d’une profondeur calculée depuis la lumière. Une seule image portait déjà une partie du modelé des matières. La [fiche de rendu](docs/LUMIERES.md) précise comment les huit techniques cohabitent avec ces illustrations.
+
+| Priorité | Risque | Intervention et contrôle |
+|---|---|---|
+| P0 | Une carte graphique incompatible pourrait bloquer une partie. | Rendu classique si WebGL 2 échoue. Partie jouable avec WebGL désactivé. Perte de contexte provoquée puis retour au rendu accéléré sans recharger la page. |
+| P0 | Le nouveau module pourrait manquer après installation ou dans le HTML téléchargé. | Construction du fichier autonome et de 45 fichiers publics. Reprise sans réseau après activation du cache `veilbound-shell-1.7.0` contenant 43 entrées. |
+| P1 | Des ombres fixes pouvaient subsister après un changement de décor. Les rayons risquaient de masquer les dangers. | Volumes mis à jour en jeu, regroupés en un appel instancié. Atténuation des effets pendant les attaques, annonces et portraits dessinés au premier plan. Tests sur les grilles, socles et ennemis. |
+| P1 | Une qualité unique aurait pénalisé les appareils les moins rapides. | Quatre choix indépendants des parties, adaptation par paliers, départ léger au toucher. Le mouvement réduit coupe les gerbes et fige les oscillations. |
+| P2 | Une ruée sur l’eau ou dans les feuilles avait peu de relief. | Cinq familles de particules avec gravité, vent et retombées. Limite de 96 éléments et générateur indépendant des tirages du jeu. |
+
+### Vérifications locales
+
+- `npm run build` et `npm run qa` ont réussi. **203 tests**, dont dix nouveaux contrôles de rendu et de particules. Le fichier autonome est synchronisé.
+- Chromium 153, 1 280 × 720. Contrôle de l’éclairage sur les sept régions, de 155 à 398 instances selon les scènes observées. Aucune erreur WebGL relevée. Comparaison de l’Atelier à l’aube, la nuit et en mode classique.
+- Clavier, reprise de l’introduction, miroir, Atlas, choix de masque, défaite, victoires à la Cité et au Palais, journal, éveil, trois épilogues et retour à l’Atelier. Rechargement hors ligne après le dernier épilogue.
+- HTML autonome ouvert sans accès réseau. Son et première voix, décodage des 34 planches, sept régions et huit visages. Changement de qualité, mouvement réduit et persistance après rechargement.
+- Chromium tactile 844 × 390, pointeur grossier. Démarrage en éclairage léger. Joystick, Atlas, pause, rotation, coupure du son, changements de masque, sauvegarde et reprise, défaite et fin sans masque.
+- Deux essais de 80 intervalles d’affichage par situation, après quinze images de préchauffage. Chaque case présente la première moyenne puis la deuxième. Chaque mode est imposé dans la même session en 1 280 × 720.
+
+| Scène | Détaillé | Léger | Classique |
+|---|---:|---:|---:|
+| Atelier | 36 puis 24 | 13 puis 40 | 17 puis 43 |
+| Cité en combat | 24 puis 38 | 33 puis 13 | 11 puis 15 |
+
+Ces moyennes en images par seconde varient avec la charge du poste et l’activité de la scène. Elles ne prédisent pas la fluidité sur téléphone. Certaines positions, les dégâts et des états de fin ont été accélérés. La vérification ne remplace ni une partie humaine complète ni les essais sur appareils physiques du [suivi de la bible](docs/PROGRESSION.md).
 
 ## Publication et reprise
 

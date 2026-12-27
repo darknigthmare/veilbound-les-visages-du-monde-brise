@@ -1,7 +1,7 @@
 VEILBOUND — Les Visages du Monde Brisé
 ======================================
 
-VERSION 1.6.0 — CAMPAGNE COMPLÈTE, MOBILE ET HORS LIGNE
+VERSION 1.7.0 — CAMPAGNE COMPLÈTE, MOBILE ET HORS LIGNE
 
 VERSION EN LIGNE
 https://veilbound-les-visages-du-monde-bris.vercel.app
@@ -13,6 +13,10 @@ LANCEMENT LE PLUS SIMPLE
 
 Vous pouvez également ouvrir « index.html » ou utiliser « LANCER_VEILBOUND.bat » sous Windows.
 Aucune installation, aucun compte, aucun moteur externe et aucune connexion Internet ne sont nécessaires.
+
+LUMIÈRES DE VELMORA
+Commandes puis Lecture permet de choisir l’éclairage automatique, détaillé, léger ou classique.
+La campagne et les gerbes de particules fonctionnent aussi en l’absence de WebGL 2.
 
 LES HEURES DE VELMORA
 Dans la pause, sélectionnez Heures pour attendre le début d’une tournée.
@@ -108,5 +112,5 @@ CONSEILS
 VALIDATION ET RECONSTRUCTION (DÉVELOPPEMENT)
 - Node.js 20 ou plus récent, sans dépendance npm.
 - « npm run qa » vérifie les sources, les contrats et la synchronisation du fichier autonome.
-- « npm run build » régénère VEILBOUND_JEU_COMPLET.html depuis index.html, styles.css et game.js avec les planches de assets/.
+- « npm run build » régénère VEILBOUND_JEU_COMPLET.html depuis index.html, styles.css, rendering.js et game.js avec les planches de assets/.
 - « npm start » lance le serveur local sur http://127.0.0.1:4173.

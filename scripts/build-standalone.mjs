@@ -24,14 +24,15 @@ function parseArguments(argv) {
 }
 
 async function readSources() {
-  const [html, css, javascript, art, voices] = await Promise.all([
+  const [html, css, javascript, art, voices, rendering] = await Promise.all([
     fs.readFile(path.join(PROJECT_ROOT, 'index.html'), 'utf8'),
     fs.readFile(path.join(PROJECT_ROOT, 'styles.css'), 'utf8'),
     fs.readFile(path.join(PROJECT_ROOT, 'game.js'), 'utf8'),
     embedArt(),
     fs.readFile(path.join(PROJECT_ROOT, 'assets/doublage.js'), 'utf8'),
+    fs.readFile(path.join(PROJECT_ROOT, 'rendering.js'), 'utf8'),
   ]);
-  return { html, css, javascript, art, voices };
+  return { html, css, javascript, art, voices, rendering };
 }
 
 async function publishFiles() {

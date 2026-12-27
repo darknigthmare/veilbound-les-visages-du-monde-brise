@@ -11,7 +11,7 @@ const W = canvas.width;
 const H = canvas.height;
 const TILE = 40;
 const TAU = Math.PI * 2;
-const GAME_VERSION = '1.6.0';
+const GAME_VERSION = '1.7.0';
 const SAVE_VERSION = 2;
 const SAVE_KEY = 'veilbound_save_v2';
 const SAVE_BACKUP_KEY = 'veilbound_save_v2_backup';
@@ -1792,7 +1792,10 @@ class Player {
         const next=this.gait+traveled/(this.mask==='colosse'?99:84);
         if(Math.floor(next*2)!==Math.floor(this.gait*2)){
           audio.cue('move');
-          if(!this.game.reducedMotion)this.game.spawnDust(this.x,this.y+13,2);
+          if(!this.game.reducedMotion){
+            if(this.game.spray)this.game.footstep(axis);
+            else this.game.spawnDust(this.x,this.y+13,2);
+          }
         }
         this.gait=next%1;
       }
@@ -1818,6 +1821,7 @@ class Player {
     this.dashDir = { ...this.facing };
     this.dashHit.clear();
     audio.cue('dash');
+    this.game.footstep(this.dashDir);
     this.game.spawnBurst(this.x, this.y, MASKS[this.mask].accent, 7, 120);
   }
   // Cinq angles peints. Les trois autres conservent le même appui au sol par symétrie.
@@ -2705,7 +2709,10 @@ class Enemy {
     if(!this.bossKind){ this.game.moveActor(this,kx*.025,ky*.025); }
     this.game.floatText(this.x,this.y-this.r-8,amount.toFixed(amount%1?1:0),'#fff0b0');
     this.game.spawnBurst(this.x,this.y,effect.shadow?'#8064aa':this.color,5,90);
-    if(!effect.silent)audio.cue('hit');
+    if(!effect.silent){
+      if(!this.game.reducedMotion)this.game.spray?.emit('spark',this.x,this.y-3,kx,ky);
+      audio.cue('hit');
+    }
     if(this.hp<=0)this.die();
   }
   die() {
@@ -3026,6 +3033,9 @@ class Game {
     this.autosaveElapsed = 0; this.lastAccessibilitySignature = '';
     this.reducedMotion = input.reducedMotion;
     this.voice=new StageVoice();
+    const render=window.VeilRender;
+    this.lighting=render?new render.LightPass(input.touchCapable):null;
+    this.spray=render?new render.Spray():null;this.lit=false;
     this.setupControls();
     // Les coordonnées d’entrée restent en 1280 × 720, même sur une dalle haute densité.
     const resize=()=>{
@@ -3055,7 +3065,9 @@ class Game {
     setTimeout(() => { loading.classList.add('hidden'); loading.setAttribute('aria-hidden','true'); }, 150);
   }
   loop(now) {
-    const raw = Math.min(.05, (now - this.last) / 1000 || .016);
+    const elapsed=(now-this.last)/1000;
+    if(this.mode==='playing'&&this.lit&&!document.hidden)this.lighting.budget(elapsed);
+    const raw = Math.min(.05,elapsed||.016);
     this.last = now; this.dt = raw; this.time += raw;
     input.pollGamepad();
     this.update(raw);
@@ -3247,6 +3259,7 @@ class Game {
     ctx.fillText(taken?'✓':'✧',0,-51);ctx.restore();
   }
   clearWorldFX() {
+    this.spray?.clear();
     this.projectiles.length = 0; this.puddles.length = 0; this.particles.length = 0; this.rings.length = 0;
     this.warnings.length = 0; this.lines.length = 0; this.floaters.length = 0; this.toasts.length = 0;
   }
@@ -3286,6 +3299,8 @@ class Game {
     this.player.lastDamage=99;
     this.player.trail.length=0;this.player.gait=0;this.player.transformFlash=0;
     this.player.strikeBuffer=0;this.player.dodgeWindow=0;this.scene=null;
+    this.sky=this.climate();
+    if(this.lighting)this.lighting.scene=null;
     this.safeGround={...this.map.spawn}; this.checkFooting();
     this.lastInteract=null; this.interactPrompt=''; this.maskWheel=false;
     if(this.map.bossArena&&this.state.flags['boss_'+id])this.openReturnPortal();
@@ -3497,6 +3512,8 @@ class Game {
     if(input.actionPressed('map')){this.openAtlas();return;}
     this.maskWheel = input.isDown(...input.keys.wheel);
     this.handleMaskInput();
+    if(this.reducedMotion)this.spray?.clear();
+    else this.spray?.update(dt,this.sky?.wind||0);
     this.player.update(dt);
     this.bossActive?.arena.update(dt);
     if(this.mode!=='playing')return;
@@ -4068,6 +4085,7 @@ class Game {
     });
     get('reduce-motion').addEventListener('click',()=>{
       input.reducedMotion=!input.reducedMotion;
+      if(input.reducedMotion)this.spray?.clear();
       save(input.reducedMotion?'Mouvement réduit.':'Mouvement standard.');
     });
     get('key-apply').addEventListener('click',()=>finish(picker.value));
@@ -4098,7 +4116,11 @@ class Game {
     if(!input.gpPressed.size)return;
     const list=[...this.settings.querySelectorAll('button,select')].filter(el=>el.getClientRects().length);
     const i=list.indexOf(document.activeElement);
-    if(input.gpPressed.has(0)){list[i]?.click();return;}
+    if(input.gpPressed.has(0)){
+      if(this.lighting&&list[i]===this.lighting.menu)this.lighting.nextMode();
+      else list[i]?.click();
+      return;
+    }
     const step=input.gpPressed.has(12)||input.gpPressed.has(14)?-1:input.gpPressed.has(13)||input.gpPressed.has(15)?1:0;
     if(step&&list.length)list[(i+step+list.length)%list.length].focus();
   }
@@ -4683,6 +4705,12 @@ class Game {
     for(const l of this.lines)l.life-=dt;this.lines=this.lines.filter(l=>l.life>0);
     for(const f of this.floaters){f.life-=dt;f.y-=dt*30;}this.floaters=this.floaters.filter(f=>f.life>0);
     for(const t of this.toasts)t.life-=dt;this.toasts=this.toasts.filter(t=>t.life>0);
+  }
+  footstep(axis){
+    if(!this.spray||this.reducedMotion||this.mode!=='playing'||!this.map)return;
+    const {x,y}=this.player,wet=this.tileAtWorld(x,y)==='~'||this.sky?.rain;
+    const kind=wet?'water':this.map.id==='forge'?'forge':this.map.id==='forest'?'leaf':'dust';
+    this.spray.emit(kind,x,y+12,axis.x,axis.y);
   }
   spawnBurst(x,y,color,count=12,speed=120){
     for(let i=0;i<count;i++){const a=Math.random()*TAU,s=speed*(.3+Math.random()*.7);this.particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.35+Math.random()*.45,max:.8,color,size:2+Math.random()*5,gravity:20});}
@@ -6072,7 +6100,7 @@ class Game {
     const opacity=danger?.46:1;
     ctx.save();
     // Nappes à distance variable. L’ombre se déplace plus lentement que les feuilles.
-    if(this.sky.haze||region===2||region===1||region===3){
+    if(!this.lit&&(this.sky.haze||region===2||region===1||region===3)){
       const mist=region===3;
       for(let i=0;i<5;i++){
         const x=wrap(i*384+t*(mist?24:11)-cx*.42,W+660)-330;
@@ -6165,10 +6193,13 @@ class Game {
     const z=this.zoom,w=W/z,h=H/z,x=this.camera.x,y=this.camera.y;
     const visible=o=>o.x>x-110&&o.x<x+w+110&&o.y>y-80&&o.y<y+h+(o.bossKind?285:165);
     ctx.save();
-    ctx.translate(Math.round(-x*z+(Math.random()*2-1)*shake),Math.round(-y*z+(Math.random()*2-1)*shake));
-    ctx.scale(z,z);this.prepareScene();this.drawTiles();
+    const dx=Math.round(-x*z+(Math.random()*2-1)*shake),dy=Math.round(-y*z+(Math.random()*2-1)*shake);
+    ctx.translate(dx,dy);ctx.scale(z,z);this.prepareScene();
+    // L’éclairage ne touche ni les textes, ni les silhouettes, ni les signaux de combat.
+    this.lit=this.lighting?.render(this,ctx,art,-dx/z,-dy/z,w,h)||false;
+    this.drawTiles();
     this.drawVista();
-    this.drawDaylight(visible);
+    if(!this.lit)this.drawDaylight(visible);
     this.drawReflections(visible);this.drawFoliage(visible);
     this.drawAftermath();
     if(this.map.id==='hub'){
@@ -6205,8 +6236,10 @@ class Game {
     for(const e of this.enemies)if(!e.dead&&visible(e))drawables.push({y:e.y,kind:'enemy',obj:e});
     drawables.push({y:this.player.y,kind:'player',obj:this.player});
     drawables.sort((a,b)=>a.y-b.y);
-    this.castShadow(this.player);
-    for(const enemy of this.enemies)if(!enemy.dead&&visible(enemy))this.castShadow(enemy);
+    if(!this.lit){
+      this.castShadow(this.player);
+      for(const enemy of this.enemies)if(!enemy.dead&&visible(enemy))this.castShadow(enemy);
+    }
     this.drawButtresses(this.bossActive?.arena);
     const inDuel=this.bossActive&&this.playerInsideBossArena();
     if(!inDuel)this.drawThreats();
@@ -6225,7 +6258,7 @@ class Game {
     this.renderHUD();
   }
   drawTiles(){
-    if(this.scene)ctx.drawImage(this.scene.base,0,0);
+    if(this.scene&&!this.lit)ctx.drawImage(this.scene.base,0,0);
     const t=THEMES[this.map.theme];
     const minX=Math.max(0,Math.floor(this.camera.x/TILE)-1),maxX=Math.min(this.map.w-1,Math.ceil((this.camera.x+W/this.zoom)/TILE)+1);
     const minY=Math.max(0,Math.floor(this.camera.y/TILE)-1),maxY=Math.min(this.map.h-1,Math.ceil((this.camera.y+H/this.zoom)/TILE)+1);
@@ -6282,7 +6315,7 @@ class Game {
     if(tile==='Q'){ctx.fillStyle='rgba(97,197,200,.45)';ctx.font='18px Georgia';ctx.textAlign='center';ctx.fillText('⌛',x+20,y+26);}
   }
   drawWaterTile(x,y,t,tx,ty){
-    if(!texture('floors',7,x,y)){ctx.fillStyle=t.water;ctx.fillRect(x,y,TILE,TILE);}
+    if(!this.lit&&!texture('floors',7,x,y)){ctx.fillStyle=t.water;ctx.fillRect(x,y,TILE,TILE);}
     const n=hash2(tx,ty);
     if(n>.91)paint('ornaments',7,x,y,38,38);
     if(n<.37){
@@ -7143,6 +7176,7 @@ class Game {
     }
   }
   drawWorldEffects(){
+    if(!this.reducedMotion)this.spray?.draw(ctx);
     for(const l of this.lines){ctx.save();ctx.globalAlpha=clamp(l.life/l.max,0,1)*.8;ctx.strokeStyle=l.color;ctx.lineWidth=4;ctx.setLineDash([12,8]);ctx.beginPath();ctx.moveTo(l.x1,l.y1);ctx.lineTo(l.x2,l.y2);ctx.stroke();ctx.restore();}
     for(const p of this.projectiles){ctx.save();ctx.translate(p.x,p.y);ctx.save();ctx.rotate(Math.atan2(p.vy,p.vx));ctx.globalAlpha=.63;ctx.fillStyle=p.color;ctx.beginPath();ctx.moveTo(-26,0);ctx.lineTo(0,-p.r);ctx.lineTo(0,p.r);ctx.fill();ctx.restore();ctx.fillStyle=p.color;ctx.shadowColor=p.color;ctx.shadowBlur=12;ctx.beginPath();ctx.arc(0,0,p.r,0,TAU);ctx.fill();ctx.fillStyle='#fff8e4';ctx.beginPath();ctx.arc(0,0,p.r*.48,0,TAU);ctx.fill();if(p.kind==='clock'){ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-p.r);ctx.stroke();}ctx.restore();}
     for(const r of this.rings){const q=1-r.life/r.max,rr=lerp(r.r,r.target,easeOut(q));ctx.save();ctx.globalAlpha=clamp(r.life/r.max,0,1)*.7;ctx.strokeStyle=r.color;ctx.fillStyle=r.color;ctx.lineWidth=3;ctx.beginPath();ctx.arc(r.x,r.y,rr,0,TAU);if(r.fill){ctx.globalAlpha*=.12;ctx.fill();ctx.globalAlpha*=5;};ctx.stroke();ctx.restore();}
@@ -7150,6 +7184,13 @@ class Game {
     for(const f of this.floaters){ctx.save();ctx.globalAlpha=clamp(f.life/f.max,0,1);ctx.textAlign='center';ctx.font='700 15px Georgia';ctx.fillStyle='rgba(0,0,0,.7)';ctx.fillText(f.text,f.x+1,f.y+1);ctx.fillStyle=f.color;ctx.fillText(f.text,f.x,f.y);ctx.restore();}
   }
   drawLighting(){
+    if(!this.lit)this.drawClassicLight();
+    this.drawWeather();
+    const g=ctx.createRadialGradient(W/2,H/2,175,W/2,H/2,745);
+    g.addColorStop(0,'#00000000');g.addColorStop(.64,'#09061821');g.addColorStop(1,'#050410a6');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+    if(this.flash>0&&!this.reducedMotion){ctx.fillStyle=`rgba(170,40,55,${this.flash*.55})`;ctx.fillRect(0,0,W,H);}
+  }
+  drawClassicLight(){
     const t=THEMES[this.map.theme],region=REGIONS.indexOf(this.map.id);
     const {wind,intensity,calm}=this.sky;
     ctx.save();ctx.globalAlpha=.32+intensity*.28;ctx.fillStyle=t.fog;ctx.fillRect(0,0,W,H);ctx.restore();
@@ -7164,10 +7205,6 @@ class Game {
       ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+95,0);ctx.lineTo(x+290+slant,560);ctx.lineTo(x+85+slant,560);ctx.fill();
     }
     ctx.restore();
-    this.drawWeather();
-    const g=ctx.createRadialGradient(W/2,H/2,175,W/2,H/2,745);
-    g.addColorStop(0,'#00000000');g.addColorStop(.64,'#09061821');g.addColorStop(1,'#050410a6');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
-    if(this.flash>0&&!this.reducedMotion){ctx.fillStyle=`rgba(170,40,55,${this.flash*.55})`;ctx.fillRect(0,0,W,H);}
   }
   panel(x,y,w,h,alpha=.82){ctx.fillStyle=`rgba(9,8,14,${alpha})`;roundedRect(ctx,x,y,w,h,10);ctx.fill();ctx.strokeStyle='rgba(232,199,124,.28)';ctx.lineWidth=1;ctx.stroke();}
   fade(x,y,w,h){

@@ -4,7 +4,7 @@
 
 ![L’Anonyme et le fil doré](assets/dusk.webp)
 
-**Édition 1.6.0 · Sauvegarde v2 avec migration v1**
+**Édition 1.7.0 · Sauvegarde v2 avec migration v1**
 
 La Cité ne laisse entrer que ses gardes. Les morts des Archives ne parlent qu’à leurs semblables. Votre visage a disparu, et c’est précisément ce qui vous permet d’en porter plusieurs. Recousez les cinq Sceaux de Velmora et décidez qui aura le droit de choisir son rôle.
 
@@ -19,6 +19,12 @@ Dans la pause, les compteurs sous le paysage suivent les découvertes facultativ
 Le fil doré de l’Atelier rejoint le prochain portail. Dans la Cité, retrouvez le livre du Guetteur et écoutez la Sentinelle en Garde-Cloche après la chute du Maréchal. La corde de la place et la porte au nord-ouest vous permettront de décider du sort du nom d’Éloi. Le choix reste inscrit dans le journal. Revenez après le Palais.
 
 Les huit portraits accompagnent les conversations. En pause, le panorama rappelle votre région et le compteur indique votre progression dans l’Atlas.
+
+## Lumières de Velmora · nouveautés de la 1.7.0
+
+Ouvrez **Commandes → Lecture → Éclairage de Velmora**. Le [rendu WebGL 2](docs/LUMIERES.md) suit la course du soleil et la brume sur les sept cartes. Comparez l’aube et la nuit près du miroir. Essayez l’esquive du Crapaud sur l’eau ou une frappe à la Forge pour voir les gerbes.
+
+Le mode automatique commence en qualité légère sur appareil tactile. Le rendu classique prend le relais quand WebGL 2 manque. Les sauvegardes restent compatibles. Les effets ne changent ni les règles de combat, ni les conditions des trois fins.
 
 ## Les Heures de Velmora · nouveautés de la 1.6.0
 
@@ -49,7 +55,7 @@ Retrouvez Lise dans l’Atelier et lisez l’ordre à gauche du métier en Garde
 
 - **Votre partie** se consulte dans l’Atlas avec M ou CARTE. Les 37 étapes comprennent sept masques, sept éveils, six gardiens, cinq souvenirs, onze coffres et une décision finale. Une seule des trois fins suffit. Les cinq témoignages restent facultatifs.
 - **Les Lendemains** ajoutent 21 gestes et sept refuges comptés à part. Les sept habitants, les itinéraires et les enseignes évoluent avec vos choix.
-- **Le développement** se mesure avec les [40 critères de la bible](docs/PROGRESSION.md). La version 1.6.0 en remplit 36 sur 40 (90 %). Quatre restent partiels. Les 468 images des 34 fichiers WebP comprennent 216 poses pour les huit formes.
+- **Le développement** se mesure avec les [40 critères de la bible](docs/PROGRESSION.md). La version 1.7.0 en remplit 36 sur 40 (90 %). Quatre restent partiels. Les 468 images des 34 fichiers WebP comprennent 216 poses pour les huit formes.
 
 ## Commandes
 
@@ -93,7 +99,7 @@ npm start
 
 Ouvrez ensuite [le serveur local](http://127.0.0.1:4173). La variable `VEILBOUND_PORT` permet de changer de port. Après une modification de ressource, changez la version du cache pour la publication. Pendant les essais, utilisez un nouveau profil ou un nouveau port et redémarrez le serveur après toute modification de la liste des fichiers publics.
 
-Les sources sont `index.html`, `styles.css`, `game.js`, `assets/`, `sw.js` et `manifest.webmanifest`. Le build produit `VEILBOUND_JEU_COMPLET.html` et `dist/`. Le répertoire publié ne contient que les fichiers du jeu. Vercel exécute la commande de build déclarée dans [vercel.json](vercel.json).
+Les sources sont `index.html`, `styles.css`, `game.js`, `rendering.js`, `assets/`, `sw.js` et `manifest.webmanifest`. Le build produit `VEILBOUND_JEU_COMPLET.html` et `dist/`. Le répertoire publié ne contient que les fichiers du jeu. Vercel exécute la commande de build déclarée dans [vercel.json](vercel.json).
 
 `npm run qa` vérifie les sources, lance les tests Node, puis compare le fichier autonome aux sources. La suite couvre aussi la campagne accélérée, les sauvegardes, les commandes tactiles, les fichiers publics et le cache. Les détails des essais et leurs limites figurent dans [AUDIT.md](AUDIT.md).
 

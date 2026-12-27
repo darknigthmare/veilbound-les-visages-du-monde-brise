@@ -1,6 +1,6 @@
 # VEILBOUND — Les Visages du Monde Brisé · Bible du jeu
 
-Édition 1.6.0 · Les Heures de Velmora · Texte initial du 13 décembre 2026, révisé à partir du moteur de jeu.
+Édition 1.7.0 · Lumières de Velmora · Texte initial du 13 décembre 2026, révisé à partir du moteur de jeu.
 
 [Avancement du développement et critères de validation](PROGRESSION.md) · [Velmora, le jour où la cloche a menti](VELMORA.md) · [Commandes et installation](../README.md)
 
@@ -183,6 +183,8 @@ La défaite ou une reprise avant la victoire renvoie au dernier point de couture
 ## 7. Direction visuelle, son et interface
 
 La direction historique proposée reprend les codes d’un théâtre gothique où les masques sont expressifs, les costumes identifiables et les lieux marqués par leur fonction. Le rendu actuel reste celui d’un jeu 2D. Une future version 3D serait un chantier distinct.
+
+**Lumières de Velmora.** Les ombres des objets donnent l’heure au sol. À la nuit, la lumière portée par l’Anonyme se détache dans le bleu des pierres. La Forêt laisse passer un filet de lumière verte sous les feuilles. Le Crapaud soulève une gerbe en entrant dans l’eau et les braises de la Forge rebondissent sur la dalle. Ces détails ne révèlent aucune zone secrète et ne changent aucune collision. Le [rendu des matières](LUMIERES.md) maintient les avertissements de combat devant le décor. Le mode classique doit donner accès aux mêmes itinéraires et aux mêmes fins.
 
 **Critères artistiques proposés.** Chaque forme doit se distinguer par sa silhouette et sa gestuelle. La stabilité doit rester lisible et les portes identitaires reconnaissables. Un effet de transformation doit laisser voir les projectiles.
 

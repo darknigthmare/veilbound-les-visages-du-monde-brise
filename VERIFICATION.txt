@@ -1,7 +1,7 @@
 Vérification historique de l’import initial
 ===========================================
 
-Pour la version 1.6.0, consulter AUDIT.md et docs/PROGRESSION.md.
+Pour la version 1.7.0, consulter AUDIT.md et docs/PROGRESSION.md.
 La suite de cette page décrit uniquement les contrôles historiques.
 
 - Analyse syntaxique JavaScript : réussie.

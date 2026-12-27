@@ -12,7 +12,7 @@ test('la version du jeu, le cache et le nom du manifeste restent synchronisés',
   const packageJson = JSON.parse(read('package.json'));
   const manifest = JSON.parse(read('manifest.webmanifest'));
   const serviceWorker = read('sw.js');
-  assert.equal(packageJson.version, '1.6.0');
+  assert.equal(packageJson.version, '1.7.0');
   assert.ok(read('game.js').includes(`'${packageJson.version}'`));
   assert.equal(manifest.name, 'VEILBOUND — Les Visages du Monde Brisé');
   assert.match(serviceWorker, new RegExp(`CACHE_VERSION\\s*=\\s*["']${packageJson.version.replaceAll('.', '\\.')}`));
@@ -25,7 +25,7 @@ test('le serveur local sert les fichiers publics avec les bons types et exclut l
   const root = `http://127.0.0.1:${server.address().port}/`;
   for (const [file, type] of [
     ['', 'text/html'], ['assets/title.webp', 'image/webp'], ['assets/icon-512.png', 'image/png'],
-    ['sw.js', 'text/javascript'], ['manifest.webmanifest', 'application/manifest+json'],
+    ['rendering.js', 'text/javascript'], ['sw.js', 'text/javascript'], ['manifest.webmanifest', 'application/manifest+json'],
   ]) {
     const response = await fetch(root + file, { method: 'HEAD' });
     assert.equal(response.status, 200);
@@ -40,7 +40,7 @@ test('le générateur intègre les WebP avant le jeu sans modifier les sources C
   const html = read('index.html');
   const css = read('styles.css');
   const javascript = read('game.js');
-  const standalone = assembleStandalone({ html, css, javascript, art: await embedArt(), voices: read("assets/doublage.js") });
+  const standalone = assembleStandalone({ html, css, javascript, art: await embedArt(), voices: read("assets/doublage.js"), rendering: read('rendering.js') });
 
   assert.doesNotMatch(standalone, /<link\b[^>]*href=["'](?:\.\/)?styles\.css["']/i);
   assert.doesNotMatch(standalone, /<script\b[^>]*src=["'](?:\.\/)?game\.js["']/i);
@@ -48,6 +48,8 @@ test('le générateur intègre les WebP avant le jeu sans modifier les sources C
   assert.doesNotMatch(standalone, /<script [^>]*src=/);
   assert.ok(standalone.includes(css));
   assert.ok(standalone.includes(javascript));
+  assert.ok(standalone.includes(read('rendering.js')));
+  assert.ok(standalone.indexOf(read('rendering.js')) < standalone.indexOf(javascript));
   assert.doesNotMatch(standalone, /<link\b[^>]*href=/i);
   const data = standalone.match(/<script>window\.VEILBOUND_ART=(\{[^<]+\});<\/script>/);
   assert.ok(data && data.index < standalone.indexOf(javascript));

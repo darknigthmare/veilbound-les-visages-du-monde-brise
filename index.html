@@ -58,6 +58,15 @@
         </div>
         <p id="voice-help">Les sous-titres restent visibles. Les scènes sont préenregistrées en français. Les répliques variables utilisent les voix locales de l’appareil.</p>
         <p>Les grands caractères agrandissent les récits, les choix et les aides. Le mouvement réduit atténue les secousses et affiche les répliques d’un seul coup.</p>
+        <h3>Éclairage de Velmora</h3>
+        <label for="graphics">Rendu des décors</label>
+        <select id="graphics" aria-describedby="graphics-info">
+          <option value="auto">Automatique</option>
+          <option value="fine">Lumière détaillée</option>
+          <option value="eco">Lumière légère</option>
+          <option value="classic">Classique · Canvas 2D</option>
+        </select>
+        <p id="graphics-info" role="status">Le mode automatique adapte les effets au navigateur.</p>
         <h3>Le théâtre des échos</h3>
         <p>Dans l’Atelier, examinez le livre lumineux sur le tapis, à gauche du miroir. De nouvelles scènes se dévoilent après les choix et les victoires.</p>
         <h3>Explorer Velmora</h3>
@@ -95,6 +104,7 @@
   </section>
   <noscript>VEILBOUND nécessite JavaScript pour fonctionner.</noscript>
   <script async src="assets/doublage.js"></script>
+  <script src="rendering.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

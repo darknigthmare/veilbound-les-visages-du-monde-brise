@@ -1,4 +1,4 @@
-# VEILBOUND · Suivi du développement 1.6.0 · Les Heures de Velmora
+# VEILBOUND · Suivi du développement 1.7.0 · Lumières de Velmora
 
 **36 critères sur 40 sont couverts, soit 90 %.** Les quatre points encore ouverts concernent l’apprentissage des gestes, la lecture des dangers sans son, la reconnaissance des dons à l’oreille et les essais sur appareils physiques. Les cinq nouveautés de la 1.6.0 enrichissent le jeu sans modifier les critères ni le total de l’Atlas.
 
@@ -153,6 +153,10 @@ Le contrôle de distribution vérifie l’intégrité des fichiers et la fidéli
 Dans **Pause → Heures**, `cityLedger()` affiche quatre compteurs indépendants. Les sept tournées, quatre serments et six couronnes comptent les objectifs terminés. Les 24 maîtrises comptent les trois épreuves supplémentaires de chacun des huit visages disponibles. Retirer un talent laisse la maîtrise acquise. Dans une Éclipse, le compteur retrouve les épreuves héritées à mesure que le joueur récupère les masques.
 
 Les tournées, talents, serments et couronnes sont facultatifs. Une partie à 37/37 conserve son résultat après la mise à jour. Pour comparer deux parties, indiquer également l’Éclipse et les objectifs annexes visés. Les points réattribuables ne mesurent pas la complétion d’une collection.
+
+### Lumières de Velmora · 1.7.0
+
+Les [huit effets de rendu](LUMIERES.md) enrichissent les sept régions. Les tests de la passe graphique et des gerbes s’ajoutent aux contrôles de la campagne. Les épreuves de lecture sans son et les vérifications sur appareils physiques restent ouvertes. Le passage sur WebGL 2 laisse donc la couverture à **36/40**. Aucune étape de l’Atlas et aucun compteur facultatif ne changent.
 
 ### Mise à jour du suivi
 

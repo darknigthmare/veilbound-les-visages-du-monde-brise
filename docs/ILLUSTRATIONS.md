@@ -1,6 +1,8 @@
-# Inventaire des images de Velmora · 1.6.0
+# Inventaire des images de Velmora · 1.7.0
 
-Le [catalogue de l’édition 1.6.0](PROGRESSION.md) compte **468 éléments dans 34 fichiers WebP**, dont **216 poses** des huit formes jouables. Aux 410 images de la 1.5.0 s’ajoutent 58 images pour les Heures, les habitants, les compagnons, les talents, les transformations des gardiens et l’automate articulé. Chaque case compte une fois, même si le moteur la retourne ou la réemploie. Les deux icônes PNG de l’application reprennent le masque de l’Anonyme et sont exclues de ce décompte.
+Le [catalogue de l’édition 1.7.0](PROGRESSION.md) compte **468 éléments dans 34 fichiers WebP**, dont **216 poses** des huit formes jouables. Aux 410 images de la 1.5.0 s’ajoutent 58 images pour les Heures, les habitants, les compagnons, les talents, les transformations des gardiens et l’automate articulé. Chaque case compte une fois, même si le moteur la retourne ou la réemploie. Les deux icônes PNG de l’application reprennent le masque de l’Anonyme et sont exclues de ce décompte.
+
+La 1.7.0 réutilise les atlas de couleur des sols et murs. Les surfaces GPU de profondeur, de lumière et de composition sont générées pendant le jeu. Le [rendu des décors](LUMIERES.md) ne change donc pas le nombre de sprites ou de planches.
 
 Les illustrations originales ont été générées avec ImageGen, puis assemblées et conditionnées en WebP. La grille de chaque fichier reprend `ART_GRID` dans [game.js](../game.js). Les colonnes précèdent les rangées. L’indice zéro désigne la case supérieure gauche. On avance vers la droite puis à la ligne suivante.
 

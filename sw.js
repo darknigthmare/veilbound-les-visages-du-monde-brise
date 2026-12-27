@@ -1,11 +1,12 @@
 'use strict';
 
-const CACHE_VERSION = '1.6.0';
+const CACHE_VERSION = '1.7.0';
 const CACHE_PREFIX = 'veilbound-shell-';
 const CACHE_NAME = `${CACHE_PREFIX}${CACHE_VERSION}`;
 const APP_SHELL = [
   './index.html',
   './styles.css',
+  './rendering.js',
   './game.js',
   './manifest.webmanifest',
   './assets/icon.svg',
