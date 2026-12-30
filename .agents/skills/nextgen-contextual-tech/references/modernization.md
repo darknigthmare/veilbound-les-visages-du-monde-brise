@@ -1,0 +1,2 @@
+# Modernization and obsolescence
+Inventory engine and SDK versions, deprecated APIs, unsupported dependencies, security advisories and platform constraints. Consult official migration guides and release notes; distinguish deprecated, unsupported, experimental and merely older. Older stable techniques can be optimal. Record evidence, alternatives, compatibility, migration cost, rollback and tests. Do not upgrade major dependencies or engines without approval. Prefer incremental replacement behind feature flags and verify asset, save and network compatibility.

@@ -1,0 +1,4 @@
+# Cross-project reuse
+Inspect only repositories and branches authorized by the user. Inventory module, source repository, commit, license, dependencies, engine version, integration surface, tests, and known limitations. Compare actual implementations rather than README claims.
+Prefer shared packages with versioned interfaces over copying source. Extract generic code only with authorization; retain project-specific art, lore and gameplay in consumers. For geospatial work evaluate Earth Centralisation; for fidelity-sensitive work coordinate with Fidelity Followers.
+Do not transfer secrets, private assets, credentials, or incompatible licenses. Record provenance and propose upstream improvements separately. Verify consumer builds and contract tests; never claim all repositories updated without evidence.

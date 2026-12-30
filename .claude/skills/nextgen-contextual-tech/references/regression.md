@@ -1,0 +1,2 @@
+# Regression guardian
+Before modifying a system, record baseline tests and representative captures. Define acceptance criteria for correctness, fidelity, frame time, memory, accessibility and platform fallbacks. Compare identical configurations; isolate nondeterministic effects. Use feature flags and reversible commits. Treat visual diffs as review leads, not automatic proof of defects. Reject improvements that violate gameplay or fidelity requirements. Record failed tests and unresolved regressions; never hide them.
