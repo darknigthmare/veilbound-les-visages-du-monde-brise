@@ -1,0 +1,16 @@
+{
+  "name": "agent-sprite-forge",
+  "url": "https://github.com/0x0funky/agent-sprite-forge.git",
+  "commit": "b04eff2879d7197150dc0cc62ced638d3f0ddeb8",
+  "license": "MIT",
+  "path": ".ai-tools/agent-sprite-forge/upstream",
+  "skills": [
+    "generate2dsprite",
+    "video2dsprite",
+    "generate2dmap",
+    "generate2dmedia",
+    "codeart2d"
+  ],
+  "activation": "manual, opt-in",
+  "automaticExecution": false
+}

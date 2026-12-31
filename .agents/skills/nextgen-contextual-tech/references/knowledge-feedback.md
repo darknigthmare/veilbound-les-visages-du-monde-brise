@@ -1,0 +1,2 @@
+# Knowledge feedback
+After a verified improvement, produce a reusable record: problem, project context, engine/version, source commit, technique, prerequisites, license, measurements, tests, limitations and portability. Separate generic knowledge from private code and assets. Propose registry additions through reviewed changes; avoid duplicates and contradictory support claims. Record failed experiments as context-specific findings, not universal prohibitions. Never publish private project details without authorization.

@@ -1,0 +1,3 @@
+# Additional technology discovery
+Investigate beyond graphics: shader permutation reduction, pipeline caches, GPU upload rings, sparse resources, mesh compression, virtualized audio voices, animation compression, deterministic replay, telemetry sampling, incremental navmesh, procedural constraint solvers, accessibility automation, crash symbolication, content-addressed asset caches, differential patches, reproducible builds, offline-first data, GPU/CPU synchronization, frame pacing and latency instrumentation.
+For each candidate locate primary documentation, confirm current version and platform support, identify the actual bottleneck, compare alternatives and define an acceptance test. Do not implement all candidates by default.

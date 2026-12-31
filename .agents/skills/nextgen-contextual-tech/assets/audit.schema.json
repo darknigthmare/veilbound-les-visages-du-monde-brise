@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "project",
+    "candidates"
+  ],
+  "properties": {
+    "project": {
+      "type": "string"
+    },
+    "candidates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "technology",
+          "status",
+          "evidence",
+          "next_action"
+        ],
+        "properties": {
+          "technology": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "unknown",
+              "not_detected",
+              "static_lead",
+              "implemented",
+              "runtime_verified",
+              "benchmarked",
+              "incompatible",
+              "deferred"
+            ]
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "next_action": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "fallback": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

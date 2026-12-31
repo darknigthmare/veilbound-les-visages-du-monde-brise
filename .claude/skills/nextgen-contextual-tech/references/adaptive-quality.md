@@ -1,0 +1,2 @@
+# Adaptive quality
+Measure CPU and GPU bottlenecks independently. Use frame-time targets, rolling windows, hysteresis, cooldown and bounded quality steps. Prefer reducing expensive effects before sacrificing readability or fidelity. Expose manual override and persistent preferences. Never change simulation tick rate as a graphics optimization without gameplay validation. Test sustained load, oscillation, thermal throttling and recovery. Record quality transitions and frame-time distributions.
