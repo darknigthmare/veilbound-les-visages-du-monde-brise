@@ -1,0 +1,83 @@
+{
+  "repository": "OpenDCAI/GameFactory-3A",
+  "commit": "b185ac5bc627fb5ebd0d4588a3d39b9c056bd8c5",
+  "license": "Apache-2.0",
+  "guides": {
+    "overview": {
+      "path": "agent_skills/setting_overview.md",
+      "sha256": "c40dab88228a4e218c9cacda18418d0ba05a9c762d70b0b7c3da2a0c564beec4"
+    },
+    "design": {
+      "path": "agent_skills/game_design/SKILL.md",
+      "sha256": "b870762548050f112e97ec10e43fc739906b0eb68cf0754db3ba5d738b246d28"
+    },
+    "engines": {
+      "path": "agent_skills/engine_context/engine_overview.md",
+      "sha256": "9120969d29840ddee430b4489b7456741512375fc6eda7e15989bec50625e473"
+    },
+    "mechanics": {
+      "path": "agent_skills/code_gen/mechanic/game_generation.md",
+      "sha256": "433752f7416f15480417a143a7f05abb814568550e6e1cbb8db87a1aebf97132"
+    },
+    "ui": {
+      "path": "agent_skills/code_gen/ui/game_ui_generation.md",
+      "sha256": "808c81844d39053def84dacaaf4d159c7bfe86497fc14ff20bf3b8a821d9a040"
+    },
+    "feel": {
+      "path": "agent_skills/game-feel/SKILL.md",
+      "sha256": "2828819ddb90e79db02ecf432bfb4231e5bca3aa0e9ad54a0d0bb9bdf769745c"
+    },
+    "playtest": {
+      "path": "agent_skills/engine_context/playtest.md",
+      "sha256": "cb2d72dad3196dc653dc05ed44261a402a6fb5d782a9e4bde96e38082d2b91c5"
+    },
+    "web": {
+      "path": "agent_skills/engine_context/browser_serving_api.md",
+      "sha256": "d8094434fc20584c30cd8de1cf19fa4c2ab41c0cf2e0c9b3f2fe40af12bb9759"
+    },
+    "qa": {
+      "path": "agent_skills/asset_qa/README.md",
+      "sha256": "433604f833bdad8649e8b6e033c12827a809327716cfffa3a5af487f9ed2af24"
+    },
+    "image": {
+      "path": "agent_skills/asset_qa/image/SKILL.md",
+      "sha256": "75dc2d98968efc18bb5de8fc5a912885a98188122a80e4d3b49f9bdae93fdbfc"
+    },
+    "model": {
+      "path": "agent_skills/asset_qa/3d_object/SKILL.md",
+      "sha256": "c413d9549d8919aea9d8fc0bd01fa469a486e4243387fa8409c6ded9cad849ca"
+    },
+    "scene": {
+      "path": "agent_skills/asset_qa/3d_scene/SKILL.md",
+      "sha256": "d67a5cb5a542ec2dfa789e9380c4fdf744fc6fc3814a4d1e0d70dfb24ea3d4ac"
+    },
+    "motion": {
+      "path": "agent_skills/asset_qa/motion/SKILL.md",
+      "sha256": "1fa6881f74c659f4d12328624c985fcf2879f761afd925099b582c818a9b3ae8"
+    },
+    "audio": {
+      "path": "agent_skills/asset_qa/audio/SKILL.md",
+      "sha256": "643a972ac2894d29cbed17e93f16f2723939eb22a4e3c825a289419efffbf31a"
+    },
+    "three": {
+      "path": "agent_skills/engine_context/three_js_api.md",
+      "sha256": "03e4c7f721b3ce4631a4e2ca1d6ac08789eb33a028899292cbf220d9560fc29b"
+    },
+    "godot": {
+      "path": "agent_skills/engine_context/godot_api.md",
+      "sha256": "04d7da0aeb188d25d620ca14a27bc1e9ab172a7a41bdbe1db659e1060dedbb7a"
+    },
+    "unity": {
+      "path": "agent_skills/engine_context/unity3d_api.md",
+      "sha256": "5aab2cee92cc6fa8081f5fb49ac1dacfebfe8bd685931f8aec3bcfbaead7a697"
+    },
+    "ue5": {
+      "path": "agent_skills/engine_context/ue5_api.md",
+      "sha256": "b56e9645a4e88e5383105fcb822981dc1469d3603da173320fa2b4b9f6066583"
+    },
+    "blender": {
+      "path": "agent_skills/engine_context/blender_api.md",
+      "sha256": "ee9dbfecb27a2bb961ece87922d41b717019e2f1d935dd2277f86f851a7b7dba"
+    }
+  }
+}
